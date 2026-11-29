@@ -397,6 +397,10 @@ async def _start_retainer(
         )
     except HTTPException as exc:
         raise AcceptanceBlocked(f"Couldn't start the monthly billing: {_http_reason(exc)}") from None
+    # Signed on the 29th-31st, the 28th has already passed this month, so the
+    # schedule's first run would be next month's 28th: a month billed late.
+    # The first period bills today; later ones advance to the 28th as usual.
+    schedule.next_run_date = today
     acceptance.retainer_schedule_id = schedule.id
     signing.record_event(
         db,
