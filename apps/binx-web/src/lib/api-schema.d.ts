@@ -3560,6 +3560,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies/{agency_id}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_agencies__agency_id__search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency_id}/search/interpret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Interpret */
+        get: operations["interpret_agencies__agency_id__search_interpret_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agencies/{agency_id}/service-categories": {
         parameters: {
             query?: never;
@@ -8358,6 +8392,17 @@ export interface components {
              */
             status: "ok" | "duplicate" | "invalid" | "over_limit";
         };
+        /** InterpretedResultsRead */
+        InterpretedResultsRead: {
+            /** Hits */
+            hits: components["schemas"]["SearchHitRead"][];
+            /** Interpreted */
+            interpreted: boolean;
+            /** Query */
+            query: string;
+            /** Summary */
+            summary?: string | null;
+        };
         /** InvoiceCreate */
         InvoiceCreate: {
             /**
@@ -11764,6 +11809,39 @@ export interface components {
             description?: string | null;
             /** Name */
             name: string;
+        };
+        /** SearchHitRead */
+        SearchHitRead: {
+            /** Amount Cents */
+            amount_cents?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Due Date */
+            due_date?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status?: string | null;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** SearchResultsRead */
+        SearchResultsRead: {
+            /** Can Interpret */
+            can_interpret: boolean;
+            /** Hits */
+            hits: components["schemas"]["SearchHitRead"][];
+            /** Query */
+            query: string;
         };
         /** SendProposalRequest */
         SendProposalRequest: {
@@ -22096,6 +22174,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgencyRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_agencies__agency_id__search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResultsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    interpret_agencies__agency_id__search_interpret_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterpretedResultsRead"];
                 };
             };
             /** @description Validation Error */

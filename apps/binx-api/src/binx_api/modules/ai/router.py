@@ -14,7 +14,7 @@ from binx_api.modules.agencies.dependencies import require_agency_role
 from binx_api.modules.agencies.models import ROLE_ADMIN, ROLE_MEMBER, ROLE_OWNER, Agency
 from binx_api.modules.ai import client as ai_client
 from binx_api.modules.ai import service
-from binx_api.modules.ai.models import AiAction, AiConversationMessage, AiUsageEvent
+from binx_api.modules.ai.models import PLATFORM_PAID_FEATURES, AiAction, AiConversationMessage, AiUsageEvent
 from binx_api.modules.ai.schemas import (
     AiActionRead,
     AiBriefingRead,
@@ -85,7 +85,10 @@ async def get_ai_usage(db: DbSession, agency_and_role: AnyMember, current_user: 
 
     spent = await db.execute(
         select(func.coalesce(func.sum(AiUsageEvent.cost_microcents), 0)).where(
-            AiUsageEvent.agency_id == agency.id, AiUsageEvent.status == "ok", AiUsageEvent.created_at >= month_start
+            AiUsageEvent.agency_id == agency.id,
+            AiUsageEvent.status == "ok",
+            AiUsageEvent.created_at >= month_start,
+            AiUsageEvent.feature.not_in(PLATFORM_PAID_FEATURES),
         )
     )
     today_count = await db.execute(
@@ -101,7 +104,7 @@ async def get_ai_usage(db: DbSession, agency_and_role: AnyMember, current_user: 
     recent = await db.execute(
         select(AiUsageEvent, User.full_name)
         .outerjoin(User, User.id == AiUsageEvent.user_id)
-        .where(AiUsageEvent.agency_id == agency.id)
+        .where(AiUsageEvent.agency_id == agency.id, AiUsageEvent.feature.not_in(PLATFORM_PAID_FEATURES))
         .order_by(AiUsageEvent.created_at.desc())
         .limit(20)
     )

@@ -3,7 +3,7 @@
  *
  * The global "Ask AI" assistant: a centered modal with a conversation list on
  * the left (new/select/delete) and the active thread + composer on the
- * right. Opened from AiAssistantLauncher (header button or ⌘K/Ctrl+K).
+ * right. Opened from AiAssistantLauncher (header button or ⌘J/Ctrl+J).
  * Answers come from lookups over the agency's own leads/clients/
  * projects/invoices (see ai/service.py::assistant_reply_stream's tool loop),
  * and — when the member allows it — the assistant can also make changes for

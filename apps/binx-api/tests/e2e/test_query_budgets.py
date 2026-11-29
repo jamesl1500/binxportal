@@ -48,6 +48,9 @@ HOT_ENDPOINTS = [
     "{base}/members",
     "{base}/meetings?status=scheduled",
     "{base}/leads",
+    # Matches every seeded client, project, task and invoice.
+    "{base}/search?q=client",
+    "{base}/search?q=task",
 ]
 
 

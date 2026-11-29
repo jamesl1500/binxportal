@@ -146,6 +146,9 @@ async def _reset_public_schema(conn) -> None:
     """
     await conn.execute(text("DROP SCHEMA IF EXISTS public CASCADE"))
     await conn.execute(text("CREATE SCHEMA public"))
+    # Lives in public, so the drop above takes it too. The migration
+    # c3f9a1d27e48 creates it in real databases; global search needs it.
+    await conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
 
 
 @pytest.fixture(scope="session", autouse=True)

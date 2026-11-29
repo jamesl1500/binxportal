@@ -51,8 +51,8 @@ describe("WelcomeTourModal", () => {
     render(<WelcomeTourModal />);
     await screen.findByRole("heading", { name: "Welcome to Binx" });
 
-    // 9 slides total — click Next 8 times to reach the last one.
-    for (let i = 0; i < 8; i++) {
+    // 10 slides total — click Next 9 times to reach the last one.
+    for (let i = 0; i < 9; i++) {
       await user.click(screen.getByRole("button", { name: /^(Next|Get started)$/ }));
     }
     expect(screen.getByRole("heading", { name: "You're all set" })).toBeInTheDocument();

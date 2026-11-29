@@ -57,6 +57,7 @@ import type { AppNotification } from "@/lib/notifications";
 import OrgSwitcher from "@/components/navigation/OrgSwitcher/OrgSwitcher";
 import NotificationBell from "@/components/notifications/NotificationBell/NotificationBell";
 import AiAssistantLauncher from "@/components/ai/AiAssistantLauncher/AiAssistantLauncher";
+import GlobalSearch from "@/components/search/GlobalSearch/GlobalSearch";
 import TutorialLauncher from "@/components/tutorial/TutorialLauncher/TutorialLauncher";
 import FeedbackLauncher from "@/components/feedback/FeedbackLauncher/FeedbackLauncher";
 
@@ -276,6 +277,7 @@ const AppHeader = ({
           )}
         </button>
 
+        <GlobalSearch agencyId={currentAgency.id} />
         <TutorialLauncher />
         <FeedbackLauncher />
         <AiAssistantLauncher agencyId={currentAgency.id} />
