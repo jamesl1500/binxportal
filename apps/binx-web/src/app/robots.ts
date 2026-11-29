@@ -47,6 +47,9 @@ export const APP_SEGMENTS = [
   "profile",
   "projects",
   "proposals",
+  // Global search's server actions (no page) — listed for the same reason
+  // as "imports".
+  "search",
   "settings",
   "team",
 ];

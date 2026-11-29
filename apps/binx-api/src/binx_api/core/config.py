@@ -115,6 +115,10 @@ class Settings(BaseSettings):
     # agency's owner/admin can raise these afterward (ai/router.py).
     ai_default_monthly_budget_cents: int = 2000
     ai_default_daily_user_cap: int = 50
+    # Global search's query understanding is free for agencies (Binx pays),
+    # so this per-member daily ceiling is the only thing bounding its cost.
+    # Past it, search keeps working without the interpretation step.
+    search_ai_daily_user_cap: int = 300
     # Optional second source for the AI prospector (modules/leads/places.py) —
     # unset means cleanly off, same pattern as anthropic_api_key/
     # stripe_secret_key: find_prospects falls back to web-search-only.

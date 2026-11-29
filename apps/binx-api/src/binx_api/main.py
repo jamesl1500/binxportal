@@ -47,6 +47,7 @@ from binx_api.modules.proposals.completion import run_completion_loop
 from binx_api.modules.proposals.router import public_router as proposals_public_router
 from binx_api.modules.proposals.router import router as proposals_router
 from binx_api.modules.proposals.templates_router import router as proposal_templates_router
+from binx_api.modules.search.router import router as search_router
 from binx_api.modules.services.router import categories_router as service_categories_router
 from binx_api.modules.services.router import router as services_router
 from binx_api.modules.time_tracking.router import router as time_tracking_router
@@ -155,6 +156,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_router)
     app.include_router(errors_router)
     app.include_router(errors_admin_router)
+    app.include_router(search_router)
 
     return app
 

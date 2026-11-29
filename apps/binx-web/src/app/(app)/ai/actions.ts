@@ -2,7 +2,7 @@
  * actions.ts - AI Assistant
  *
  * Server actions behind the global "Ask AI" modal (opened from the header
- * button or ⌘K/Ctrl+K — see components/ai/AiAssistantLauncher). There's no
+ * button or ⌘J/Ctrl+J — see components/ai/AiAssistantLauncher). There's no
  * dedicated /ai page — this file is the resource-based actions home for the
  * conversation endpoints, the same way notifications/actions.ts backs the
  * header's bell dropdown without a page of its own.

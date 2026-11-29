@@ -1,8 +1,8 @@
 /**
  * AiAssistantLauncher.tsx
  *
- * The header's "Ask AI" trigger — a small icon button plus a ⌘K/Ctrl+K
- * keyboard shortcut, both opening the same AiModal. Self-contained (owns its
+ * The header's "Ask AI" trigger — a small icon button plus a ⌘J/Ctrl+J
+ * keyboard shortcut (⌘K is global search, components/search/GlobalSearch), both opening the same AiModal. Self-contained (owns its
  * own open state and the document-level keydown listener) so it can just be
  * dropped into AppHeader next to NotificationBell.
  *
@@ -43,7 +43,7 @@ const AiAssistantLauncher = ({ agencyId }: AiAssistantLauncherProps) => {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "j") {
         event.preventDefault();
         setHasOpened(true);
         setIsOpen((open) => !open);
@@ -67,8 +67,8 @@ const AiAssistantLauncher = ({ agencyId }: AiAssistantLauncherProps) => {
         }}
         onPointerEnter={preloadAiModal}
         onFocus={preloadAiModal}
-        aria-label="Ask AI (⌘K)"
-        title="Ask AI (⌘K)"
+        aria-label="Ask AI (⌘J)"
+        title="Ask AI (⌘J)"
       >
         <Sparkles className={styles.icon} aria-hidden="true" />
       </button>

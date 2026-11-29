@@ -30,6 +30,14 @@ FEATURE_PROJECT_TASKS = "project_tasks"
 FEATURE_INVOICE_REMINDER = "invoice_reminder"
 FEATURE_MESSAGE_REPLY = "message_reply"
 FEATURE_ASSISTANT = "assistant"
+# Global search's query understanding. Binx pays for it, not the agency: it
+# never counts toward an agency's budget or daily cap and isn't listed on its
+# usage page (see PLATFORM_PAID_FEATURES and ai/client.py's platform_paid).
+FEATURE_SEARCH = "search"
+
+# Features whose cost Binx absorbs. Left out of the agency's monthly spend,
+# its members' daily caps, and the Settings → AI usage list.
+PLATFORM_PAID_FEATURES: frozenset[str] = frozenset({FEATURE_SEARCH})
 
 ai_features: list[str] = [
     FEATURE_LEAD_ANALYSIS,

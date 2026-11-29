@@ -31,7 +31,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from binx_api.core.config import get_settings
 from binx_api.core.errors import capture_error
-from binx_api.modules.ai.models import STATUS_BLOCKED, STATUS_ERROR, STATUS_OK, AgencyAiSettings, AiUsageEvent
+from binx_api.modules.ai.models import (
+    PLATFORM_PAID_FEATURES,
+    STATUS_BLOCKED,
+    STATUS_ERROR,
+    STATUS_OK,
+    AgencyAiSettings,
+    AiUsageEvent,
+)
 
 settings = get_settings()
 
@@ -290,6 +297,7 @@ async def check_budget_and_rate(db: AsyncSession, agency_id: uuid.UUID, user_id:
             AiUsageEvent.agency_id == agency_id,
             AiUsageEvent.status == STATUS_OK,
             AiUsageEvent.created_at >= _month_start(now),
+            AiUsageEvent.feature.not_in(PLATFORM_PAID_FEATURES),
         )
     )
     if spent.scalar_one() >= effective_budget * MICROCENTS_PER_CENT:
@@ -318,6 +326,32 @@ async def check_budget_and_rate(db: AsyncSession, agency_id: uuid.UUID, user_id:
             )
 
     return ai_settings
+
+
+async def check_platform_paid(db: AsyncSession, agency_id: uuid.UUID, user_id: uuid.UUID | None, feature: str) -> None:
+    """The gate for a feature Binx pays for (PLATFORM_PAID_FEATURES). The
+    agency's budget and daily cap don't apply, but its off switch does: an
+    agency that turned AI off doesn't have anything sent to Claude. Binx's own
+    per-member daily ceiling bounds the cost."""
+    if not settings.anthropic_api_key:
+        raise AiNotConfigured()
+    ai_settings = await get_or_create_ai_settings(db, agency_id)
+    if not ai_settings.is_enabled:
+        raise AiNotConfigured("AI has been turned off for this agency.")
+    if user_id is None:
+        return
+    today_count = await db.execute(
+        select(func.count())
+        .select_from(AiUsageEvent)
+        .where(
+            AiUsageEvent.agency_id == agency_id,
+            AiUsageEvent.user_id == user_id,
+            AiUsageEvent.feature == feature,
+            AiUsageEvent.created_at >= _day_start(datetime.now(UTC)),
+        )
+    )
+    if today_count.scalar_one() >= settings.search_ai_daily_user_cap:
+        raise AiBudgetExceeded("Today's limit for this feature is used up. It resets at midnight UTC.")
 
 
 async def _log_event(
@@ -453,6 +487,7 @@ async def complete(
     cache_system: bool = False,
     lock: Lock | None = None,
     counts_toward_cap: bool = True,
+    platform_paid: bool = False,
 ) -> CompletionResult:
     """``fast=True`` routes the call through ``settings.ai_fast_model`` (a
     cheaper/quicker model) instead of the default ``settings.ai_model`` —
@@ -476,8 +511,15 @@ async def complete(
     concurrently on one shared ``AsyncSession`` (unsafe for true concurrent
     DB access) while still parallelizing the actual (slow) network I/O.
     ``None`` (every other call site) means no locking, unchanged from before
-    this parameter existed."""
+    this parameter existed.
+
+    ``platform_paid=True`` is for a feature in PLATFORM_PAID_FEATURES: Binx
+    pays, so ``check_platform_paid`` replaces the agency's budget and cap
+    check, and the call never counts toward the member's daily cap."""
     model = settings.ai_fast_model if fast else settings.ai_model
+    if platform_paid:
+        assert feature in PLATFORM_PAID_FEATURES, feature
+        counts_toward_cap = False
 
     async def _log_error(exc: Exception) -> None:
         await _log_locked(
@@ -496,7 +538,10 @@ async def complete(
         try:
             # A follow-up call skips the daily-cap check (user_id=None): the
             # question it belongs to was already counted. The budget still applies.
-            await check_budget_and_rate(db, agency_id, user_id if counts_toward_cap else None)
+            if platform_paid:
+                await check_platform_paid(db, agency_id, user_id, feature)
+            else:
+                await check_budget_and_rate(db, agency_id, user_id if counts_toward_cap else None)
         except (AiNotConfigured, AiBudgetExceeded) as exc:
             await _log_event(
                 db,

@@ -38,11 +38,11 @@ describe("AiAssistantLauncher", () => {
     expect(await screen.findByRole("heading", { name: "Ask AI" })).toBeInTheDocument();
   });
 
-  it("opens the modal on ⌘K / Ctrl+K and closes it on Escape", async () => {
+  it("opens the modal on ⌘J / Ctrl+J and closes it on Escape", async () => {
     const user = userEvent.setup();
     render(<AiAssistantLauncher agencyId="a1" />);
 
-    await user.keyboard("{Control>}k{/Control}");
+    await user.keyboard("{Control>}j{/Control}");
     expect(await screen.findByRole("heading", { name: "Ask AI" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");

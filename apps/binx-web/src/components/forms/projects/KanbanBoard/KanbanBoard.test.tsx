@@ -10,9 +10,11 @@ vi.mock("@/app/(app)/projects/[projectId]/actions", () => ({
   renameTaskListAction: vi.fn(),
 }));
 
-// The detail panel has its own suite; stub it so this one is just the board.
+// The detail panel has its own suite; stub it so this one is just the board
+// (it only reports which task it would show).
 vi.mock("@/components/forms/projects/TaskDetailPanel/TaskDetailPanel", () => ({
-  default: () => null,
+  default: ({ task, open }: { task: { title: string } | null; open: boolean }) =>
+    open && task ? <div data-testid="task-panel">{task.title}</div> : null,
 }));
 
 import { moveTaskAction, moveTaskListAction } from "@/app/(app)/projects/[projectId]/actions";
@@ -49,9 +51,10 @@ const columns: BoardColumn[] = [
   { id: "list-doing", project_id: "project-1", name: "In Progress", position: 1, tasks: [] },
 ];
 
-function renderBoard() {
+function renderBoard(openTaskId: string | null = null) {
   return render(
     <KanbanBoard
+      openTaskId={openTaskId}
       agencyId="agency-1"
       projectId="project-1"
       columns={columns}
@@ -148,5 +151,15 @@ describe("KanbanBoard", () => {
     fireEvent.drop(ownColumn, { dataTransfer: transfer });
 
     expect(mockedMoveList).not.toHaveBeenCalled();
+  });
+
+  it("opens the task named in the URL (search results link to it)", () => {
+    renderBoard("task-1");
+    expect(screen.getByTestId("task-panel")).toHaveTextContent("Draft the brief");
+  });
+
+  it("ignores a task id that isn't on this board", () => {
+    renderBoard("task-elsewhere");
+    expect(screen.queryByTestId("task-panel")).not.toBeInTheDocument();
   });
 });

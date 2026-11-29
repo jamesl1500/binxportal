@@ -26,6 +26,7 @@ import {
   MessageSquare,
   Receipt,
   Rocket,
+  Search,
   Sparkles,
   Target,
   Users,
@@ -79,9 +80,14 @@ const TOUR_STEPS: TourStep[] = [
     body: "Invite teammates, assign roles, and send invoices your clients can pay online.",
   },
   {
+    icon: Search,
+    title: "Search",
+    body: "Press ⌘K anywhere to find any client, project, task or invoice. Ask for things like “overdue invoices” too.",
+  },
+  {
     icon: Sparkles,
     title: "Ask AI",
-    body: "Press ⌘K anywhere — it can answer questions about your leads, clients, projects, and invoices.",
+    body: "Press ⌘J anywhere — it can answer questions about your leads, clients, projects, and invoices.",
   },
   {
     icon: CheckCircle2,
