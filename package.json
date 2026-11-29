@@ -6,6 +6,7 @@
   "scripts": {
     "dev:web": "pnpm --filter binx-web dev",
     "build:web": "pnpm --filter binx-web build",
+    "stripe:webhook": "pnpm --filter binx-web stripe:webhook",
     "lint": "pnpm -r lint",
     "test": "echo \"Error: no test specified\" && exit 1"
   },

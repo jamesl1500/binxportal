@@ -17,7 +17,8 @@
     "seed:e2e": "uv run --no-sync --project ../binx-api python -m binx_api.scripts.seed_e2e",
     "gen:api": "openapi-typescript ../binx-api/openapi.json -o src/lib/api-schema.d.ts",
     "screenshots": "node ../../scripts/check-code-integrity.mjs && cross-env PW_SCREENSHOTS=1 playwright test --grep @screenshots --project=desktop-chromium",
-    "screenshots:build": "pnpm screenshots && node scripts/optimize-shots.mjs"
+    "screenshots:build": "pnpm screenshots && node scripts/optimize-shots.mjs",
+    "stripe:webhook": "node ../../scripts/check-code-integrity.mjs && stripe listen --all-snapshot --forward-to localhost:8000/webhooks/stripe/platform --forward-connect-to localhost:8000/webhooks/stripe/connect"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

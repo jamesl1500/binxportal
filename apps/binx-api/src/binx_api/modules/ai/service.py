@@ -30,6 +30,7 @@ from datetime import UTC, date, datetime
 from fastapi import HTTPException, status
 from pydantic import ValidationError
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from binx_api.core.errors import capture_error, is_reportable
@@ -484,10 +485,19 @@ async def get_dashboard_briefing(db: AsyncSession, agency: Agency, user: User, *
         return existing.content
 
     text = await generate_dashboard_briefing(db, agency, user)
-    if existing is not None:
-        existing.content = text
-    else:
-        db.add(DashboardBriefing(agency_id=agency.id, user_id=user.id, briefing_date=today, content=text))
+    # An upsert, not add(): two dashboard loads at once (two tabs, a streamed
+    # render plus a refetch) both miss the cache above, both generate, and the
+    # second plain INSERT broke uq_dashboard_briefings_agency_user_date. The
+    # later write wins, which is also what Refresh (force) wants.
+    insert = pg_insert(DashboardBriefing).values(
+        id=uuid.uuid4(), agency_id=agency.id, user_id=user.id, briefing_date=today, content=text
+    )
+    await db.execute(
+        insert.on_conflict_do_update(
+            constraint="uq_dashboard_briefings_agency_user_date",
+            set_={"content": insert.excluded.content, "updated_at": datetime.now(UTC)},
+        )
+    )
     await db.commit()
     return text
 
