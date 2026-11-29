@@ -188,6 +188,7 @@ async def analyze_lead_website(
         tools=tools,
         response_format=_LEAD_ANALYSIS_FORMAT,
         lock=lock,
+        cache_system=True,
     )
     data = ai_client.parse_json(result)
     fit = str(data.get("fit") or "").strip().lower()
@@ -324,6 +325,7 @@ async def find_prospects(
         tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 3}],
         response_format=_PROSPECTS_FORMAT,
         fast=True,
+        cache_system=True,
     )
 
     def _trimmed(raw: dict, key: str, length: int) -> str | None:
@@ -394,6 +396,7 @@ async def generate_lead_followup(db: AsyncSession, lead: Lead, agency: Agency, *
         max_tokens=400,
         effort="low",
         fast=True,
+        cache_system=True,
     )
     return result.text
 
@@ -458,8 +461,9 @@ async def generate_dashboard_briefing(db: AsyncSession, agency: Agency, user: Us
             }
         ],
         max_tokens=700,
-        effort="medium",
+        effort="low",
         fast=True,
+        cache_system=True,
     )
     return result.text
 
