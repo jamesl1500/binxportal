@@ -1,0 +1,323 @@
+@use "../../../styles/tokens" as t;
+@use "../../../styles/mixins" as m;
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: t.$space-2;
+  height: 2rem;
+  padding: 0 t.$space-2 0 t.$space-3;
+  color: t.$color-ink-soft;
+  font-size: t.$font-size-xs;
+  background: t.$color-paper;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-sm;
+  cursor: pointer;
+  transition:
+    color t.$duration-fast t.$ease-standard,
+    border-color t.$duration-fast t.$ease-standard;
+
+  &:hover {
+    color: t.$color-ink;
+    border-color: t.$color-border-strong;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  // Icon-only on narrow headers, like its neighbours.
+  @media (max-width: 1100px) {
+    width: 2rem;
+    padding: 0;
+    justify-content: center;
+    background: none;
+    border-color: transparent;
+
+    .triggerText,
+    .triggerKbd {
+      display: none;
+    }
+  }
+}
+
+.triggerIcon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.triggerText {
+  min-width: 4.5rem;
+  text-align: left;
+}
+
+%kbd {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  padding: 0.2rem 0.35rem;
+  color: t.$color-ink-faint;
+  background: t.$color-surface;
+  border: 1px solid t.$color-border;
+  border-radius: 4px;
+}
+
+.triggerKbd {
+  @extend %kbd;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(10, 10, 11, 0.4);
+  transition: opacity t.$duration-fast t.$ease-standard;
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+}
+
+.dialog {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  width: min(40rem, calc(100vw - #{t.$space-8}));
+  max-height: min(34rem, 76vh);
+  background: t.$color-surface;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-md;
+  box-shadow: 0 24px 48px rgba(10, 10, 11, 0.2);
+  outline: none;
+  overflow: hidden;
+  transform: translateX(-50%);
+  transition:
+    opacity t.$duration-fast t.$ease-standard,
+    transform t.$duration-fast t.$ease-standard;
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.98);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity t.$duration-fast t.$ease-standard;
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: t.$space-3;
+  padding: t.$space-3 t.$space-4;
+  border-bottom: 1px solid t.$color-border;
+}
+
+.inputIcon {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  color: t.$color-ink-faint;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: t.$space-2 0;
+  font-size: t.$font-size-base;
+  color: t.$color-ink;
+  background: none;
+  border: none;
+  outline: none;
+
+  &::placeholder {
+    color: t.$color-ink-faint;
+  }
+}
+
+.escKbd {
+  @extend %kbd;
+}
+
+.results {
+  flex: 1;
+  overflow-y: auto;
+  padding: t.$space-2;
+  overscroll-behavior: contain;
+}
+
+.hint {
+  margin: 0;
+  padding: t.$space-4 t.$space-3;
+  font-size: t.$font-size-sm;
+  line-height: 1.5;
+  color: t.$color-ink-soft;
+}
+
+.example {
+  color: t.$color-ink;
+  font-weight: 500;
+}
+
+.section + .section {
+  margin-top: t.$space-2;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: baseline;
+  gap: t.$space-2;
+  padding: t.$space-2 t.$space-3 t.$space-1;
+  min-width: 0;
+}
+
+.sectionTitle {
+  @include m.mono-label;
+  color: t.$color-ink-faint;
+  flex-shrink: 0;
+}
+
+.sectionNote {
+  font-size: t.$font-size-xs;
+  color: t.$color-ink-soft;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: t.$space-3;
+  padding: t.$space-2 t.$space-3;
+  border-radius: t.$radius-sm;
+  cursor: pointer;
+
+  &[data-active="true"] {
+    background: rgba(10, 10, 11, 0.05);
+
+    .optionIcon {
+      color: t.$color-ink;
+      border-color: t.$color-border-strong;
+    }
+  }
+}
+
+.optionIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  color: t.$color-ink-soft;
+  background: t.$color-paper;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-sm;
+
+  svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+}
+
+.optionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.optionTitle,
+.optionSubtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optionTitle {
+  font-size: t.$font-size-sm;
+  color: t.$color-ink;
+}
+
+.optionSubtitle {
+  font-size: t.$font-size-xs;
+  color: t.$color-ink-soft;
+}
+
+.status {
+  flex-shrink: 0;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.6875rem;
+  color: t.$color-ink-soft;
+  background: t.$color-paper;
+  border: 1px solid t.$color-border;
+  border-radius: 999px;
+}
+
+.meta {
+  flex-shrink: 0;
+  font-size: t.$font-size-xs;
+  color: t.$color-ink-soft;
+  font-variant-numeric: tabular-nums;
+}
+
+.enterIcon {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex-shrink: 0;
+  color: t.$color-ink-faint;
+}
+
+.footer {
+  display: flex;
+  gap: t.$space-4;
+  padding: t.$space-2 t.$space-4;
+  font-size: t.$font-size-xs;
+  color: t.$color-ink-faint;
+  background: t.$color-paper;
+  border-top: 1px solid t.$color-border;
+
+  kbd {
+    @extend %kbd;
+    margin-right: 0.2rem;
+  }
+
+  @media (pointer: coarse) {
+    display: none;
+  }
+}

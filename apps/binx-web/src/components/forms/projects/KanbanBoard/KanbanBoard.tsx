@@ -50,6 +50,8 @@ interface KanbanBoardProps {
   projectTags: ProjectTag[];
   currentUserId: string;
   canModerateComments: boolean;
+  /** A task to open on arrival (the board page's `?task=` — search results link there). */
+  openTaskId?: string | null;
 }
 
 function formatDueDate(iso: string): string {
@@ -67,6 +69,7 @@ const KanbanBoard = ({
   projectTags,
   currentUserId,
   canModerateComments,
+  openTaskId = null,
 }: KanbanBoardProps) => {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -82,8 +85,22 @@ const KanbanBoard = ({
   // before the animation finishes); panelOpen drives the visible open/close
   // state. See TaskDetailPanel's onClosed, which clears selectedTaskId once
   // the transition actually completes.
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const [panelOpen, setPanelOpen] = useState(false);
+  const taskExists = (id: string | null) =>
+    id !== null && columns.some((column) => column.tasks.some((task) => task.id === id));
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(
+    taskExists(openTaskId) ? openTaskId : null,
+  );
+  const [panelOpen, setPanelOpen] = useState(taskExists(openTaskId));
+  // A new `?task=` while the board is already showing (picking another task
+  // from search) opens that one: a render-time reset, not an effect.
+  const [lastOpenTaskId, setLastOpenTaskId] = useState(openTaskId);
+  if (openTaskId !== lastOpenTaskId) {
+    setLastOpenTaskId(openTaskId);
+    if (taskExists(openTaskId)) {
+      setSelectedTaskId(openTaskId);
+      setPanelOpen(true);
+    }
+  }
   // Native drag-and-drop: which card is in flight, and which column it's
   // hovering over (for the drop-target highlight). draggedListId is the same
   // idea for dragging a column header to reorder the board — only one of the

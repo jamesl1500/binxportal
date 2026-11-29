@@ -25,10 +25,14 @@ export const metadata: Metadata = { title: "Board" };
 
 interface ProjectBoardPageProps {
   params: Promise<{ projectId: string }>;
+  /** `?task=<id>` opens that task's panel (search results link here). */
+  searchParams: Promise<{ task?: string | string[] }>;
 }
 
-const ProjectBoardPage = async ({ params }: ProjectBoardPageProps) => {
+const ProjectBoardPage = async ({ params, searchParams }: ProjectBoardPageProps) => {
   const { projectId } = await params;
+  const { task } = await searchParams;
+  const openTaskId = typeof task === "string" ? task : null;
   const { currentAgency } = await getCurrentAgencyContext();
 
   if (!currentAgency) {
@@ -55,6 +59,7 @@ const ProjectBoardPage = async ({ params }: ProjectBoardPageProps) => {
         projectMembers={projectMembers}
         projectTags={projectTags}
         currentUserId={user.id}
+        openTaskId={openTaskId}
         canModerateComments={
           currentAgency.role === "owner" || currentAgency.role === "admin"
         }
