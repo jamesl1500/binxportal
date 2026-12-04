@@ -188,9 +188,7 @@ class CertificatePDFBase(FPDF):
         self.cell(
             0,
             5,
-            self.text_of(
-                f"{self.record_kind} {self.cert_record_id} · fingerprint {self.cert_document_hash[:16]}…"
-            ),
+            self.text_of(f"{self.record_kind} {self.cert_record_id} · fingerprint {self.cert_document_hash[:16]}…"),
             align="L",
         )
         self.set_x(self.l_margin)

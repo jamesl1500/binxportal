@@ -243,9 +243,7 @@ async def send_contract(
 ) -> ContractDetailRead:
     agency, _role = agency_and_role
     contract = await service.get_contract_or_404(db, agency.id, contract_id)
-    contract = await service.send_contract(
-        db, contract, sent_by=current_user, recipient_email=data.recipient_email
-    )
+    contract = await service.send_contract(db, contract, sent_by=current_user, recipient_email=data.recipient_email)
     lead_name, client_name = await _names(db, contract)
     return await _detail_read(db, contract, lead_name, client_name)
 

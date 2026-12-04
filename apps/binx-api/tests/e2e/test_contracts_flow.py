@@ -155,9 +155,7 @@ class TestSigning:
 
 
 class TestCountersign:
-    async def test_requires_countersign_blocks_completion_until_agency_signs(
-        self, client, ctx, db_session
-    ) -> None:
+    async def test_requires_countersign_blocks_completion_until_agency_signs(self, client, ctx, db_session) -> None:
         agency, owner, _client_row = ctx
         member = await make_user(db_session, email="max@northlight.example", full_name="Max Member")
         await add_agency_member(db_session, agency=agency, user=member, role="member")
