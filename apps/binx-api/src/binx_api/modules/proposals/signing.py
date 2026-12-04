@@ -23,18 +23,19 @@ chose.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from binx_api.modules.agencies.models import Agency
+from binx_api.modules.esign.consent import CONSENT_TEXT, CONSENT_VERSION
+from binx_api.modules.esign.hashing import canonical_json as _canonical_json
+from binx_api.modules.esign.hashing import hash_snapshot
 from binx_api.modules.proposals import options
 from binx_api.modules.proposals.models import (
     EVENT_VIEWED,
@@ -56,27 +57,28 @@ from binx_api.modules.proposals.schemas import (
     ProposalEventRead,
 )
 
-# Bump the version whenever the wording changes; a signature keeps the exact
-# text and version it was given.
-CONSENT_VERSION = "2026-11-25"
-CONSENT_TEXT = (
-    "I agree to sign this proposal electronically. Typing my name and selecting "
-    "Sign is my signature, and it is as legally binding as a handwritten one. "
-    "I consent to receive this proposal, the signed record and related notices "
-    "electronically, and I confirm I can open and keep a copy of them."
-)
+# Re-exported for callers that reach these through ``signing.`` (the consent
+# wording and hashing now live in ``esign``, shared with contracts).
+__all__ = [
+    "CONSENT_TEXT",
+    "CONSENT_VERSION",
+    "hash_snapshot",
+    "SNAPSHOT_VERSION",
+    "VIEW_DEDUPE_WINDOW",
+    "build_snapshot",
+    "freeze_document",
+    "ensure_document_record",
+    "snapshot_is_intact",
+    "record_event",
+    "record_view",
+    "list_events",
+    "event_read",
+    "build_certificate",
+]
 
 SNAPSHOT_VERSION = 3
 # Repeat views from the same browser within this window add no new event.
 VIEW_DEDUPE_WINDOW = timedelta(minutes=30)
-
-
-def _canonical_json(data: dict[str, Any]) -> str:
-    return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def hash_snapshot(snapshot: str) -> str:
-    return hashlib.sha256(snapshot.encode("utf-8")).hexdigest()
 
 
 def _iso(value: datetime | None) -> str | None:

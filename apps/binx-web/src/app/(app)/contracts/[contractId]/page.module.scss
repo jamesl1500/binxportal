@@ -1,0 +1,51 @@
+@use "../../../../styles/tokens" as t;
+@use "../../../../styles/mixins" as m;
+
+.card {
+  @include m.card-base;
+  padding: t.$space-6;
+  margin-bottom: t.$space-6;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: t.$space-4;
+  margin-bottom: t.$space-5;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink-soft;
+}
+
+.metaItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.metaLabel {
+  @include m.mono-label;
+  font-size: 0.625rem;
+  color: t.$color-ink-faint;
+}
+
+.content {
+  white-space: pre-wrap;
+  font-size: t.$font-size-sm;
+  line-height: 1.6;
+  color: t.$color-ink;
+}
+
+.signature {
+  margin-top: t.$space-5;
+  padding-top: t.$space-5;
+  border-top: 1px solid t.$color-border;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink-soft;
+}
+
+.certificateLink {
+  display: inline-block;
+  margin-top: t.$space-2;
+  font-size: t.$font-size-sm;
+  color: t.$color-accent;
+}

@@ -19,6 +19,10 @@ from binx_api.core.dependencies import CurrentUser, DbSession
 from binx_api.core.rate_limit import client_ip, client_user_agent, limiter
 from binx_api.modules.agencies.dependencies import require_agency_role
 from binx_api.modules.agencies.models import ROLE_ADMIN, ROLE_MEMBER, ROLE_OWNER, Agency
+from binx_api.modules.contracts import service as contracts_service
+from binx_api.modules.contracts.router import _detail_read as _contract_detail_read
+from binx_api.modules.contracts.router import _names as _contract_names
+from binx_api.modules.contracts.schemas import ContractDetailRead
 from binx_api.modules.invoicing.schemas import CheckoutConfirmRequest, CheckoutSessionRead
 from binx_api.modules.proposals import acceptance as acceptance_service
 from binx_api.modules.proposals import access, completion, deposit, options, service, signing, templates
@@ -463,6 +467,23 @@ async def retry_acceptance(db: DbSession, agency_and_role: AnyMember, proposal_i
     proposal = await service.get_proposal_or_404(db, agency.id, proposal_id)
     lead_name, client_name = await _names(db, proposal)
     return await _detail_read(db, proposal, lead_name, client_name)
+
+
+@router.post(
+    "/{proposal_id}/convert-to-contract", response_model=ContractDetailRead, status_code=status.HTTP_201_CREATED
+)
+async def convert_proposal_to_contract(
+    db: DbSession, current_user: CurrentUser, agency_and_role: AnyMember, proposal_id: uuid.UUID
+) -> ContractDetailRead:
+    """A new draft Contract carrying this proposal's scope-of-work terms, for
+    the agency to send for its own, separate e-signature. Available on any
+    proposal (most useful once it's signed/accepted), since a contract
+    doesn't require the proposal to be in any particular state."""
+    agency, _role = agency_and_role
+    proposal = await service.get_proposal_or_404(db, agency.id, proposal_id)
+    contract = await contracts_service.create_from_proposal(db, agency, proposal, created_by=current_user)
+    lead_name, client_name = await _contract_names(db, contract)
+    return await _contract_detail_read(db, contract, lead_name, client_name)
 
 
 @router.post("/{proposal_id}/countersign", response_model=ProposalDetailRead)
