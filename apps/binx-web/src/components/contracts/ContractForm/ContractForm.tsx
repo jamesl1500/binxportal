@@ -133,7 +133,6 @@ const ContractForm = ({
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           placeholder="Master services agreement"
-          required
         />
       </div>
 
