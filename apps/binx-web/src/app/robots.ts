@@ -8,7 +8,8 @@
  * — this is belt and braces. The (app) segments below are every top-level
  * route under that group; robots.test.ts fails if a new one is added without
  * being listed here. `/proposals` covers both the staff proposals area and the
- * token-scoped public share page (and its signing certificate).
+ * token-scoped public share page (and its signing certificate); `/contracts`
+ * does the same for Contracts.
  *
  * @module apps/binx-web/src/app/robots.ts
  * @author Binx Portal
@@ -32,6 +33,7 @@ export const APP_SEGMENTS = [
   "ai",
   "billing",
   "clients",
+  "contracts",
   "dashboard",
   // Import & export (/data, /data/import/[kind]).
   "data",
