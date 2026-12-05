@@ -73,6 +73,11 @@ test.describe("staff app", () => {
   });
 
   test("the new-project wizard sets up tags, roles, and team, then offers AI starter tasks", async ({ staffPage }) => {
+    // Visits four pages the dev server compiles on first hit, which can pass the
+    // 30s default in CI. A retry cannot recover: the first attempt has already
+    // used the Free plan's last project slot.
+    test.slow();
+
     await staffPage.goto("/projects");
     await staffPage.getByRole("link", { name: "New project" }).click();
     await staffPage.getByLabel("Project name").fill("Seasonal Campaign");
