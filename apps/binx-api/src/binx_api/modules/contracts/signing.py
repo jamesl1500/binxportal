@@ -38,9 +38,11 @@ from binx_api.modules.contracts.schemas import (
     ContractCertificateSignatureRead,
     ContractEventRead,
 )
-from binx_api.modules.esign.consent import CONSENT_TEXT, CONSENT_VERSION
+from binx_api.modules.esign.consent import CONSENT_VERSION, build_consent_text
 from binx_api.modules.esign.hashing import canonical_json as _canonical_json
 from binx_api.modules.esign.hashing import hash_snapshot
+
+CONSENT_TEXT = build_consent_text("contract")
 
 __all__ = [
     "CONSENT_TEXT",

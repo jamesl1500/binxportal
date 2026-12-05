@@ -18,7 +18,7 @@ import Link from "next/link";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
 
 import type { Contract } from "@/lib/contracts";
-import { contractStatusLabel } from "@/lib/contracts";
+import { contractStatusLabel } from "@/lib/contracts-client";
 
 import styles from "./ContractsTable.module.scss";
 

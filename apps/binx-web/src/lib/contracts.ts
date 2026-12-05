@@ -16,6 +16,8 @@ import { api } from "@/lib/api";
 import type { Schemas } from "@/lib/api-types";
 import { AuthApiError, extractDetailMessage, getAccessToken } from "@/lib/auth";
 
+export { contractStatusLabel } from "@/lib/contracts-client";
+
 async function authHeader(): Promise<{ Authorization: string }> {
   const accessToken = await getAccessToken();
   if (!accessToken) {
@@ -325,25 +327,3 @@ export async function getPublicContractCertificate(
   }
 }
 
-// ---- Display helpers ----
-
-export function contractStatusLabel(status: string): string {
-  switch (status) {
-    case "draft":
-      return "Draft";
-    case "sent":
-      return "Sent";
-    case "viewed":
-      return "Viewed";
-    case "awaiting_countersign":
-      return "Awaiting countersignature";
-    case "signed":
-      return "Signed";
-    case "declined":
-      return "Declined";
-    case "expired":
-      return "Expired";
-    default:
-      return status;
-  }
-}

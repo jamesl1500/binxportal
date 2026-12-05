@@ -33,7 +33,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from binx_api.modules.agencies.models import Agency
-from binx_api.modules.esign.consent import CONSENT_TEXT, CONSENT_VERSION
+from binx_api.modules.esign.consent import CONSENT_VERSION, build_consent_text
 from binx_api.modules.esign.hashing import canonical_json as _canonical_json
 from binx_api.modules.esign.hashing import hash_snapshot
 from binx_api.modules.proposals import options
@@ -56,6 +56,8 @@ from binx_api.modules.proposals.schemas import (
     ProposalCertificateRead,
     ProposalEventRead,
 )
+
+CONSENT_TEXT = build_consent_text("proposal")
 
 # Re-exported for callers that reach these through ``signing.`` (the consent
 # wording and hashing now live in ``esign``, shared with contracts).

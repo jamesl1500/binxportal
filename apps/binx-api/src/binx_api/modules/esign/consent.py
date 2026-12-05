@@ -11,9 +11,17 @@ proves. Not legal advice; the wording should be reviewed by counsel.
 from __future__ import annotations
 
 CONSENT_VERSION = "2026-11-25"
-CONSENT_TEXT = (
-    "I agree to sign this document electronically. Typing my name and selecting "
-    "Sign is my signature, and it is as legally binding as a handwritten one. "
-    "I consent to receive this document, the signed record and related notices "
-    "electronically, and I confirm I can open and keep a copy of them."
-)
+
+
+def build_consent_text(noun: str) -> str:
+    """The consent wording, naming the kind of document being signed (e.g.
+    ``"proposal"`` or ``"contract"``) so it reads naturally to the signer."""
+    return (
+        f"I agree to sign this {noun} electronically. Typing my name and selecting "
+        "Sign is my signature, and it is as legally binding as a handwritten one. "
+        f"I consent to receive this {noun}, the signed record and related notices "
+        "electronically, and I confirm I can open and keep a copy of them."
+    )
+
+
+CONSENT_TEXT = build_consent_text("document")

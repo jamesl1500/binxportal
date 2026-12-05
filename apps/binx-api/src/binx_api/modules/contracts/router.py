@@ -26,7 +26,6 @@ from binx_api.modules.contracts.schemas import (
     ContractUpdate,
     SendContractRequest,
 )
-from binx_api.modules.esign.consent import CONSENT_TEXT, CONSENT_VERSION
 
 router = APIRouter(prefix="/agencies/{agency_id}/contracts", tags=["contracts"])
 public_router = APIRouter(prefix="/contracts/public", tags=["contracts"])
@@ -67,8 +66,8 @@ async def signing_fields(db: DbSession, contract: Contract) -> dict:
     counter = await service.get_countersignature(db, contract.id)
     return {
         "document_hash": contract.document_hash,
-        "consent_text": CONSENT_TEXT,
-        "consent_version": CONSENT_VERSION,
+        "consent_text": signing.CONSENT_TEXT,
+        "consent_version": signing.CONSENT_VERSION,
         "requires_countersign": contract.requires_countersign,
         "countersignature": (
             ContractSignatureRead(
