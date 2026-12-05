@@ -20,10 +20,9 @@ on:
     paths:
       - "apps/binx-api/**"
       - ".github/workflows/binx-api-ci.yml"
+  # No path filter: these jobs are required checks on master, and a required
+  # check that never runs leaves a PR stuck.
   pull_request:
-    paths:
-      - "apps/binx-api/**"
-      - ".github/workflows/binx-api-ci.yml"
 
 # One in-flight run per ref; a new push cancels the previous.
 concurrency:
@@ -43,6 +42,7 @@ env:
 
 jobs:
   lint:
+    name: api-lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -68,6 +68,7 @@ jobs:
           git diff --exit-code openapi.json
 
   migrations:
+    name: api-migrations
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -111,6 +112,7 @@ jobs:
         run: uv run alembic check
 
   test:
+    name: api-test
     runs-on: ubuntu-latest
     services:
       postgres:
