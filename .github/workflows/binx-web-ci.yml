@@ -21,13 +21,9 @@ on:
       - "pnpm-lock.yaml"
       - "scripts/check-code-integrity.mjs"
       - ".github/workflows/binx-web-ci.yml"
+  # No path filter: these jobs are required checks on master, and a required
+  # check that never runs leaves a PR stuck.
   pull_request:
-    paths:
-      - "apps/binx-web/**"
-      - "apps/binx-api/**"
-      - "pnpm-lock.yaml"
-      - "scripts/check-code-integrity.mjs"
-      - ".github/workflows/binx-web-ci.yml"
 
 concurrency:
   group: binx-web-ci-${{ github.ref }}
@@ -43,6 +39,7 @@ jobs:
   # Every other job depends on it, so an infected branch never gets as far as
   # executing its postcss/eslint/vitest config on a runner.
   integrity:
+    name: web-integrity
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +47,7 @@ jobs:
         working-directory: .
 
   lint:
+    name: web-lint
     needs: integrity
     runs-on: ubuntu-latest
     steps:
@@ -68,6 +66,7 @@ jobs:
           git diff --exit-code src/lib/api-schema.d.ts
 
   unit:
+    name: web-unit
     needs: integrity
     runs-on: ubuntu-latest
     steps:
@@ -90,6 +89,7 @@ jobs:
           if-no-files-found: ignore
 
   e2e:
+    name: web-e2e
     needs: integrity
     runs-on: ubuntu-latest
     services:
