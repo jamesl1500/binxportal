@@ -14,7 +14,7 @@
 
 import axios from "axios";
 
-import { getInternalBaseUrl } from "@/lib/auth";
+import { getInternalBaseUrl, recordSignupView } from "@/lib/auth";
 import { clientIpHeaders } from "@/lib/client-ip";
 
 /**
@@ -29,11 +29,24 @@ export interface SignupActionResult {
   message?: string;
 }
 
+/**
+ * Counts one view of the signup page for the funnel report. Never throws:
+ * analytics must not get in the way of signing up.
+ */
+export async function recordSignupViewAction(source?: string): Promise<void> {
+  try {
+    await recordSignupView(source, await clientIpHeaders());
+  } catch {
+    // Not worth surfacing.
+  }
+}
+
 export async function signupAction(
   email: string,
   fullName: string,
   password: string,
   portalInviteToken?: string,
+  signupSource?: string,
 ): Promise<SignupActionResult> {
   const baseUrl = await getInternalBaseUrl();
 
@@ -45,6 +58,7 @@ export async function signupAction(
         fullName,
         password,
         portalInviteToken,
+        signupSource,
       },
       { headers: await clientIpHeaders() },
     );

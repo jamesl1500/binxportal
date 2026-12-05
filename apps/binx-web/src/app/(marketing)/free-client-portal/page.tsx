@@ -20,14 +20,16 @@ import MarketingCta from "@/components/marketing/MarketingCta/MarketingCta";
 import styles from "../marketing.module.scss";
 
 const TITLE = "Free client portal";
+// The searchable <title>; TITLE stays the short breadcrumb name.
+const SEO_TITLE = "Free client portal software for agencies";
 const DESCRIPTION =
   "A real client portal on Binx's free plan: no card, no trial clock, no per-client fee. Branded project status, files, proposals, invoices and messaging.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: SEO_TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/free-client-portal" },
-  ...marketingOpenGraph(TITLE, DESCRIPTION, "/free-client-portal"),
+  ...marketingOpenGraph(SEO_TITLE, DESCRIPTION, "/free-client-portal"),
 };
 
 const INCLUDED = [

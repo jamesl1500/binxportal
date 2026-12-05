@@ -227,8 +227,8 @@ async def _create_connect_account(
             "binx_created_by_user_id": str(created_by.id),
         },
     }
-    if billing_settings.contact_email:
-        account_params["contact_email"] = billing_settings.contact_email
+    # Prefilled so Stripe's hosted form asks for one thing less.
+    account_params["contact_email"] = billing_settings.contact_email or created_by.email
     try:
         account = await stripe_client.create_connect_account(account_params)
     except stripe.StripeError as exc:

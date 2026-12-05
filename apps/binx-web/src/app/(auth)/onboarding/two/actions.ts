@@ -1,9 +1,9 @@
 /**
- * actions.ts - Onboarding Step Two
+ * actions.ts - Onboarding
  *
- * Server action for creating the user's agency in onboarding step two; plan
- * selection follows. It makes the new agency the "current" one, because every
- * later step (plan, imports, Stripe) acts on the current agency.
+ * Creates the user's agency, makes it the "current" one, and opens the
+ * dashboard. Someone who picked a paid plan on the pricing page gets that
+ * plan's card-free trial started for them.
  *
  * @module apps/binx-web/src/app/(auth)/onboarding/two/actions.ts
  * @author Binx Portal
@@ -14,17 +14,26 @@ import { redirect } from "next/navigation";
 
 import { AuthApiError } from "@/lib/auth";
 import { createAgency, setCurrentAgencyId } from "@/lib/agencies";
+import { startPlanTrial } from "@/lib/billing";
 
 export interface CreateAgencyActionResult {
   error?: string;
 }
 
+const TRIAL_PLANS = ["starter", "pro", "scale"];
+
 export async function createAgencyAction(
   name: string,
+  planIntent?: string,
 ): Promise<CreateAgencyActionResult> {
   try {
     const agency = await createAgency(name);
     await setCurrentAgencyId(agency.id);
+    if (planIntent && TRIAL_PLANS.includes(planIntent)) {
+      // The agency exists either way; the trial can be started from
+      // Settings → Plan if this fails.
+      await startPlanTrial(agency.id, planIntent).catch(() => {});
+    }
   } catch (error) {
     if (error instanceof AuthApiError) {
       return { error: error.message };
@@ -32,5 +41,5 @@ export async function createAgencyAction(
     return { error: "Unable to create your agency" };
   }
 
-  redirect("/onboarding/three");
+  redirect("/dashboard");
 }

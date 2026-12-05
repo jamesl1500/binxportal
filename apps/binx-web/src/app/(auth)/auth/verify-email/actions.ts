@@ -69,6 +69,6 @@ export async function verifyEmailAction(
   redirect(
     portalInviteToken
       ? `/auth/portal-invite?token=${encodeURIComponent(portalInviteToken)}`
-      : "/onboarding/one",
+      : "/onboarding/two",
   );
 }

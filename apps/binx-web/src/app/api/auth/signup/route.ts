@@ -19,10 +19,17 @@ export async function POST(req: NextRequest) {
   let fullName: string | undefined;
   let password: string | undefined;
   let portalInviteToken: string | undefined;
+  let signupSource: string | undefined;
 
   try {
-    ({ userName, email, fullName, password, portalInviteToken } =
-      await req.json());
+    ({
+      userName,
+      email,
+      fullName,
+      password,
+      portalInviteToken,
+      signupSource,
+    } = await req.json());
   } catch {
     return NextResponse.json({ message: "Invalid JSON body" }, { status: 400 });
   }
@@ -41,6 +48,7 @@ export async function POST(req: NextRequest) {
       fullName,
       password,
       portalInviteToken,
+      signupSource,
     });
     return NextResponse.json({ message }, { status: 201 });
   } catch (error) {

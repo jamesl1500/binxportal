@@ -102,6 +102,7 @@ from binx_api.modules.errors import models as _errors_models  # noqa: E402,F401
 from binx_api.modules.errors import store as _error_store  # noqa: E402
 from binx_api.modules.feedback import models as _feedback_models  # noqa: E402,F401
 from binx_api.modules.files import models as _file_models  # noqa: E402,F401
+from binx_api.modules.funnel import models as _funnel_models  # noqa: E402,F401
 from binx_api.modules.invoicing import models as _invoicing_models  # noqa: E402,F401
 from binx_api.modules.kickoffs import models as _kickoffs_models  # noqa: E402,F401
 from binx_api.modules.lead_portal import models as _lead_portal_models  # noqa: E402,F401

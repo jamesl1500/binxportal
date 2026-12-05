@@ -60,7 +60,7 @@ export default function OpenGraphImage() {
             letterSpacing: "-0.02em",
           }}
         >
-          The operating system for creative agencies.
+          Client portal software for creative agencies.
         </div>
         <div
           style={{

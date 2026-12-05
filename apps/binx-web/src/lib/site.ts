@@ -32,13 +32,13 @@ export const SITE = {
   name: "Binx Portal",
   legalName: "Binx Portal, LLC",
   /** ~55 chars — used as the homepage <title>. */
-  title: "Binx Portal — the operating system for creative agencies",
+  title: "Binx Portal: client portal software for agencies",
   tagline: "Run the whole agency from one place.",
   /** ~155 chars — default meta description. */
   description:
     "AI lead prospecting, e-signed proposals, a visual project canvas, client approvals, invoicing and a branded client portal for creative agencies.",
   url: SITE_URL,
-  ogImageAlt: "Binx Portal — the operating system for creative agencies",
+  ogImageAlt: "Binx Portal: client portal software for agencies",
   twitter: "@binxhq",
   email: "hello@binxportal.com",
   /** Dedicated inbox for privacy/data-rights requests — used on the Privacy Policy only. */
@@ -75,7 +75,7 @@ export const SITE = {
  * `lastModified`. A per-request `new Date()` tells crawlers every page
  * changes on every fetch, which teaches them to ignore lastmod entirely.
  */
-export const MARKETING_LAST_UPDATED = new Date("2026-11-26");
+export const MARKETING_LAST_UPDATED = new Date("2026-12-05");
 
 /** Shared pricing tiers — rendered on /pricing and summarised in JSON-LD offers. */
 export const PLANS = [

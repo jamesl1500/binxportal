@@ -953,7 +953,7 @@ export async function acceptPortalInvitation(
  * redirect and the two layout guards so the split lives in one place.
  */
 export async function resolveHome(): Promise<
-  "/dashboard" | "/portal" | "/deleted-agencies" | "/onboarding/one"
+  "/dashboard" | "/portal" | "/deleted-agencies" | "/onboarding/two"
 > {
   const agencies = await getMyAgencies().catch(() => []);
   if (agencies.length > 0) return "/dashboard";
@@ -961,7 +961,7 @@ export async function resolveHome(): Promise<
   if (portal) return "/portal";
   const onHold = await getPendingDeletionAgencies().catch(() => []);
   if (onHold?.length > 0) return "/deleted-agencies";
-  return "/onboarding/one";
+  return "/onboarding/two";
 }
 
 // ---- My Team ----

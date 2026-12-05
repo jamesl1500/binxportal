@@ -62,13 +62,13 @@ describe("verifyEmailAction", () => {
   // onboarding. Because our fake redirect() throws, the "successful" call
   // actually rejects — that's expected and is how real Next.js Server
   // Actions behave too.
-  it("forwards Set-Cookie headers and redirects to /onboarding/one on success", async () => {
+  it("forwards Set-Cookie headers and redirects to /onboarding/two on success", async () => {
     mockedPost.mockResolvedValueOnce({
       headers: { "set-cookie": ["a=1", "b=2"] },
     });
 
     await expect(verifyEmailAction("test-token")).rejects.toThrow(
-      "REDIRECT:/onboarding/one",
+      "REDIRECT:/onboarding/two",
     );
 
     expect(mockedPost).toHaveBeenCalledWith(
@@ -79,7 +79,7 @@ describe("verifyEmailAction", () => {
       { headers: {} },
     );
     expect(mockedForwardSetCookies).toHaveBeenCalledWith(["a=1", "b=2"]);
-    expect(mockedRedirect).toHaveBeenCalledWith("/onboarding/one");
+    expect(mockedRedirect).toHaveBeenCalledWith("/onboarding/two");
   });
 
   // A pending client-portal invite (threaded through from signup) sends the

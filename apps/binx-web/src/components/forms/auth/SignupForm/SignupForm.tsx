@@ -4,7 +4,7 @@
  * Client-side signup form: react-hook-form + zod for validation, and the
  * `signupAction` server action for account creation (see lib/auth.ts).
  * binx-api requires email verification, so on success this shows a
- * confirmation message instead of redirecting.
+ * "check your inbox" panel with a resend button instead of redirecting.
  *
  * @module apps/binx-web/src/components/forms/auth/SignupForm/SignupForm.tsx
  * @author Binx Portal
@@ -16,24 +16,23 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
-import { signupAction } from "@/app/(auth)/auth/signup/actions";
+import { resendVerificationAction } from "@/app/(auth)/auth/login/actions";
+import {
+  recordSignupViewAction,
+  signupAction,
+} from "@/app/(auth)/auth/signup/actions";
+import { captureSignupSource } from "@/lib/attribution";
 import { PLAN_INTENT_STORAGE_KEY } from "@/lib/plan-intent";
 
 import portalStyles from "@/components/portal-auth/portal-auth-form.module.scss";
 
 import defaultStyles from "./SignupForm.module.scss";
 
-const signupSchema = z
-  .object({
-    fullName: z.string().min(1, "Full name is required"),
-    email: z.email("Enter a valid email address"),
-    password: z.string().min(12, "Use at least 12 characters"),
-    confirmPassword: z.string().min(1, "Please confirm your password"),
-  })
-  .refine((values) => values.password === values.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+const signupSchema = z.object({
+  fullName: z.string().min(1, "Full name is required"),
+  email: z.email("Enter a valid email address"),
+  password: z.string().min(12, "Use at least 12 characters"),
+});
 
 type SignupValues = z.infer<typeof signupSchema>;
 
@@ -63,6 +62,16 @@ const SignupForm = ({
   const [isPending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [resendNote, setResendNote] = useState<string | null>(null);
+  const [isResending, startResend] = useTransition();
+
+  // Count the view for the funnel. Client invitees aren't prospects.
+  useEffect(() => {
+    if (portalInviteToken) return;
+    void recordSignupViewAction(captureSignupSource());
+  }, [portalInviteToken]);
 
   useEffect(() => {
     if (!planIntent || planIntent === "free") return;
@@ -84,7 +93,6 @@ const SignupForm = ({
       fullName: "",
       email: lockedEmail ?? "",
       password: "",
-      confirmPassword: "",
     },
   });
 
@@ -98,6 +106,7 @@ const SignupForm = ({
         values.fullName,
         values.password,
         portalInviteToken,
+        captureSignupSource(),
       );
 
       if (result?.error) {
@@ -105,13 +114,57 @@ const SignupForm = ({
       }
 
       if (result?.message) {
+        setSentTo(values.email);
         setSuccessMessage(result.message);
       }
     });
   };
 
+  const handleResend = () => {
+    setResendNote(null);
+    startResend(async () => {
+      const result = await resendVerificationAction(sentTo, portalInviteToken);
+      setResendNote(
+        result.error ?? "Sent again. It can take a minute to arrive.",
+      );
+    });
+  };
+
   if (successMessage) {
-    return <p className={styles.formSuccess}>{successMessage}</p>;
+    return (
+      <div className={styles.form}>
+        <p className={styles.formSuccess} role="status">
+          {successMessage}
+        </p>
+        <p className={styles.hint}>
+          We sent the link to <strong>{sentTo}</strong>. Nothing there? Check
+          your spam folder, or send it again.
+        </p>
+        <button
+          type="button"
+          className={styles.submit}
+          onClick={handleResend}
+          disabled={isResending}
+        >
+          {isResending ? "Sending…" : "Resend email"}
+        </button>
+        {resendNote && (
+          <p className={styles.hint} role="status">
+            {resendNote}
+          </p>
+        )}
+        <button
+          type="button"
+          className={defaultStyles.textButton}
+          onClick={() => {
+            setSuccessMessage(null);
+            setResendNote(null);
+          }}
+        >
+          Wrong address? Start again
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -160,31 +213,28 @@ const SignupForm = ({
         </label>
         <input
           id="password"
-          type="password"
+          type={showPassword ? "text" : "password"}
           autoComplete="new-password"
           className={styles.input}
           aria-invalid={Boolean(errors.password)}
+          aria-describedby="password-hint"
           {...register("password")}
         />
+        <div className={defaultStyles.passwordRow}>
+          <p id="password-hint" className={styles.hint}>
+            At least 12 characters. A short phrase works well.
+          </p>
+          <button
+            type="button"
+            className={defaultStyles.textButton}
+            aria-pressed={showPassword}
+            onClick={() => setShowPassword((shown) => !shown)}
+          >
+            {showPassword ? "Hide" : "Show"}
+          </button>
+        </div>
         {errors.password && (
           <p className={styles.error}>{errors.password.message}</p>
-        )}
-      </div>
-
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="confirmPassword">
-          Confirm password
-        </label>
-        <input
-          id="confirmPassword"
-          type="password"
-          autoComplete="new-password"
-          className={styles.input}
-          aria-invalid={Boolean(errors.confirmPassword)}
-          {...register("confirmPassword")}
-        />
-        {errors.confirmPassword && (
-          <p className={styles.error}>{errors.confirmPassword.message}</p>
         )}
       </div>
 
@@ -193,6 +243,18 @@ const SignupForm = ({
       <button type="submit" className={styles.submit} disabled={isPending}>
         {isPending ? "Creating account…" : "Create account"}
       </button>
+
+      <p className={styles.hint}>
+        By creating an account you agree to our{" "}
+        <a href="/terms" target="_blank" rel="noopener">
+          Terms
+        </a>{" "}
+        and{" "}
+        <a href="/privacy" target="_blank" rel="noopener">
+          Privacy Policy
+        </a>
+        .{!portalInviteToken && " Free plan, no card required."}
+      </p>
     </form>
   );
 };

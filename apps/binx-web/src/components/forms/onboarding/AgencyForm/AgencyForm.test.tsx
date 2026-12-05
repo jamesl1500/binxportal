@@ -26,7 +26,7 @@ describe("AgencyForm", () => {
     render(<AgencyForm />);
     await userEvent.type(screen.getByLabelText("Agency name"), "Northlight Studio");
     await userEvent.click(screen.getByRole("button", { name: "Create agency" }));
-    expect(mocked).toHaveBeenCalledWith("Northlight Studio");
+    expect(mocked).toHaveBeenCalledWith("Northlight Studio", undefined);
   });
 
   it("surfaces the action's error", async () => {

@@ -16,6 +16,8 @@ class SignupRequest(BaseModel):
     # through to the verification email so it isn't lost. See
     # auth/service.py::signup and core/email.py::send_verification_email.
     portal_invite_token: str | None = None
+    # A referring site or campaign tag, for the signup funnel report.
+    signup_source: str | None = Field(default=None, max_length=200)
 
 
 class SignupResponse(BaseModel):
@@ -61,6 +63,8 @@ class VerifyEmailTokenInfo(BaseModel):
 
 class ResendVerificationRequest(BaseModel):
     email: EmailStr
+    # Keeps a client's pending portal invite on the new link, as signup does.
+    portal_invite_token: str | None = Field(default=None, max_length=512, pattern=r"^[A-Za-z0-9_-]+$")
 
 
 class MessageResponse(BaseModel):

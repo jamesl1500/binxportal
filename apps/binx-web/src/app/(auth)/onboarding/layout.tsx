@@ -13,13 +13,11 @@
 import React from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Toaster } from "sonner";
 
 import { getCurrentUser } from "@/lib/auth";
 import { getPortalContext } from "@/lib/portal";
 import { SITE } from "@/lib/site";
 
-import OnboardingSteps from "./OnboardingSteps";
 import styles from "./layout.module.scss";
 
 export const metadata: Metadata = {
@@ -59,8 +57,6 @@ const OnboardingLayout = async ({
 
         <div>
           <h1 className={styles.headline}>Set up your workspace.</h1>
-
-          <OnboardingSteps />
         </div>
 
         <p className={styles.footnote}>
@@ -73,9 +69,6 @@ const OnboardingLayout = async ({
       </div>
       </div>
 
-      {/* The plan and Stripe steps report failures as toasts. Kept outside
-          the grid, where it would otherwise take up a row of its own. */}
-      <Toaster position="bottom-right" richColors />
     </>
   );
 };

@@ -1,7 +1,7 @@
 /**
  * AgencyForm.tsx
  *
- * Client-side form for onboarding step two: react-hook-form + zod, and the
+ * Client-side onboarding form: react-hook-form + zod, and the
  * `createAgencyAction` server action to create the agency (see
  * app/(auth)/onboarding/two/actions.ts).
  *
@@ -16,6 +16,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
 import { createAgencyAction } from "@/app/(auth)/onboarding/two/actions";
+import { takePlanIntent } from "@/lib/plan-intent";
 
 import styles from "./AgencyForm.module.scss";
 
@@ -48,7 +49,7 @@ const AgencyForm = () => {
     setFormError(null);
 
     startTransition(async () => {
-      const result = await createAgencyAction(values.name);
+      const result = await createAgencyAction(values.name, takePlanIntent());
 
       if (result?.error) {
         setFormError(result.error);
@@ -76,7 +77,7 @@ const AgencyForm = () => {
       {formError && <p className={styles.formError}>{formError}</p>}
 
       <button type="submit" className={styles.submit} disabled={isPending}>
-        {isPending ? "Creating agency…" : "Create agency"}
+        {isPending ? "Opening your workspace…" : "Create agency"}
       </button>
     </form>
   );
