@@ -42,6 +42,20 @@ from binx_api.modules.client_portal.schemas import (
     PortalTaskListRead,
     PortalTeamMemberRead,
 )
+from binx_api.modules.contracts import service as contracts_service
+from binx_api.modules.contracts import signing as contracts_signing
+from binx_api.modules.contracts.router import _detail_read as _contract_detail_read
+from binx_api.modules.contracts.router import _names as _contract_names
+from binx_api.modules.contracts.router import _read as _contract_read
+from binx_api.modules.contracts.router import attachment_download as _contract_attachment_download
+from binx_api.modules.contracts.router import certificate_pdf_response as _contract_certificate_pdf
+from binx_api.modules.contracts.schemas import (
+    ContractCertificateRead,
+    ContractDeclineRequest,
+    ContractDetailRead,
+    ContractRead,
+    PortalContractSignRequest,
+)
 from binx_api.modules.invoicing import service as invoicing_service
 from binx_api.modules.invoicing.router import _detail_read, _invoice_read
 from binx_api.modules.invoicing.schemas import (
@@ -931,6 +945,119 @@ async def decline_portal_proposal(
     )
     lead_name, client_name = await _proposal_names(db, proposal)
     return await _proposal_detail_read(db, proposal, lead_name, client_name, include_acceptance=False)
+
+
+# ---- Contracts --------------------------------------------------------------
+
+
+async def _portal_contract_or_404(db: DbSession, agency_id: uuid.UUID, client_id: uuid.UUID, contract_id: uuid.UUID):
+    contract = await contracts_service.get_contract_or_404(db, agency_id, contract_id)
+    if contract.client_id != client_id or contract.status == "draft":
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Contract not found")
+    return contract
+
+
+@router.get("/contracts", response_model=list[ContractRead])
+async def list_portal_contracts(db: DbSession, membership: PortalContext) -> list[ContractRead]:
+    agency, client, _contact = membership
+    rows = await contracts_service.list_contracts(db, agency.id, client_id=client.id)
+    return [
+        _contract_read(contract, lead_name, client_name)
+        for contract, lead_name, client_name in rows
+        if contract.status != "draft"
+    ]
+
+
+def _portal_contract_visitor(request: Request, user) -> contracts_service.Visitor:
+    return contracts_service.Visitor(
+        ip_address=client_ip(request),
+        user_agent=client_user_agent(request),
+        label=f"{user.full_name} (client portal)",
+        user_id=user.id,
+    )
+
+
+@router.get("/contracts/{contract_id}", response_model=ContractDetailRead)
+async def read_portal_contract(
+    db: DbSession, current_user: CurrentUser, membership: PortalContext, contract_id: uuid.UUID, request: Request
+) -> ContractDetailRead:
+    agency, client, _contact = membership
+    contract = await _portal_contract_or_404(db, agency.id, client.id, contract_id)
+    await contracts_signing.ensure_document_record(db, contract)
+    contract = await contracts_service.record_view(db, contract, _portal_contract_visitor(request, current_user))
+    lead_name, client_name = await _contract_names(db, contract)
+    return await _contract_detail_read(db, contract, lead_name, client_name)
+
+
+@router.get("/contracts/{contract_id}/certificate", response_model=ContractCertificateRead)
+async def portal_contract_certificate(
+    db: DbSession, membership: PortalContext, contract_id: uuid.UUID
+) -> ContractCertificateRead:
+    agency, client, _contact = membership
+    contract = await _portal_contract_or_404(db, agency.id, client.id, contract_id)
+    return await contracts_signing.build_certificate(db, contract)
+
+
+@router.get("/contracts/{contract_id}/certificate.pdf")
+async def portal_contract_certificate_pdf(db: DbSession, membership: PortalContext, contract_id: uuid.UUID):
+    agency, client, _contact = membership
+    contract = await _portal_contract_or_404(db, agency.id, client.id, contract_id)
+    return await _contract_certificate_pdf(db, contract)
+
+
+@router.get("/contracts/{contract_id}/attachments/{attachment_id}")
+async def download_portal_contract_attachment(
+    db: DbSession, membership: PortalContext, contract_id: uuid.UUID, attachment_id: uuid.UUID
+):
+    agency, client, _contact = membership
+    contract = await _portal_contract_or_404(db, agency.id, client.id, contract_id)
+    attachment = await contracts_service.get_attachment_or_404(db, contract.id, attachment_id)
+    return await _contract_attachment_download(attachment)
+
+
+@router.post("/contracts/{contract_id}/sign", response_model=ContractDetailRead)
+async def sign_portal_contract(
+    db: DbSession,
+    current_user: CurrentUser,
+    membership: PortalContext,
+    contract_id: uuid.UUID,
+    data: PortalContractSignRequest,
+    request: Request,
+) -> ContractDetailRead:
+    agency, client, _contact = membership
+    contract = await _portal_contract_or_404(db, agency.id, client.id, contract_id)
+    contract = await contracts_service.sign_contract(
+        db,
+        contract,
+        signer_name=current_user.full_name,
+        signer_email=current_user.email,
+        ip_address=client_ip(request),
+        user_agent=client_user_agent(request),
+        signed_via=contracts_service.SIGNED_VIA_PORTAL,
+        consent=data.consent,
+        document_hash=data.document_hash,
+        actor_user_id=current_user.id,
+    )
+    lead_name, client_name = await _contract_names(db, contract)
+    return await _contract_detail_read(db, contract, lead_name, client_name)
+
+
+@router.post("/contracts/{contract_id}/decline", response_model=ContractDetailRead)
+async def decline_portal_contract(
+    db: DbSession,
+    current_user: CurrentUser,
+    membership: PortalContext,
+    contract_id: uuid.UUID,
+    data: ContractDeclineRequest,
+    request: Request,
+) -> ContractDetailRead:
+    agency, client, _contact = membership
+    contract = await _portal_contract_or_404(db, agency.id, client.id, contract_id)
+    contract = await contracts_service.decline_contract(
+        db, contract, reason=data.reason, visitor=_portal_contract_visitor(request, current_user)
+    )
+    lead_name, client_name = await _contract_names(db, contract)
+    return await _contract_detail_read(db, contract, lead_name, client_name)
 
 
 # ---- Messages ------------------------------------------------------
