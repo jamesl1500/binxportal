@@ -55,7 +55,6 @@ export interface ContractInput {
   validUntil: string | null;
   requiresCountersign?: boolean;
   templateId?: string | null;
-  sourceProposalId?: string | null;
 }
 
 export function toPayload(input: ContractInput) {
@@ -69,7 +68,6 @@ export function toPayload(input: ContractInput) {
     valid_until: input.validUntil,
     requires_countersign: input.requiresCountersign ?? false,
     template_id: input.templateId || null,
-    source_proposal_id: input.sourceProposalId || null,
   };
 }
 

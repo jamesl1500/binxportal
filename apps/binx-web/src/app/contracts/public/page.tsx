@@ -14,6 +14,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { formatBytes } from "@/lib/boards-client";
 import { getPublicContract } from "@/lib/contracts";
 import { contractStatusLabel } from "@/lib/contracts";
 import PublicContractActions from "@/components/contracts/PublicContractActions/PublicContractActions";
@@ -92,6 +93,23 @@ const PublicContractPage = async ({ searchParams }: PublicContractPageProps) => 
         )}
 
         {contract.content && <p className={styles.content}>{contract.content}</p>}
+
+        {contract.attachments.length > 0 && (
+          <ul className={styles.attachments} aria-label="Attachments">
+            {contract.attachments.map((attachment) => (
+              <li key={attachment.id}>
+                <a
+                  href={`/api/contracts/public/${encodeURIComponent(token)}/attachments/${attachment.id}`}
+                >
+                  {attachment.file_name}
+                </a>{" "}
+                <span className={styles.attachmentSize}>
+                  {formatBytes(attachment.size)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {contract.signature && (
           <div className={styles.decision}>

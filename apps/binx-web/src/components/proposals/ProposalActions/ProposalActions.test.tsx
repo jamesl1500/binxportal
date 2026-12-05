@@ -8,6 +8,7 @@ vi.mock("@/app/(app)/proposals/actions", () => ({
   sendProposalAction: vi.fn(),
 }));
 
+vi.mock("@/app/(app)/contracts/actions", () => ({ convertProposalToContractAction: vi.fn() }));
 vi.mock("@/app/(app)/proposals/templates/actions", () => ({ saveAsTemplateAction: vi.fn() }));
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -15,6 +16,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
 
 import { deleteProposalAction, sendProposalAction } from "@/app/(app)/proposals/actions";
+import { convertProposalToContractAction } from "@/app/(app)/contracts/actions";
 import { saveAsTemplateAction } from "@/app/(app)/proposals/templates/actions";
 import { toast } from "sonner";
 import ProposalActions from "./ProposalActions";
@@ -109,5 +111,21 @@ describe("ProposalActions", () => {
     };
     action.onClick({});
     expect(push).toHaveBeenCalledWith("/proposals/templates/t1");
+  });
+
+  it("converts to a draft contract and opens it", async () => {
+    vi.mocked(convertProposalToContractAction).mockResolvedValue({ contract: { id: "c9" } } as never);
+    render(<ProposalActions agencyId="a1" proposal={proposal("signed")} />);
+    await userEvent.click(screen.getByRole("button", { name: /convert to contract/i }));
+    expect(convertProposalToContractAction).toHaveBeenCalledWith("a1", "p1");
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/contracts/c9"));
+  });
+
+  it("shows the error when converting fails", async () => {
+    vi.mocked(convertProposalToContractAction).mockResolvedValue({ error: "nope" } as never);
+    render(<ProposalActions agencyId="a1" proposal={proposal("signed")} />);
+    await userEvent.click(screen.getByRole("button", { name: /convert to contract/i }));
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("nope"));
+    expect(push).not.toHaveBeenCalled();
   });
 });

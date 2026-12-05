@@ -15,7 +15,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
-import { Copy, LayoutTemplate } from "lucide-react";
+import { Copy, FileSignature, LayoutTemplate } from "lucide-react";
 import { toast } from "sonner";
 
 import type { ProposalDetail } from "@/lib/proposals";
@@ -24,6 +24,7 @@ import {
   sendProposalAction,
 } from "@/app/(app)/proposals/actions";
 
+import { convertProposalToContractAction } from "@/app/(app)/contracts/actions";
 import { saveAsTemplateAction } from "@/app/(app)/proposals/templates/actions";
 
 import styles from "./ProposalActions.module.scss";
@@ -97,6 +98,21 @@ const ProposalActions = ({ agencyId, proposal }: ProposalActionsProps) => {
     });
   };
 
+  const handleConvertToContract = () => {
+    startTransition(async () => {
+      const result = await convertProposalToContractAction(
+        agencyId,
+        proposal.id,
+      );
+      if (result.error || !result.contract) {
+        toast.error(result.error ?? "Unable to convert this proposal");
+        return;
+      }
+      toast.success("Draft contract created");
+      router.push(`/contracts/${result.contract.id}`);
+    });
+  };
+
   const handleCopyLink = async () => {
     const ok = await copyToClipboard(proposal.share_url);
     toast[ok ? "success" : "error"](
@@ -113,6 +129,14 @@ const ProposalActions = ({ agencyId, proposal }: ProposalActionsProps) => {
           onClick={() => setTemplateOpen(true)}
         >
           <LayoutTemplate aria-hidden="true" /> Save as template
+        </button>
+        <button
+          type="button"
+          className={styles.ghost}
+          disabled={isPending}
+          onClick={handleConvertToContract}
+        >
+          <FileSignature aria-hidden="true" /> Convert to contract
         </button>
         {!isDraft && (
           <button

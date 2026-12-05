@@ -2,8 +2,7 @@
  * page.tsx - New Contract
  *
  * Draft-contract editor. binx-api assigns the share token on creation.
- * `?lead=` starts it for a lead, `?client=` for a client, and
- * `?fromProposal=` carries a proposal's scope over ("Convert to contract").
+ * `?lead=` starts it for a lead and `?client=` for a client.
  *
  * @module apps/binx-web/src/app/(app)/contracts/new/page.tsx
  * @author Binx Portal
@@ -25,7 +24,6 @@ interface NewContractPageProps {
   searchParams: Promise<{
     client?: string;
     lead?: string;
-    fromProposal?: string;
   }>;
 }
 
@@ -36,7 +34,7 @@ const NewContractPage = async ({ searchParams }: NewContractPageProps) => {
     redirect("/onboarding/two");
   }
 
-  const [{ client, lead: leadId, fromProposal }, clients] = await Promise.all([
+  const [{ client, lead: leadId }, clients] = await Promise.all([
     searchParams,
     getAgencyClients(currentAgency.id),
   ]);
@@ -69,7 +67,6 @@ const NewContractPage = async ({ searchParams }: NewContractPageProps) => {
             primaryContactEmail: c.primary_contact_email,
           }))}
           initialClientId={client ?? null}
-          sourceProposalId={fromProposal ?? null}
           lead={
             lead
               ? {

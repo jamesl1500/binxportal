@@ -49,3 +49,21 @@
   font-size: t.$font-size-sm;
   color: t.$color-accent;
 }
+
+.attachments {
+  margin: 0;
+  padding-left: t.$space-5;
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-1;
+  font-size: t.$font-size-sm;
+
+  a {
+    color: t.$color-ink;
+    text-underline-offset: 2px;
+  }
+}
+
+.attachmentSize {
+  color: t.$color-ink-faint;
+}

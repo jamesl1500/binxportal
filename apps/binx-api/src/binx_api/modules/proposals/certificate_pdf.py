@@ -17,7 +17,6 @@ from fpdf.enums import WrapMode, XPos, YPos
 
 from binx_api.modules.esign.pdf_base import EVENT_LABELS as _BASE_EVENT_LABELS
 from binx_api.modules.esign.pdf_base import FAINT, INK, OK, RULE, SOFT, WARN, CertificatePDFBase
-from binx_api.modules.esign.pdf_base import font_files as _font_files  # noqa: F401 — kept for tests
 from binx_api.modules.esign.pdf_base import stamp as _stamp
 from binx_api.modules.proposals.schemas import ProposalCertificateRead
 
