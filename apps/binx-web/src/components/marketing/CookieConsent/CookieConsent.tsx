@@ -1,13 +1,13 @@
 /**
  * CookieConsent.tsx
  *
- * The marketing site's cookie banner, and the footer's "Cookie settings"
- * button that reopens it. Only rendered when Google Tag Manager is
- * configured (production): with no analytics there's nothing to consent to.
+ * The cookie banner, and the footer's "Cookie settings"
+ * button that reopens it. Rendered by Analytics, only where analytics
+ * runs (production): with no analytics there's nothing to consent to.
  *
  * - Shown until the visitor chooses; the choice lives in the `binx_consent`
  *   cookie (lib/consent.ts) and is applied to Consent Mode right away, and
- *   on later visits before GTM even loads (see GoogleTagManager.tsx).
+ *   on later visits before gtag.js loads (components/analytics).
  * - "Decline" is exactly as easy as "Accept": same size, same weight, side
  *   by side, as EU guidance on consent banners expects.
  * - A fixed card, not a page-wide bar, so it never shifts the layout

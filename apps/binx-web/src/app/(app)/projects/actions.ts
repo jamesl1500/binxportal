@@ -12,6 +12,7 @@
  */
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { AuthApiError } from "@/lib/auth";
 import {
   createAgencyProject,
@@ -32,6 +33,7 @@ export async function createProjectAction(
 ): Promise<CreateProjectActionResult> {
   try {
     const project = await createAgencyProject(agencyId, input, setup);
+    await queueAnalyticsEvent("project_created");
     return { project };
   } catch (error) {
     if (error instanceof AuthApiError) {

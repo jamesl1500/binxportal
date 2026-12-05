@@ -5,7 +5,7 @@
  * (matches the current codebase: Stripe for billing, AWS SES for outbound
  * email, Anthropic Claude for the AI features, Google Places for the AI
  * lead prospector, Sentry for error monitoring, the client portal, auth
- * cookies, Google Analytics via Tag Manager on the marketing pages only). Retention windows are a business decision James confirmed
+ * cookies, Google Analytics (see lib/analytics.ts for where)). Retention windows are a business decision James confirmed
  * 2026-10-21 (keep as-is) — still worth a qualified-counsel pass before
  * relying on this as final.
  *
@@ -117,13 +117,16 @@ const PrivacyPage = () => {
               application itself.
             </p>
             <p>
-              This marketing site (the public pages, not the signed-in app or
-              the client portal) uses Google Analytics, loaded through Google
-              Tag Manager, to count visits and see which pages are useful. It
-              sets first-party analytics cookies and sends Google details like
-              the pages viewed, the referring site, and approximate location
-              and device type. Advertising storage and ad personalization are
-              turned off.
+              We use Google Analytics on our public pages, sign-up, onboarding
+              and the signed-in app for agency teams, to see which pages are
+              useful and where people get stuck. It sets first-party analytics
+              cookies and sends Google details like the pages viewed, actions
+              such as creating an account or sending a proposal, the referring
+              site, and approximate location and device type. We remove record
+              ids and email addresses from page addresses before they are sent,
+              and we don&apos;t send names or anything you type. It does not run
+              in the client portal, lead portal or public signing pages.
+              Advertising storage and ad personalization are turned off.
             </p>
             <p>
               A cookie banner asks for your choice on your first visit. In the
@@ -195,9 +198,8 @@ const PrivacyPage = () => {
                 details about the request when an error occurs.
               </li>
               <li>
-                <strong>Google Analytics</strong> (via Google Tag Manager) —
-                visit statistics for this marketing site only; it never runs in
-                the signed-in app or the client portal.
+                <strong>Google Analytics</strong> — visit and product usage
+                statistics; it never runs in the client portal.
               </li>
             </ul>
             <p>

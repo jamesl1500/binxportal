@@ -1,13 +1,13 @@
 /**
  * consent.ts
  *
- * The visitor's analytics-cookie choice on the marketing site, shared by the
- * cookie banner (components/marketing/CookieConsent) and the Google Tag
- * Manager bootstrap (components/marketing/GoogleTagManager).
+ * The visitor's analytics-cookie choice shared by the
+ * cookie banner (components/marketing/CookieConsent) and the Google
+ * Analytics loader (components/analytics).
  *
- * The choice is kept in a first-party cookie, not localStorage, so GTM's
- * inline bootstrap can read it synchronously and apply it *before* the
- * container loads: a returning visitor who declined never has an analytics
+ * The choice is kept in a first-party cookie, not localStorage, so the
+ * loader can read it synchronously and apply it *before* the
+ * tag loads: a returning visitor who declined never has an analytics
  * hit sent, not even the first page view. The cookie itself is strictly
  * necessary (it only records the choice), so it doesn't need consent.
  *
@@ -43,7 +43,7 @@ export function readConsent(cookie: string = typeof document === "undefined" ? "
   return match ? (match[1] as ConsentChoice) : null;
 }
 
-/** Stores the choice, tells Google Tag Manager, and notifies listeners. */
+/** Stores the choice, tells gtag, and notifies listeners. */
 export function saveConsent(choice: ConsentChoice): void {
   if (typeof document === "undefined") return;
   const secure = window.location.protocol === "https:" ? "; Secure" : "";

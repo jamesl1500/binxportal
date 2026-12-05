@@ -12,6 +12,7 @@
 
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import axios from "axios";
 
 import { getInternalBaseUrl, recordSignupView } from "@/lib/auth";
@@ -62,12 +63,14 @@ export async function signupAction(
       },
       { headers: await clientIpHeaders() },
     );
+    if (!portalInviteToken) await queueAnalyticsEvent("sign_up", { method: "email" });
     return {
       message:
         response.data?.message ??
         "Account created. Check your email to verify your address.",
     };
   } catch (error) {
+    await queueAnalyticsEvent("sign_up_error");
     if (axios.isAxiosError(error) && error.response) {
       return {
         error:

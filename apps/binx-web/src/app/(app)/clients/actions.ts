@@ -14,6 +14,7 @@
  */
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -44,6 +45,7 @@ export async function createClientAction(
 ): Promise<CreateClientActionResult> {
   try {
     const client = await createAgencyClient(agencyId, input);
+    await queueAnalyticsEvent("client_created");
     return { client };
   } catch (error) {
     if (error instanceof AuthApiError) {

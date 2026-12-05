@@ -8,6 +8,7 @@
  */
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -88,6 +89,7 @@ export async function createAgencyAction(
   }
 
   await setCurrentAgencyId(agency.id);
+  await queueAnalyticsEvent("agency_created");
   return { agency };
 }
 
