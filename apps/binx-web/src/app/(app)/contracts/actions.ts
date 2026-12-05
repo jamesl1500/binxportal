@@ -10,6 +10,7 @@
  */
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -42,7 +43,9 @@ export async function createContractAction(
   input: ContractInput,
 ): Promise<ContractActionResult> {
   try {
-    return { contract: await createContract(agencyId, input) };
+    const contract = await createContract(agencyId, input);
+    await queueAnalyticsEvent("contract_created");
+    return { contract };
   } catch (error) {
     return errorResult(error, "Unable to create contract");
   }
@@ -79,6 +82,7 @@ export async function sendContractAction(
 ): Promise<ContractActionResult> {
   try {
     const contract = await sendContract(agencyId, contractId, recipientEmail);
+    await queueAnalyticsEvent("contract_sent");
     refresh();
     return { contract };
   } catch (error) {

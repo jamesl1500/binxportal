@@ -10,6 +10,7 @@
  */
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -68,6 +69,7 @@ export async function startStripeConnectOnboardingAction(
   returnTo: StripeConnectReturnTo = "settings",
 ): Promise<RedirectActionResult> {
   try {
+    await queueAnalyticsEvent("stripe_connect_start");
     return {
       redirectUrl: await startStripeConnectOnboarding(agencyId, returnTo),
     };
@@ -86,7 +88,9 @@ export async function createInvoiceAction(
   input: InvoiceInput,
 ): Promise<InvoiceActionResult> {
   try {
-    return { invoice: await createInvoice(agencyId, input) };
+    const invoice = await createInvoice(agencyId, input);
+    await queueAnalyticsEvent("invoice_created");
+    return { invoice };
   } catch (error) {
     return errorResult(error, "Unable to create invoice");
   }

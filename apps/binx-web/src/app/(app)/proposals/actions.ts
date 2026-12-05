@@ -11,6 +11,7 @@
  */
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -46,7 +47,9 @@ export async function createProposalAction(
   input: ProposalInput,
 ): Promise<ProposalActionResult> {
   try {
-    return { proposal: await createProposal(agencyId, input) };
+    const proposal = await createProposal(agencyId, input);
+    await queueAnalyticsEvent("proposal_created");
+    return { proposal };
   } catch (error) {
     return errorResult(error, "Unable to create proposal");
   }
@@ -83,6 +86,7 @@ export async function sendProposalAction(
 ): Promise<ProposalActionResult> {
   try {
     const proposal = await sendProposal(agencyId, proposalId, recipientEmail);
+    await queueAnalyticsEvent("proposal_sent");
     refresh();
     return { proposal };
   } catch (error) {

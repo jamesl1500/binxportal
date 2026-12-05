@@ -10,6 +10,7 @@
  */
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { refresh } from "next/cache";
 
 import { AuthApiError } from "@/lib/auth";
@@ -37,6 +38,7 @@ export async function inviteClientContactAction(
       email,
       title,
     });
+    await queueAnalyticsEvent("client_invited");
     refresh();
     return { invitation };
   } catch (error) {

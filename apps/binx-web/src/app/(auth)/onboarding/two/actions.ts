@@ -10,6 +10,7 @@
  */
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { redirect } from "next/navigation";
 
 import { AuthApiError } from "@/lib/auth";
@@ -29,10 +30,13 @@ export async function createAgencyAction(
   try {
     const agency = await createAgency(name);
     await setCurrentAgencyId(agency.id);
+    await queueAnalyticsEvent("onboarding_complete");
     if (planIntent && TRIAL_PLANS.includes(planIntent)) {
       // The agency exists either way; the trial can be started from
       // Settings → Plan if this fails.
-      await startPlanTrial(agency.id, planIntent).catch(() => {});
+      await startPlanTrial(agency.id, planIntent)
+        .then(() => queueAnalyticsEvent("trial_start", { plan: planIntent }))
+        .catch(() => {});
     }
   } catch (error) {
     if (error instanceof AuthApiError) {

@@ -3,8 +3,8 @@
  *
  * Public site shell: the header, the page, the footer, plus site-wide
  * Organization + WebSite JSON-LD for rich results. These routes are the only
- * part of the app search engines should index, and the only part that loads
- * Google Tag Manager (see GoogleTagManager.tsx for why).
+ * part of the app search engines should index, and the only part with
+ * indexable content. Analytics is loaded from the root layout.
  *
  * @module apps/binx-web/src/app/(marketing)/layout.tsx
  * @author Binx Portal
@@ -12,8 +12,6 @@
 import { SITE, SITE_URL } from "@/lib/site";
 import MarketingHeader from "@/components/marketing/MarketingHeader/MarketingHeader";
 import MarketingFooter from "@/components/marketing/MarketingFooter/MarketingFooter";
-import GoogleTagManager, { gtmContainerId } from "@/components/marketing/GoogleTagManager/GoogleTagManager";
-import CookieConsent from "@/components/marketing/CookieConsent/CookieConsent";
 
 import styles from "./marketing.module.scss";
 
@@ -52,9 +50,6 @@ const MarketingLayout = ({ children }: { children: React.ReactNode }) => {
       <MarketingHeader />
       <main className={styles.main}>{children}</main>
       <MarketingFooter />
-      <GoogleTagManager />
-      {/* Only where there's analytics to consent to (production). */}
-      {gtmContainerId() && <CookieConsent />}
     </div>
   );
 };

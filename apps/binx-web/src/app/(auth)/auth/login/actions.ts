@@ -12,6 +12,7 @@
 
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import axios from "axios";
 import { redirect } from "next/navigation";
 
@@ -75,7 +76,9 @@ export async function loginAction(
   }
 
   // Staff land on the dashboard, client contacts on the portal.
-  redirect(await resolveHome());
+  const home = await resolveHome();
+  if (!home.startsWith("/portal")) await queueAnalyticsEvent("login");
+  redirect(home);
 }
 
 export interface ResendVerificationActionResult {
