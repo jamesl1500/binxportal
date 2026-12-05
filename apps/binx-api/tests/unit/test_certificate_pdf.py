@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 
 import pytest
 
+from binx_api.modules.esign import pdf_base
 from binx_api.modules.proposals import certificate_pdf
 from binx_api.modules.proposals.schemas import (
     CertificateAttachmentRead,
@@ -98,11 +99,11 @@ class TestRender:
     def test_non_latin_names_render_without_a_unicode_font(self, monkeypatch) -> None:
         # The built-in font only covers Latin-1: other scripts fall back to "?"
         # rather than failing the render.
-        monkeypatch.setattr(certificate_pdf, "_font_files", lambda: None)
+        monkeypatch.setattr(pdf_base, "font_files", lambda: None)
         pdf = certificate_pdf.render_certificate_pdf(_certificate(name="王小明 Zoë"))
         assert pdf.startswith(b"%PDF")
 
-    @pytest.mark.skipif(certificate_pdf._font_files() is None, reason="no TrueType font on this machine")
+    @pytest.mark.skipif(pdf_base.font_files() is None, reason="no TrueType font on this machine")
     def test_embeds_the_unicode_font_when_available(self) -> None:
         pdf = certificate_pdf.render_certificate_pdf(_certificate(name="Zoë Ångström"))
         assert b"/FontFile2" in pdf  # an embedded TrueType font

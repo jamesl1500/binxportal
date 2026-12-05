@@ -225,6 +225,18 @@ class TestAuditTrail:
         assert events.json()[-1]["kind"] == "declined"
         assert events.json()[-1]["detail"] == "No longer needed"
 
+    async def test_a_draft_cannot_be_declined_from_its_link(self, client, ctx, db_session) -> None:
+        agency, owner, _client_row = ctx
+        created = await client.post(
+            f"/agencies/{agency.id}/contracts",
+            json={"title": "Draft only", "content": "Not ready yet."},
+            headers=auth_headers(owner),
+        )
+        assert created.status_code == 201, created.text
+        token = await db_session.scalar(select(Contract.share_token).where(Contract.id == created.json()["id"]))
+        declined = await client.post(f"/contracts/public/{token}/decline", json={"reason": "peek"}, headers=CHROME)
+        assert declined.status_code == 404
+
     async def test_another_agency_cannot_read_the_trail(self, client, ctx, db_session) -> None:
         agency, owner, _client_row = ctx
         sent = await _sent(client, agency, owner)

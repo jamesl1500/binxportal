@@ -14,6 +14,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { AuthApiError, getCurrentUser } from "@/lib/auth";
 import { getCurrentAgencyContext } from "@/lib/agencies";
+import { formatBytes } from "@/lib/boards-client";
 import { getContract, getContractEvents } from "@/lib/contracts";
 import ContractActions from "@/components/contracts/ContractActions/ContractActions";
 import ContractCountersignPanel from "@/components/contracts/ContractCountersignPanel/ContractCountersignPanel";
@@ -109,6 +110,23 @@ const ContractPage = async ({ params }: ContractPageProps) => {
         </div>
 
         <p className={styles.content}>{contract.content || "No content yet."}</p>
+
+        {contract.attachments.length > 0 && (
+          <ul className={styles.attachments} aria-label="Attachments">
+            {contract.attachments.map((attachment) => (
+              <li key={attachment.id}>
+                <a
+                  href={`/api/contracts/${currentAgency.id}/${contract.id}/attachments/${attachment.id}`}
+                >
+                  {attachment.file_name}
+                </a>{" "}
+                <span className={styles.attachmentSize}>
+                  {formatBytes(attachment.size)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {contract.signature && (
           <div className={styles.signature}>

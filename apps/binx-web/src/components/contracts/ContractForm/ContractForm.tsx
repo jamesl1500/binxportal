@@ -50,8 +50,6 @@ interface ContractFormProps {
   initialClientId?: string | null;
   /** The lead a new contract is for, e.g. from the lead's page. */
   lead?: LeadOption | null;
-  /** Carries this proposal's scope over ("Convert to contract"). */
-  sourceProposalId?: string | null;
 }
 
 const ContractForm = ({
@@ -60,7 +58,6 @@ const ContractForm = ({
   contract,
   initialClientId,
   lead,
-  sourceProposalId,
 }: ContractFormProps) => {
   const router = useRouter();
   const [clientId, setClientId] = useState<string | null>(
@@ -107,7 +104,6 @@ const ContractForm = ({
       content: content.trim() || null,
       validUntil: validUntil || null,
       requiresCountersign,
-      sourceProposalId: sourceProposalId ?? undefined,
     };
     const result = contract
       ? await updateContractAction(agencyId, contract.id, input)

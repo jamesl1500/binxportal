@@ -422,6 +422,7 @@ async def sign_contract(
     document_hash: str | None = None,
     actor_user_id: uuid.UUID | None = None,
 ) -> Contract:
+    await db.refresh(contract, with_for_update=True)
     if contract.status in CONTRACT_CLOSED_STATUSES:
         raise HTTPException(status.HTTP_409_CONFLICT, "This contract has already been decided")
     if display_status(contract) == "expired":
@@ -572,6 +573,9 @@ async def countersign_contract(
 async def decline_contract(
     db: AsyncSession, contract: Contract, *, reason: str | None, visitor: Visitor | None = None
 ) -> Contract:
+    await db.refresh(contract, with_for_update=True)
+    if contract.status == STATUS_DRAFT:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Contract not found")
     if contract.status in CONTRACT_CLOSED_STATUSES:
         raise HTTPException(status.HTTP_409_CONFLICT, "This contract has already been decided")
 
