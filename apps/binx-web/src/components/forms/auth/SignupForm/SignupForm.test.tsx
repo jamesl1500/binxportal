@@ -5,8 +5,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Isolate the component from the real signupAction server action.
 vi.mock("@/app/(auth)/auth/signup/actions", () => ({
   signupAction: vi.fn(),
+  recordSignupViewAction: vi.fn(),
+}));
+vi.mock("@/app/(auth)/auth/login/actions", () => ({
+  resendVerificationAction: vi.fn(),
 }));
 
+import { resendVerificationAction } from "@/app/(auth)/auth/login/actions";
 import { signupAction } from "@/app/(auth)/auth/signup/actions";
 
 import SignupForm from "./SignupForm";
@@ -23,25 +28,21 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Full name"), "A B");
   await user.type(screen.getByLabelText("Email"), "a@b.com");
   await user.type(screen.getByLabelText("Password"), "str0ng-pass-phrase");
-  await user.type(screen.getByLabelText("Confirm password"), "str0ng-pass-phrase");
 }
 
 describe("SignupForm", () => {
-  // The password-confirmation check is a zod `.refine()` (cross-field
-  // validation), not a per-field rule, so it's worth its own test distinct
-  // from the individual "required"/"min length" checks already covered elsewhere.
-  it("shows a validation error when passwords do not match", async () => {
+  it("offers to resend the email, keeping any portal invite", async () => {
+    mockedSignupAction.mockResolvedValueOnce({ message: "Account created." });
+    vi.mocked(resendVerificationAction).mockResolvedValueOnce({ message: "ok" });
     const user = userEvent.setup();
-    render(<SignupForm />);
+    render(<SignupForm portalInviteToken="inv-token" />);
 
-    await user.type(screen.getByLabelText("Full name"), "A B");
-    await user.type(screen.getByLabelText("Email"), "a@b.com");
-    await user.type(screen.getByLabelText("Password"), "str0ng-pass-phrase");
-    await user.type(screen.getByLabelText("Confirm password"), "different-pass-phrase");
+    await fillValidForm(user);
     await user.click(screen.getByRole("button", { name: /create account/i }));
+    await user.click(await screen.findByRole("button", { name: "Resend email" }));
 
-    expect(await screen.findByText("Passwords do not match")).toBeInTheDocument();
-    expect(mockedSignupAction).not.toHaveBeenCalled();
+    expect(resendVerificationAction).toHaveBeenCalledWith("a@b.com", "inv-token");
+    expect(await screen.findByText(/sent again/i)).toBeInTheDocument();
   });
 
   // Unlike LoginForm, a successful signup doesn't redirect (binx-api requires
@@ -57,7 +58,7 @@ describe("SignupForm", () => {
     await user.click(screen.getByRole("button", { name: /create account/i }));
 
     expect(await screen.findByText("Account created. Check your email to verify your address.")).toBeInTheDocument();
-    expect(mockedSignupAction).toHaveBeenCalledWith("a@b.com", "A B", "str0ng-pass-phrase", undefined);
+    expect(mockedSignupAction).toHaveBeenCalledWith("a@b.com", "A B", "str0ng-pass-phrase", undefined, undefined);
   });
 
   it("shows the server error on failure", async () => {
@@ -79,7 +80,7 @@ describe("SignupForm", () => {
     await fillValidForm(user);
     await user.click(screen.getByRole("button", { name: /create account/i }));
 
-    expect(mockedSignupAction).toHaveBeenCalledWith("a@b.com", "A B", "str0ng-pass-phrase", "inv-token");
+    expect(mockedSignupAction).toHaveBeenCalledWith("a@b.com", "A B", "str0ng-pass-phrase", "inv-token", undefined);
   });
 
   it("prefills and locks the email field when lockedEmail is given", async () => {

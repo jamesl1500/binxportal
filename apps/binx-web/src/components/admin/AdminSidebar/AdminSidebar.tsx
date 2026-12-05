@@ -23,6 +23,7 @@ import {
   ArrowLeft,
   Bug,
   Building2,
+  Filter,
   LayoutDashboard,
   MessageSquareHeart,
   ScrollText,
@@ -65,6 +66,7 @@ const AdminSidebar = ({
 
   const items: AdminNavItem[] = [
     { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
+    { href: "/admin/funnel", label: "Signup funnel", icon: Filter },
     { href: "/admin/agencies", label: "Agencies", icon: Building2 },
     { href: "/admin/users", label: "Users", icon: Users },
     {

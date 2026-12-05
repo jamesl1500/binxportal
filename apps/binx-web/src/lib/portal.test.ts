@@ -78,13 +78,13 @@ describe("resolveHome", () => {
   it("sends everyone else to onboarding", async () => {
     mockedGetMyAgencies.mockResolvedValueOnce([]);
     mockedApi.get.mockRejectedValueOnce(axiosError(403, "no"));
-    expect(await portal.resolveHome()).toBe("/onboarding/one");
+    expect(await portal.resolveHome()).toBe("/onboarding/two");
   });
 
   it("treats a getMyAgencies failure as no agencies", async () => {
     mockedGetMyAgencies.mockRejectedValueOnce(new Error("down"));
     mockedApi.get.mockRejectedValueOnce(axiosError(401, "no"));
-    expect(await portal.resolveHome()).toBe("/onboarding/one");
+    expect(await portal.resolveHome()).toBe("/onboarding/two");
   });
 });
 

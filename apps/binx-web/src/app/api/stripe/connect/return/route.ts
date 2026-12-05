@@ -19,7 +19,8 @@ import type { StripeConnectReturnTo } from "@/lib/invoicing";
 // A fixed list, so this can never redirect anywhere else.
 const DESTINATIONS: Record<StripeConnectReturnTo, string> = {
   settings: "/settings/invoicing",
-  onboarding: "/onboarding/five",
+  // Onboarding no longer has a Stripe step; old links still land somewhere useful.
+  onboarding: "/settings/invoicing",
   new_agency: "/agencies/new/payments",
 };
 

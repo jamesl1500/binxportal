@@ -70,6 +70,12 @@ const PrivacyPage = () => {
               optionally add a phone number, job title, profile photo, and short
               bio.
             </p>
+            <p>
+              We also record which website or campaign link led you to sign
+              up, and keep a daily count of visits to the signup page by that
+              source. The count holds no names, IP addresses or identifiers,
+              and sets no cookie.
+            </p>
             <h3>Agency and workspace data</h3>
             <p>
               Everything an agency enters to run its business through{" "}

@@ -18,14 +18,16 @@ import MarketingCta from "@/components/marketing/MarketingCta/MarketingCta";
 import styles from "../../marketing.module.scss";
 
 const TITLE = "For design studios";
+// The searchable <title>; TITLE stays the short breadcrumb name.
+const SEO_TITLE = "Client portal for design studios";
 const DESCRIPTION =
   "Binx for design studios: review concepts with clients on a shared canvas, collect approvals on each card, and keep every file on its project.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: SEO_TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/for/design-studios" },
-  ...marketingOpenGraph(TITLE, DESCRIPTION, "/for/design-studios"),
+  ...marketingOpenGraph(SEO_TITLE, DESCRIPTION, "/for/design-studios"),
 };
 
 const CAPABILITIES = [

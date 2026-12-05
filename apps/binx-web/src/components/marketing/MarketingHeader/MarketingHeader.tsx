@@ -22,6 +22,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 
+import { captureSignupSource } from "@/lib/attribution";
 import { MARKETING_NAV, SITE } from "@/lib/site";
 import BinxMark from "@/components/BinxMark/BinxMark";
 
@@ -56,6 +57,11 @@ const MarketingHeader = () => {
   const navRef = useRef<HTMLElement>(null);
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+  // Noted on arrival, before a click through to signup drops the campaign tag.
+  useEffect(() => {
+    captureSignupSource();
+  }, []);
 
   // Frost the bar once the page has scrolled a little. Passive, and state
   // only flips at the threshold, so this never re-renders on every scroll.

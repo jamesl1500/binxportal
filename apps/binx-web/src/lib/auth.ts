@@ -401,6 +401,8 @@ export interface SignupInput {
   password: string;
   /** Set when signup started from a client-portal invite link — see app/(portal-auth)/auth/portal-invite/page.tsx. */
   portalInviteToken?: string;
+  /** Referring site or campaign tag — see lib/attribution.ts. */
+  signupSource?: string;
 }
 
 /**
@@ -419,6 +421,7 @@ export async function signup({
   fullName,
   password,
   portalInviteToken,
+  signupSource,
 }: SignupInput): Promise<string> {
   try {
     const { data } = await api.post<{ message: string }>("/auth/signup", {
@@ -427,6 +430,7 @@ export async function signup({
       full_name: fullName,
       password,
       portal_invite_token: portalInviteToken,
+      signup_source: signupSource,
     });
     return data.message;
   } catch (error) {
@@ -438,6 +442,14 @@ export async function signup({
     }
     throw error;
   }
+}
+
+/** Adds one anonymous signup-page view to the funnel's daily counter. */
+export async function recordSignupView(
+  source: string | undefined,
+  headers: Record<string, string>,
+): Promise<void> {
+  await api.post("/funnel/signup-view", { source }, { headers });
 }
 
 /**
@@ -481,11 +493,14 @@ export async function requestPasswordReset(email: string): Promise<string> {
  * @function resendVerification
  * @throws {AuthApiError} - Thrown if binx-api rejects the request outright (e.g. malformed email).
  */
-export async function resendVerification(email: string): Promise<string> {
+export async function resendVerification(
+  email: string,
+  portalInviteToken?: string,
+): Promise<string> {
   try {
     const { data } = await api.post<{ message: string }>(
       "/auth/resend-verification",
-      { email },
+      { email, portal_invite_token: portalInviteToken },
     );
     return data.message;
   } catch (error) {

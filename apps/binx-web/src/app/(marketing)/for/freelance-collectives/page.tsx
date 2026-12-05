@@ -18,14 +18,16 @@ import MarketingCta from "@/components/marketing/MarketingCta/MarketingCta";
 import styles from "../../marketing.module.scss";
 
 const TITLE = "For freelance collectives";
+// The searchable <title>; TITLE stays the short breadcrumb name.
+const SEO_TITLE = "Client portal for freelance teams";
 const DESCRIPTION =
   "A shared workspace for freelance collectives: clients and projects owned by the group, not one inbox, on a free plan that fits before the work pays.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: SEO_TITLE,
   description: DESCRIPTION,
   alternates: { canonical: "/for/freelance-collectives" },
-  ...marketingOpenGraph(TITLE, DESCRIPTION, "/for/freelance-collectives"),
+  ...marketingOpenGraph(SEO_TITLE, DESCRIPTION, "/for/freelance-collectives"),
 };
 
 const CAPABILITIES = [

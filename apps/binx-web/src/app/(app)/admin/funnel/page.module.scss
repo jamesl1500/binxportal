@@ -1,0 +1,36 @@
+@use "../../../../styles/tokens" as t;
+
+.ranges {
+  display: flex;
+  gap: t.$space-4;
+  margin-top: t.$space-5;
+  font-size: t.$font-size-sm;
+
+  a {
+    color: t.$color-ink-soft;
+  }
+
+  a[aria-current="page"] {
+    color: t.$color-ink;
+    font-weight: 600;
+  }
+}
+
+.table {
+  width: 100%;
+  max-width: 44rem;
+  margin-bottom: t.$space-8;
+  border-collapse: collapse;
+  font-size: t.$font-size-sm;
+
+  th,
+  td {
+    padding: t.$space-3 t.$space-2;
+    text-align: left;
+    border-bottom: 1px solid rgba(10, 10, 11, 0.1);
+  }
+
+  tbody th {
+    font-weight: 500;
+  }
+}

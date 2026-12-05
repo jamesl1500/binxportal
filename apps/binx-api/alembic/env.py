@@ -19,6 +19,7 @@ from binx_api.modules.client_portal import models as client_portal_models  # noq
 from binx_api.modules.contracts import models as contracts_models  # noqa: F401
 from binx_api.modules.errors import models as errors_models  # noqa: F401
 from binx_api.modules.feedback import models as feedback_models  # noqa: F401
+from binx_api.modules.funnel import models as funnel_models  # noqa: F401
 from binx_api.modules.invoicing import models as invoicing_models  # noqa: F401
 from binx_api.modules.kickoffs import models as kickoffs_models  # noqa: F401
 from binx_api.modules.lead_portal import models as lead_portal_models  # noqa: F401

@@ -37,6 +37,7 @@ async def signup(request: Request, db: DbSession, data: SignupRequest) -> Signup
         full_name=data.full_name,
         password=data.password,
         portal_invite_token=data.portal_invite_token,
+        signup_source=data.signup_source,
     )
     return SignupResponse(
         user=UserRead.model_validate(user), message="Account created. Check your email to verify your address."
@@ -70,7 +71,7 @@ async def verify_email(request: Request, db: DbSession, data: VerifyEmailRequest
 @router.post("/resend-verification", response_model=MessageResponse)
 @limiter.limit("5/hour")
 async def resend_verification(request: Request, db: DbSession, data: ResendVerificationRequest) -> MessageResponse:
-    await service.resend_verification(db, data.email)
+    await service.resend_verification(db, data.email, portal_invite_token=data.portal_invite_token)
     return MessageResponse(message="If that account exists, a verification email has been sent.")
 
 

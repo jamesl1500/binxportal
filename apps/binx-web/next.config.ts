@@ -14,6 +14,14 @@ export const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Onboarding used to be five steps; old bookmarks and emails go to the one left.
+  async redirects() {
+    return ["one", "three", "four", "five"].map((step) => ({
+      source: `/onboarding/${step}`,
+      destination: "/onboarding/two",
+      permanent: false,
+    }));
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

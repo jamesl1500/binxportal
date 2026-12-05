@@ -35,7 +35,7 @@ describe("Stripe Connect return", () => {
   });
 
   it.each([
-    ["onboarding", "/onboarding/five"],
+    ["onboarding", "/settings/invoicing"],
     ["new_agency", "/agencies/new/payments"],
   ])("returns to the %s flow", async (to, path) => {
     await expect(GET(request(`agency=a1&stripe=refresh&to=${to}`))).rejects.toThrow(

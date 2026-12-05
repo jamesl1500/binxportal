@@ -10,6 +10,7 @@
  * @module apps/binx-web/src/app/(app)/dashboard/page.tsx
  * @author Binx Portal
  */
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { getAiBriefingAction } from "@/app/(app)/dashboard/actions";
@@ -17,11 +18,13 @@ import { getCurrentAgencyContext } from "@/lib/agencies";
 import { getDashboard } from "@/lib/dashboard";
 import { getMeetings } from "@/lib/meetings";
 import { formatMoneyCents } from "@/lib/money";
+import { setupDismissedCookie } from "@/lib/setup-checklist";
 import { getDashboardLayout } from "@/lib/users";
 import ClientStatGrid, {
   type ClientStat,
 } from "@/components/clients/ClientStatGrid/ClientStatGrid";
 import AiBriefingCard from "@/components/dashboard/AiBriefingCard/AiBriefingCard";
+import SetupChecklist from "@/components/dashboard/SetupChecklist/SetupChecklist";
 import DashboardWidgetGrid from "@/components/dashboard/DashboardWidgetGrid/DashboardWidgetGrid";
 import { DASHBOARD_WIDGET_IDS } from "@/components/dashboard/widgets";
 import PageEnter from "@/components/ui/PageEnter/PageEnter";
@@ -57,6 +60,9 @@ const DashboardOverviewPage = async () => {
   } = overview;
 
   const currency = "USD";
+  const showSetup =
+    (overview.clients_total === 0 || overview.projects_total === 0) &&
+    !(await cookies()).has(setupDismissedCookie(agencyId));
 
   const stats: ClientStat[] = [
     {
@@ -99,6 +105,14 @@ const DashboardOverviewPage = async () => {
         <div style={{ marginBottom: "25px" }}>
           <AiBriefingCard agencyId={agencyId} initial={briefing} />
         </div>
+
+        {showSetup && (
+          <SetupChecklist
+            agencyId={agencyId}
+            hasClient={overview.clients_total > 0}
+            hasProject={overview.projects_total > 0}
+          />
+        )}
 
         <ClientStatGrid stats={stats} />
 

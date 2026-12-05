@@ -19,6 +19,7 @@ from binx_api.core.security import (
 from binx_api.modules.activity import service as activity_service
 from binx_api.modules.auth.models import AuthToken, TokenPurpose
 from binx_api.modules.auth.schemas import TokenPair
+from binx_api.modules.funnel.source import normalize_source
 from binx_api.modules.users.models import User
 from binx_api.modules.users.service import create_user, get_user_by_email, get_user_by_id, get_user_by_user_name
 
@@ -128,6 +129,7 @@ async def signup(
     full_name: str,
     password: str,
     portal_invite_token: str | None = None,
+    signup_source: str | None = None,
 ) -> User:
     # One generic message whether the email or the username collided — telling
     # an unauthenticated caller *which* one is taken hands them an account-
@@ -141,6 +143,7 @@ async def signup(
     resolved_user_name = user_name or await _generate_unique_user_name(db, email)
     user = await create_user(db, user_name=resolved_user_name, email=email, full_name=full_name, password=password)
 
+    user.signup_source = normalize_source(signup_source)
     token = await _issue_token(db, user, TokenPurpose.EMAIL_VERIFICATION)
     # portal_invite_token is passed through opaquely — never validated here.
     # An invalid/expired one is simply a dead link once they land back on
@@ -165,12 +168,12 @@ async def get_email_verification_target(db: AsyncSession, raw_token: str) -> Use
     return await _get_user_or_404(db, record.user_id)
 
 
-async def resend_verification(db: AsyncSession, email: str) -> None:
+async def resend_verification(db: AsyncSession, email: str, *, portal_invite_token: str | None = None) -> None:
     user = await get_user_by_email(db, email)
     if user is None or user.is_verified:
         return
     token = await _issue_token(db, user, TokenPurpose.EMAIL_VERIFICATION)
-    await send_verification_email(to=user.email, token=token)
+    await send_verification_email(to=user.email, token=token, portal_invite_token=portal_invite_token)
 
 
 async def login(db: AsyncSession, email: str, password: str) -> TokenPair:

@@ -57,7 +57,11 @@ class User(Base):
     is_verified: Mapped[bool] = mapped_column(default=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
-    # Profile (collected during onboarding)
+    # Where they came from when they signed up (a referring site or campaign
+    # tag), for the Binx team's funnel report. Null for older accounts.
+    signup_source: Mapped[str | None] = mapped_column(String(100), default=None)
+
+    # Profile
     phone_number: Mapped[str | None] = mapped_column(String(32), default=None)
     job_title: Mapped[str | None] = mapped_column(String(255), default=None)
 
