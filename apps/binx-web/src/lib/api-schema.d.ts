@@ -278,6 +278,23 @@ export interface paths {
         patch: operations["update_feedback_admin_feedback__feedback_id__patch"];
         trace?: never;
     };
+    "/admin/funnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Funnel Report */
+        get: operations["funnel_report_admin_funnel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/overview": {
         parameters: {
             query?: never;
@@ -4574,6 +4591,23 @@ export interface paths {
         get: operations["health_check_files_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/funnel/signup-view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Signup View */
+        post: operations["record_signup_view_funnel_signup_view_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9097,6 +9131,33 @@ export interface components {
              */
             email: string;
         };
+        /** FunnelReport */
+        FunnelReport: {
+            /** Days */
+            days: number;
+            /** Sources */
+            sources: components["schemas"]["FunnelSource"][];
+            /** Steps */
+            steps: components["schemas"]["FunnelStep"][];
+        };
+        /** FunnelSource */
+        FunnelSource: {
+            /** Signups */
+            signups: number;
+            /** Source */
+            source: string;
+            /** Views */
+            views: number;
+        };
+        /** FunnelStep */
+        FunnelStep: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -12596,6 +12657,8 @@ export interface components {
              * Format: email
              */
             email: string;
+            /** Portal Invite Token */
+            portal_invite_token?: string | null;
         };
         /** ResetPasswordRequest */
         ResetPasswordRequest: {
@@ -12837,6 +12900,8 @@ export interface components {
             password: string;
             /** Portal Invite Token */
             portal_invite_token?: string | null;
+            /** Signup Source */
+            signup_source?: string | null;
             /** User Name */
             user_name?: string | null;
         };
@@ -12845,6 +12910,11 @@ export interface components {
             /** Message */
             message: string;
             user: components["schemas"]["UserRead"];
+        };
+        /** SignupViewCreate */
+        SignupViewCreate: {
+            /** Source */
+            source?: string | null;
         };
         /** SlotRead */
         SlotRead: {
@@ -14379,6 +14449,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedbackAdminRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    funnel_report_admin_funnel_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FunnelReport"];
                 };
             };
             /** @description Validation Error */
@@ -25398,6 +25499,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    record_signup_view_funnel_signup_view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupViewCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

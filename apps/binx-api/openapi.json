@@ -9053,6 +9053,81 @@
         "title": "ForgotPasswordRequest",
         "type": "object"
       },
+      "FunnelReport": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/FunnelStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days",
+          "steps",
+          "sources"
+        ],
+        "title": "FunnelReport",
+        "type": "object"
+      },
+      "FunnelSource": {
+        "properties": {
+          "signups": {
+            "title": "Signups",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "views": {
+            "title": "Views",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "views",
+          "signups"
+        ],
+        "title": "FunnelSource",
+        "type": "object"
+      },
+      "FunnelStep": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "count"
+        ],
+        "title": "FunnelStep",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -19153,6 +19228,19 @@
             "format": "email",
             "title": "Email",
             "type": "string"
+          },
+          "portal_invite_token": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "pattern": "^[A-Za-z0-9_-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portal Invite Token"
           }
         },
         "required": [
@@ -19913,6 +20001,18 @@
             ],
             "title": "Portal Invite Token"
           },
+          "signup_source": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signup Source"
+          },
           "user_name": {
             "anyOf": [
               {
@@ -19950,6 +20050,24 @@
           "message"
         ],
         "title": "SignupResponse",
+        "type": "object"
+      },
+      "SignupViewCreate": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "title": "SignupViewCreate",
         "type": "object"
       },
       "SlotRead": {
@@ -23759,6 +23877,56 @@
         "summary": "Update Feedback",
         "tags": [
           "feedback-admin"
+        ]
+      }
+    },
+    "/admin/funnel": {
+      "get": {
+        "operationId": "funnel_report_admin_funnel_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FunnelReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Funnel Report",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -43926,6 +44094,40 @@
         "summary": "Health Check",
         "tags": [
           "files"
+        ]
+      }
+    },
+    "/funnel/signup-view": {
+      "post": {
+        "operationId": "record_signup_view_funnel_signup_view_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignupViewCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Signup View",
+        "tags": [
+          "funnel"
         ]
       }
     },
