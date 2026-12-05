@@ -11,9 +11,9 @@ from __future__ import annotations
 import pytest
 
 from binx_api.modules.agencies.models import ROLE_MEMBER, AgencyMember
-from binx_api.modules.messaging import service
+from binx_api.modules.messaging import realtime, service
 from tests.conftest import auth_headers
-from tests.factories import make_agency, make_user
+from tests.factories import make_agency, make_client, make_client_contact, make_user
 
 pytestmark = pytest.mark.e2e
 
@@ -145,3 +145,53 @@ class TestVisibility:
         outsider = await make_user(db_session)
         response = await client.get(f"/agencies/{agency.id}/conversations", headers=auth_headers(outsider))
         assert response.status_code == 404
+
+
+class TestRemovedPeopleStopReceiving:
+    """Removing someone from the agency (or a client's contacts) leaves their
+    participant rows behind; nothing may be delivered through them."""
+
+    @pytest.fixture
+    def delivered(self, monkeypatch: pytest.MonkeyPatch) -> list:
+        sent: list = []
+
+        async def _record(user_ids, event):
+            sent.append((set(user_ids), event["type"]))
+
+        monkeypatch.setattr(realtime.manager, "send_to_users", _record)
+        return sent
+
+    async def test_removed_member_and_contact(self, client, db_session, team, delivered) -> None:
+        agency, alice, bob = team
+        casey = await make_user(db_session, full_name="Casey")
+        client_org = await make_client(db_session, agency=agency, name="Globex")
+        contact = await make_client_contact(db_session, agency=agency, client=client_org, user=casey, is_primary=True)
+        a = auth_headers(alice)
+        base = f"/agencies/{agency.id}"
+
+        created = await client.post(
+            f"{base}/conversations",
+            json={"kind": "group", "participant_user_ids": [str(bob.id)], "client_id": str(client_org.id)},
+            headers=a,
+        )
+        assert created.status_code == 201, created.text
+        messages = f"{base}/conversations/{created.json()['id']}/messages"
+
+        delivered.clear()
+        await client.post(messages, data={"body": "before"}, headers=a)
+        assert {alice.id, bob.id, casey.id} <= delivered[0][0]
+
+        members = (await client.get(f"{base}/members", headers=a)).json()
+        bob_member = next(m for m in members if m["user_id"] == str(bob.id))
+        assert (await client.delete(f"{base}/members/{bob_member['id']}", headers=a)).status_code == 204
+        removed = await client.delete(f"{base}/clients/{client_org.id}/contacts/{contact.id}", headers=a)
+        assert removed.status_code == 204
+
+        delivered.clear()
+        await client.post(messages, data={"body": f"after @{bob.user_name}"}, headers=a)
+        assert delivered
+        for recipients, event in delivered:
+            if event.startswith("message"):
+                assert recipients == {alice.id}
+        notifications = (await client.get("/notifications", headers=auth_headers(bob))).json()["items"]
+        assert not [n for n in notifications if n["event_type"] == "mention"]

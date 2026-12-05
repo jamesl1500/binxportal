@@ -16,7 +16,7 @@ from collections import defaultdict
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -123,10 +123,25 @@ async def _load_message_read(db: AsyncSession, message: Message) -> MessageRead:
 
 
 async def _active_participant_user_ids(db: AsyncSession, conversation_id: uuid.UUID) -> list[uuid.UUID]:
+    """Who live events and mention notifications go to. A participant row
+    outlives removal from the agency or from a client's contacts, so it also
+    has to be someone who still belongs to the conversation's agency."""
+    # Imported here for the same one-directional reason as _client_contact_user_ids.
+    from binx_api.modules.client_portal.models import ClientContact
+
+    member = exists().where(
+        AgencyMember.agency_id == Conversation.agency_id, AgencyMember.user_id == ConversationParticipant.user_id
+    )
+    contact = exists().where(
+        ClientContact.agency_id == Conversation.agency_id, ClientContact.user_id == ConversationParticipant.user_id
+    )
     result = await db.execute(
-        select(ConversationParticipant.user_id).where(
+        select(ConversationParticipant.user_id)
+        .join(Conversation, Conversation.id == ConversationParticipant.conversation_id)
+        .where(
             ConversationParticipant.conversation_id == conversation_id,
             ConversationParticipant.left_at.is_(None),
+            or_(member, contact),
         )
     )
     return list(result.scalars().all())
