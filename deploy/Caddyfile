@@ -19,6 +19,8 @@
 # each one on its own HTTP-01 certificate, independent of the wildcard.
 api.binxportal.com {
 	tls force_automate
+	# JSON list responses (invoices, time entries, ...) shrink ~10x on the wire.
+	encode zstd gzip
 	reverse_proxy api:8000 {
 		header_up X-Forwarded-For {remote_host}
 	}

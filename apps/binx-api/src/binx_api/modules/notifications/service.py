@@ -122,8 +122,13 @@ async def notify_many(
 
     db.add_all(rows)
     await db.commit()
-    for row in rows:
-        await db.refresh(row)
+    # One round-trip to load the server-set columns (created_at, ...) for every
+    # row, rather than a refresh per recipient.
+    await db.execute(
+        select(Notification)
+        .where(Notification.id.in_([row.id for row in rows]))
+        .execution_options(populate_existing=True)
+    )
 
     # Real-time push, after commit — same "fire and forget" contract as the
     # write itself. A dropped/offline socket just means the recipient sees it
