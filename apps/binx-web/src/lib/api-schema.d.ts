@@ -7690,7 +7690,10 @@ export interface components {
         };
         /** Body_parse_import_file_agencies__agency_id__imports__kind__parse_post */
         Body_parse_import_file_agencies__agency_id__imports__kind__parse_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_post_message_agencies__agency_id__conversations__conversation_id__messages_post */
@@ -7715,82 +7718,130 @@ export interface components {
         };
         /** Body_upload_attachment_agencies__agency_id__contracts__contract_id__attachments_post */
         Body_upload_attachment_agencies__agency_id__contracts__contract_id__attachments_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_attachment_agencies__agency_id__proposals__proposal_id__attachments_post */
         Body_upload_attachment_agencies__agency_id__proposals__proposal_id__attachments_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_avatar_users_me_avatar_put */
         Body_upload_avatar_users_me_avatar_put: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_board_file_portal_projects__project_id__canvas_files_post */
         Body_upload_board_file_portal_projects__project_id__canvas_files_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_board_image_portal_projects__project_id__canvas_images_post */
         Body_upload_board_image_portal_projects__project_id__canvas_images_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_client_logo_agencies__agency_id__clients__client_id__branding_logo_put */
         Body_upload_client_logo_agencies__agency_id__clients__client_id__branding_logo_put: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_cover_agencies__agency_id__cover_put */
         Body_upload_cover_agencies__agency_id__cover_put: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_cover_users_me_cover_put */
         Body_upload_cover_users_me_cover_put: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_file_agencies__agency_id__projects__project_id__canvas_files_post */
         Body_upload_file_agencies__agency_id__projects__project_id__canvas_files_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_image_agencies__agency_id__projects__project_id__canvas_images_post */
         Body_upload_image_agencies__agency_id__projects__project_id__canvas_images_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_logo_agencies__agency_id__logo_put */
         Body_upload_logo_agencies__agency_id__logo_put: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_portal_kickoff_file_portal_projects__project_id__kickoff_files_post */
         Body_upload_portal_kickoff_file_portal_projects__project_id__kickoff_files_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_project_file_agencies__agency_id__projects__project_id__files_post */
         Body_upload_project_file_agencies__agency_id__projects__project_id__files_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_service_attachment_agencies__agency_id__services__service_id__attachments_post */
         Body_upload_service_attachment_agencies__agency_id__services__service_id__attachments_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_task_file_agencies__agency_id__projects__project_id__tasks__task_id__files_post */
         Body_upload_task_file_agencies__agency_id__projects__project_id__tasks__task_id__files_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** Body_upload_template_attachment_agencies__agency_id__proposal_templates__template_id__attachments_post */
         Body_upload_template_attachment_agencies__agency_id__proposal_templates__template_id__attachments_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /** BulkAnalyzeRead */
