@@ -236,7 +236,7 @@ async def create_project(
 # member count (both denormalized for the list view, so it doesn't need a
 # fetch per row), most recently created first. Optionally filtered by status.
 async def list_projects_for_agency(
-    db: AsyncSession, agency_id: uuid.UUID, *, status_filter: str | None = None
+    db: AsyncSession, agency_id: uuid.UUID, *, status_filter: str | None = None, limit: int | None = None
 ) -> list[tuple[Project, str, int]]:
     member_count = (
         select(func.count())
@@ -253,6 +253,8 @@ async def list_projects_for_agency(
     if status_filter:
         query = query.where(Project.status == status_filter)
     query = query.order_by(Project.created_at.desc())
+    if limit is not None:
+        query = query.limit(limit)
 
     result = await db.execute(query)
     return [(project, client_name, count) for project, client_name, count in result.all()]

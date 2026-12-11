@@ -17,7 +17,7 @@ from urllib.parse import urlencode
 
 import stripe
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, false, func, not_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -828,6 +828,24 @@ async def update_invoice(
     return invoice
 
 
+def _display_status_clause(display: str, today: date):
+    """SQL twin of ``_display_status``: which invoices currently *show* as
+    ``display``. An unknown label matches nothing, like the Python filter did."""
+    due = Invoice.total_cents - Invoice.amount_paid_cents
+    is_sent = Invoice.status.not_in((STATUS_VOID, STATUS_PAID, STATUS_DRAFT))
+    overdue = and_(is_sent, due > 0, Invoice.due_date < today)
+    partial = and_(is_sent, Invoice.amount_paid_cents > 0, Invoice.amount_paid_cents < Invoice.total_cents)
+    if display in (STATUS_VOID, STATUS_PAID, STATUS_DRAFT):
+        return Invoice.status == display
+    if display == "overdue":
+        return overdue
+    if display == "partial":
+        return and_(partial, not_(overdue))
+    if display == STATUS_SENT:
+        return and_(is_sent, not_(overdue), not_(partial))
+    return false()
+
+
 async def list_invoices(
     db: AsyncSession,
     agency_id: uuid.UUID,
@@ -835,6 +853,7 @@ async def list_invoices(
     status_filter: str | None = None,
     client_id: uuid.UUID | None = None,
     project_id: uuid.UUID | None = None,
+    limit: int | None = None,
 ) -> list[tuple[Invoice, str, str | None]]:
     query = (
         select(Invoice, AgencyClient.name, Project.name)
@@ -846,12 +865,13 @@ async def list_invoices(
         query = query.where(Invoice.client_id == client_id)
     if project_id is not None:
         query = query.where(Invoice.project_id == project_id)
+    if status_filter:
+        query = query.where(_display_status_clause(status_filter, datetime.now(UTC).date()))
     query = query.order_by(Invoice.issue_date.desc(), Invoice.created_at.desc())
+    if limit is not None:
+        query = query.limit(limit)
 
     rows = (await db.execute(query)).all()
-    today = datetime.now(UTC).date()
-    if status_filter:
-        rows = [r for r in rows if _display_status(r[0], today) == status_filter]
     return [(invoice, client_name, project_name) for invoice, client_name, project_name in rows]
 
 
@@ -1145,32 +1165,32 @@ async def delete_payment(
 
 
 async def agency_invoice_summary(db: AsyncSession, agency_id: uuid.UUID, *, client_id: uuid.UUID | None = None) -> dict:
-    inv_query = select(Invoice).where(Invoice.agency_id == agency_id, Invoice.status != STATUS_VOID)
-    if client_id is not None:
-        inv_query = inv_query.where(Invoice.client_id == client_id)
-    invoices = list((await db.execute(inv_query)).scalars().all())
-
     today = datetime.now(UTC).date()
     this_year = today.year
 
-    issued = [inv for inv in invoices if inv.status in (STATUS_SENT, STATUS_PAID)]
-    lifetime_billed = sum(inv.total_cents for inv in issued)
-    average_invoice = round(lifetime_billed / len(issued)) if issued else 0
-
-    outstanding = sum(
-        inv.total_cents - inv.amount_paid_cents for inv in issued if inv.total_cents > inv.amount_paid_cents
-    )
-    overdue = sum(
-        inv.total_cents - inv.amount_paid_cents
-        for inv in issued
-        if inv.total_cents > inv.amount_paid_cents and inv.due_date < today
-    )
-    overdue_count = sum(1 for inv in issued if inv.total_cents > inv.amount_paid_cents and inv.due_date < today)
-    open_count = sum(1 for inv in issued if inv.total_cents > inv.amount_paid_cents)
-    draft_count = sum(1 for inv in invoices if inv.status == STATUS_DRAFT)
+    # All the invoice totals come from one aggregate query rather than loading
+    # every invoice into Python.
+    due = Invoice.total_cents - Invoice.amount_paid_cents
+    issued = Invoice.status.in_((STATUS_SENT, STATUS_PAID))
+    open_ = and_(issued, due > 0)
+    inv_query = select(
+        func.count().filter(issued),
+        func.coalesce(func.sum(Invoice.total_cents).filter(issued), 0),
+        func.coalesce(func.sum(due).filter(open_), 0),
+        func.coalesce(func.sum(due).filter(and_(open_, Invoice.due_date < today)), 0),
+        func.count().filter(and_(open_, Invoice.due_date < today)),
+        func.count().filter(open_),
+        func.count().filter(Invoice.status == STATUS_DRAFT),
+    ).where(Invoice.agency_id == agency_id, Invoice.status != STATUS_VOID)
+    if client_id is not None:
+        inv_query = inv_query.where(Invoice.client_id == client_id)
+    issued_count, lifetime_billed, outstanding, overdue, overdue_count, open_count, draft_count = (
+        await db.execute(inv_query)
+    ).one()
+    lifetime_billed, outstanding, overdue = int(lifetime_billed), int(outstanding), int(overdue)
+    average_invoice = round(lifetime_billed / issued_count) if issued_count else 0
 
     # Money collected — from payment dates, across this agency's (non-void) invoices.
-    invoice_ids = [inv.id for inv in invoices]
     monthly: dict[str, int] = {}
     keys: list[tuple[str, str]] = []
     for offset in range(11, -1, -1):
@@ -1181,21 +1201,24 @@ async def agency_invoice_summary(db: AsyncSession, agency_id: uuid.UUID, *, clie
         keys.append((key, label))
         monthly[key] = 0
 
+    pay_year = func.extract("year", InvoicePayment.paid_on)
+    pay_month = func.extract("month", InvoicePayment.paid_on)
+    pay_query = (
+        select(pay_year, pay_month, func.sum(InvoicePayment.amount_cents))
+        .join(Invoice, Invoice.id == InvoicePayment.invoice_id)
+        .where(Invoice.agency_id == agency_id, Invoice.status != STATUS_VOID)
+        .group_by(pay_year, pay_month)
+    )
+    if client_id is not None:
+        pay_query = pay_query.where(Invoice.client_id == client_id)
     paid_this_year = 0
-    if invoice_ids:
-        payment_rows = (
-            await db.execute(
-                select(InvoicePayment.amount_cents, InvoicePayment.paid_on).where(
-                    InvoicePayment.invoice_id.in_(invoice_ids)
-                )
-            )
-        ).all()
-        for amount, paid_on in payment_rows:
-            if paid_on.year == this_year:
-                paid_this_year += amount
-            bucket = f"{paid_on.year}-{paid_on.month:02d}"
-            if bucket in monthly:
-                monthly[bucket] += amount
+    for year, month, amount in (await db.execute(pay_query)).all():
+        year, month, amount = int(year), int(month), int(amount)
+        if year == this_year:
+            paid_this_year += amount
+        bucket = f"{year}-{month:02d}"
+        if bucket in monthly:
+            monthly[bucket] += amount
 
     return {
         "outstanding_cents": outstanding,
