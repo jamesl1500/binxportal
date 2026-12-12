@@ -9,6 +9,7 @@
 
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import axios from "axios";
 import { redirect } from "next/navigation";
 
@@ -62,6 +63,8 @@ export async function verifyEmailAction(
     }
     return { error: "Unable to verify email" };
   }
+
+  if (!portalInviteToken) await queueAnalyticsEvent("email_verified");
 
   // A client-portal invitee goes straight back to accept it, never through
   // staff onboarding — see app/(auth)/auth/signup/page.tsx, which threaded

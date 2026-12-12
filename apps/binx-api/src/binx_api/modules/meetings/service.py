@@ -41,6 +41,27 @@ from binx_api.modules.notifications.models import (
 from binx_api.modules.projects.models import Project
 from binx_api.modules.users.models import User
 
+# ---- Ownership ---------------------------------------------------------
+
+
+async def _require_client_project(
+    db: AsyncSession, agency: Agency, client: AgencyClient, project_id: uuid.UUID | None
+) -> None:
+    """A meeting may only point at a project of its own client. The id comes
+    straight from the request, and the project's name is returned with the
+    meeting, so an unchecked id would expose another client's (or agency's)
+    project."""
+    if project_id is None:
+        return
+    found = await db.execute(
+        select(Project.id).where(
+            Project.id == project_id, Project.agency_id == agency.id, Project.client_id == client.id
+        )
+    )
+    if found.scalar_one_or_none() is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found")
+
+
 # ---- Settings ---------------------------------------------------------
 
 
@@ -247,6 +268,7 @@ async def book_slot(
     pass bypass_notice_window=True explicitly, since staff can schedule
     same-day/same-hour meetings the portal's notice window would otherwise
     block."""
+    await _require_client_project(db, agency, client, project_id)
     settings = await get_or_create_meeting_settings(db, agency)
     ends_at = starts_at + timedelta(minutes=settings.slot_minutes)
 
@@ -358,6 +380,7 @@ async def update_meeting(
     portal-side call site for this."""
     if meeting.status == MEETING_STATUS_CANCELLED:
         raise HTTPException(status.HTTP_409_CONFLICT, "This meeting is cancelled")
+    await _require_client_project(db, agency, client, project_id)
 
     settings = await get_or_create_meeting_settings(db, agency)
     rescheduled = starts_at != meeting.starts_at

@@ -13,6 +13,7 @@
  */
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { revalidatePath } from "next/cache";
 
 import { AuthApiError } from "@/lib/auth";
@@ -77,6 +78,7 @@ export async function startPlanCheckoutAction(
 ): Promise<RedirectActionResult> {
   try {
     const redirectUrl = await createPlanCheckout(agencyId, plan, returnTo);
+    await queueAnalyticsEvent("begin_checkout", { plan });
     return { redirectUrl };
   } catch (error) {
     return {

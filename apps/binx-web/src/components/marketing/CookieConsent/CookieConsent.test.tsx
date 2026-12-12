@@ -79,7 +79,7 @@ describe("CookieConsent", () => {
     expect(screen.queryByRole("region", { name: "Cookie preferences" })).not.toBeInTheDocument();
   });
 
-  it("works when GTM hasn't loaded (no gtag yet)", async () => {
+  it("works when gtag hasn't loaded (no gtag yet)", async () => {
     delete (window as unknown as { gtag?: unknown }).gtag;
     render(<CookieConsent />);
     await userEvent.click(screen.getByRole("button", { name: "Accept" }));

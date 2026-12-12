@@ -7,13 +7,14 @@ notification fan-out checked along the way.
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from binx_api.modules.agencies.models import ROLE_MEMBER, AgencyMember
 from tests.conftest import auth_headers
-from tests.factories import make_agency, make_client, make_client_contact, make_user
+from tests.factories import make_agency, make_client, make_client_contact, make_project, make_user
 
 pytestmark = pytest.mark.e2e
 
@@ -339,3 +340,66 @@ class TestUpdateMeeting:
             headers=auth_headers(outsider),
         )
         assert forbidden.status_code == 404
+
+
+class TestMeetingProjectOwnership:
+    """A meeting can only reference a project of the client it's with."""
+
+    @pytest.fixture
+    async def projects(self, db_session, team):
+        agency, agency_client, owner, _member, _contact = team
+        sibling = await make_client(db_session, agency=agency, name="Initech")
+        other_owner = await make_user(db_session, full_name="Otto Other")
+        other_agency = await make_agency(db_session, owner=other_owner)
+        other_client = await make_client(db_session, agency=other_agency, name="Umbrella")
+        own = await make_project(db_session, agency=agency, client=agency_client, created_by=owner)
+        sibling_project = await make_project(db_session, agency=agency, client=sibling, created_by=owner)
+        foreign = await make_project(db_session, agency=other_agency, client=other_client, created_by=other_owner)
+        return own.id, [sibling_project.id, foreign.id, uuid.uuid4()]
+
+    async def test_staff_create_and_edit(self, client, team, projects) -> None:
+        agency, agency_client, owner, _member, _contact = team
+        own_id, not_allowed = projects
+        base = f"/agencies/{agency.id}/meetings"
+        body = {"client_id": str(agency_client.id), "starts_at": _FAR_FUTURE_ISO, "title": "Review"}
+
+        for project_id in not_allowed:
+            refused = await client.post(base, json={**body, "project_id": str(project_id)}, headers=auth_headers(owner))
+            assert refused.status_code == 404, refused.text
+
+        created = await client.post(base, json={**body, "project_id": str(own_id)}, headers=auth_headers(owner))
+        assert created.status_code == 201, created.text
+        meeting_url = f"{base}/{created.json()['id']}"
+
+        for project_id in not_allowed:
+            refused = await client.patch(
+                meeting_url,
+                json={"starts_at": _FAR_FUTURE_ISO, "title": "Review", "project_id": str(project_id)},
+                headers=auth_headers(owner),
+            )
+            assert refused.status_code == 404, refused.text
+
+        after = await client.get(meeting_url, headers=auth_headers(owner))
+        assert after.json()["project_id"] == str(own_id)
+
+    async def test_portal_booking(self, client, team, projects) -> None:
+        agency, _c, owner, _member, contact_user = team
+        own_id, not_allowed = projects
+        await _open_up_availability(client, agency.id, owner)
+        slots = await client.get(
+            "/portal/meetings/slots",
+            params={"from_date": _TOMORROW.isoformat(), "to_date": _WEEK_OUT.isoformat()},
+            headers=auth_headers(contact_user),
+        )
+        body = {"starts_at": slots.json()[0]["starts_at"], "title": "Catch up"}
+
+        for project_id in not_allowed:
+            refused = await client.post(
+                "/portal/meetings", json={**body, "project_id": str(project_id)}, headers=auth_headers(contact_user)
+            )
+            assert refused.status_code == 404, refused.text
+
+        booked = await client.post(
+            "/portal/meetings", json={**body, "project_id": str(own_id)}, headers=auth_headers(contact_user)
+        )
+        assert booked.status_code == 201, booked.text

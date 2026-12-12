@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import ForeignKey, String, Uuid
+from sqlalchemy import ForeignKey, Index, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from binx_api.core.database import Base
@@ -38,6 +38,8 @@ VISIBILITY_ADMIN = "admin"
 # never edited, only ever listed.
 class ActivityLog(Base):
     __tablename__ = "activity_logs"
+    # Serves the newest-first feeds, which otherwise sort every row an agency has.
+    __table_args__ = (Index("ix_activity_logs_agency_id_created_at", "agency_id", "created_at"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
 

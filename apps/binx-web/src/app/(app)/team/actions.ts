@@ -12,6 +12,7 @@
  */
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { refresh } from "next/cache";
 
 import { AuthApiError } from "@/lib/auth";
@@ -47,6 +48,7 @@ export async function inviteMemberAction(
     return { error: "Unable to send invitation" };
   }
 
+  await queueAnalyticsEvent("team_invited");
   refresh();
   return {};
 }

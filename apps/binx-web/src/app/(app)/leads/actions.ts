@@ -12,6 +12,7 @@
  */
 "use server";
 
+import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -60,7 +61,9 @@ export async function createLeadAction(
   input: LeadInput,
 ): Promise<LeadResult> {
   try {
-    return { lead: await createLead(agencyId, input) };
+    const lead = await createLead(agencyId, input);
+    await queueAnalyticsEvent("lead_created");
+    return { lead };
   } catch (error) {
     return fail(error, "Unable to create the lead");
   }

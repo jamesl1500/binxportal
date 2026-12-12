@@ -83,19 +83,16 @@ async def list_templates(db: AsyncSession, agency_id: uuid.UUID) -> list[tuple[K
         .scalars()
         .all()
     )
-    out: list[tuple[KickoffTemplate, int]] = []
-    for template in templates:
-        count = (
-            (
-                await db.execute(
-                    select(KickoffTemplateQuestion).where(KickoffTemplateQuestion.template_id == template.id)
-                )
+    counts = dict(
+        (
+            await db.execute(
+                select(KickoffTemplateQuestion.template_id, func.count())
+                .where(KickoffTemplateQuestion.template_id.in_([template.id for template in templates]))
+                .group_by(KickoffTemplateQuestion.template_id)
             )
-            .scalars()
-            .all()
-        )
-        out.append((template, len(count)))
-    return out
+        ).all()
+    )
+    return [(template, counts.get(template.id, 0)) for template in templates]
 
 
 async def get_template_or_404(db: AsyncSession, agency_id: uuid.UUID, template_id: uuid.UUID) -> KickoffTemplate:
