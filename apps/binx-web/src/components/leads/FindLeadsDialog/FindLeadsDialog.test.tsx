@@ -57,7 +57,7 @@ describe("FindLeadsDialog", () => {
     expect(generate).toHaveBeenCalledWith("a1", expect.objectContaining({ industry: "skincare", count: 5 }));
     expect(await screen.findByText("Acme")).toBeInTheDocument();
     expect(screen.getAllByRole("checkbox").every((c) => (c as HTMLInputElement).checked)).toBe(true);
-    expect(screen.getByRole("button", { name: "Import 2 leads" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Import 2 leads" })).toBeInTheDocument();
   });
 
   it("shows a hint when the brief returns nothing", async () => {
@@ -72,7 +72,7 @@ describe("FindLeadsDialog", () => {
     await openAndSearch();
     await screen.findByText("Acme");
     await userEvent.click(screen.getByRole("checkbox", { name: /Beta/ })); // deselect one
-    await userEvent.click(screen.getByRole("button", { name: /Import 1 lead/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Import 1 lead/ }));
     expect(importLeads).toHaveBeenCalledWith("a1", [candidates[0]]);
     expect(toast.success).toHaveBeenCalled();
   });
@@ -82,7 +82,7 @@ describe("FindLeadsDialog", () => {
     await openAndSearch();
     await screen.findByText("Acme");
     for (const cb of screen.getAllByRole("checkbox")) await userEvent.click(cb);
-    await userEvent.click(screen.getByRole("button", { name: /Import 0 leads/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Import 0 leads/ }));
     expect(await screen.findByText(/pick at least one company/i)).toBeInTheDocument();
     expect(importLeads).not.toHaveBeenCalled();
   });
