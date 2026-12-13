@@ -1008,6 +1008,94 @@ $header-height: 4.5rem;
   }
 }
 
+// ---- How it works ----------------------------------------------
+
+.guideCard {
+  color: inherit;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid t.$color-focus;
+    outline-offset: 2px;
+  }
+}
+
+.guideLayout {
+  display: grid;
+  gap: t.$space-8;
+
+  @media (min-width: 900px) {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.guideNav {
+  ol {
+    margin: 0;
+    list-style: decimal;
+    padding-left: t.$space-5;
+    font-size: t.$font-size-sm;
+    color: t.$color-ink-soft;
+  }
+
+  a {
+    display: inline-block;
+    padding: t.$space-2 0;
+    color: inherit;
+    text-decoration: none;
+
+    &[aria-current="page"] {
+      font-weight: 700;
+      color: t.$color-ink;
+    }
+  }
+
+  @media (min-width: 900px) {
+    position: sticky;
+    top: 6rem;
+  }
+}
+
+.guideBody {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-8;
+  max-width: 48rem;
+}
+
+.guideSteps {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-6;
+  margin: 0;
+  list-style: decimal;
+  padding-left: t.$space-6;
+
+  li::marker {
+    font-weight: 700;
+    color: t.$color-ink;
+  }
+
+  h2 {
+    margin: 0 0 t.$space-1;
+  }
+}
+
+.guideShot {
+  width: 100%;
+  height: auto;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-md;
+}
+
+.guidePager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: t.$space-3;
+}
+
 .priceCta {
   display: inline-flex;
   align-items: center;
