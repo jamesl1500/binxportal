@@ -9,6 +9,7 @@
  */
 import type { MetadataRoute } from "next";
 
+import { GUIDES, HOW_IT_WORKS_PATH } from "@/lib/guides";
 import { INVESTORS_PATH } from "@/lib/investors";
 import { PLAN_PAGES } from "@/lib/plan-pages";
 import {
@@ -35,6 +36,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "monthly" as const,
       priority: item.href === "/pricing" ? 0.9 : 0.7,
+    })),
+    ...GUIDES.map((guide) => ({
+      url: `${SITE_URL}${HOW_IT_WORKS_PATH}/${guide.slug}`,
+      lastModified,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
     })),
     ...PLAN_PAGES.map((page) => ({
       url: `${SITE_URL}/pricing/${page.slug}`,

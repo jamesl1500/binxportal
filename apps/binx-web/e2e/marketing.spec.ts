@@ -25,6 +25,8 @@ test.describe("marketing site", () => {
     { path: "/pricing/starter", heading: "Starter, for a small studio" },
     { path: "/pricing/pro", heading: "Pro, for an agency" },
     { path: "/pricing/scale", heading: "Scale, for a large team" },
+    { path: "/how-it-works", heading: "From first contact" },
+    { path: "/how-it-works/get-paid", heading: "Invoice and get paid" },
     { path: "/about", heading: "Built for the agencies" },
     { path: "/contact", heading: "Talk to a human" },
     { path: "/investors", heading: "one place to run from" },

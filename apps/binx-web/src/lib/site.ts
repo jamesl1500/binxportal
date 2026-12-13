@@ -249,6 +249,7 @@ export function breadcrumbJsonLd(name: string, path: string, parent?: { name: st
 /** Primary marketing nav — also drives the sitemap. */
 export const MARKETING_NAV = [
   { href: "/features", label: "Features" },
+  { href: "/how-it-works", label: "How it works" },
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
