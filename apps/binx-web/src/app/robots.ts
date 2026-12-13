@@ -70,7 +70,9 @@ export default function robots(): MetadataRoute.Robots {
         "/auth",
         "/onboarding",
         "/api",
-        "/s",
+        // Trailing slash matters: rules match by prefix, so a bare "/s" also
+        // blocks /sitemap.xml.
+        "/s/",
       ],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
