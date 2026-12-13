@@ -4,6 +4,7 @@
  * The four plans, what separates them, the fee on invoices clients pay
  * online (with a worked example), and the questions people ask before
  * signing up. FAQ content is mirrored into FAQPage JSON-LD for rich results.
+ * Each paid plan links to its own page (./[plan]/page.tsx).
  *
  * @module apps/binx-web/src/app/(marketing)/pricing/page.tsx
  * @author Binx Portal
@@ -165,6 +166,11 @@ const PricingPage = () => {
                     <li key={feature}>{feature}</li>
                   ))}
                 </ul>
+                {plan.price > 0 && (
+                  <Link href={`/pricing/${plan.name.toLowerCase()}`} className={styles.priceMore}>
+                    Learn more about {plan.name}
+                  </Link>
+                )}
                 <Link
                   href={`/auth/signup?plan=${plan.name.toLowerCase()}`}
                   className={styles.priceCta}

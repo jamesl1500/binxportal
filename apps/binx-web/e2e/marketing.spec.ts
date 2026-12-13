@@ -22,6 +22,9 @@ test.describe("marketing site", () => {
   const pages = [
     { path: "/features", heading: "One tool, the whole agency" },
     { path: "/pricing", heading: "Plans that grow with the agency" },
+    { path: "/pricing/starter", heading: "Starter, for a small studio" },
+    { path: "/pricing/pro", heading: "Pro, for an agency" },
+    { path: "/pricing/scale", heading: "Scale, for a large team" },
     { path: "/about", heading: "Built for the agencies" },
     { path: "/contact", heading: "Talk to a human" },
     { path: "/investors", heading: "one place to run from" },

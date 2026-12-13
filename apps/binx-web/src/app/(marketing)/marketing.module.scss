@@ -974,6 +974,40 @@ $header-height: 4.5rem;
   }
 }
 
+// "Learn more" sits just above the card's button, which stays pinned to the
+// bottom; its auto top margin moves here when the link is present.
+.priceMore {
+  margin-top: auto;
+  padding-bottom: t.$space-3;
+  font-size: t.$font-size-sm;
+  font-weight: 600;
+  text-align: center;
+  color: t.$color-ink;
+  @include m.touch-target;
+
+  & + .priceCta {
+    margin-top: 0;
+  }
+}
+
+.planTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink-soft;
+
+  th,
+  td {
+    padding: t.$space-3 t.$space-2;
+    text-align: left;
+    border-bottom: 1px solid t.$color-border;
+  }
+
+  th {
+    color: t.$color-ink;
+  }
+}
+
 .priceCta {
   display: inline-flex;
   align-items: center;

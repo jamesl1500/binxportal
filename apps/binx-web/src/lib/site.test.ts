@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { breadcrumbJsonLd, marketingOpenGraph, PLANS, SITE, SITE_URL, softwareApplicationJsonLd } from "@/lib/site";
+import { breadcrumbJsonLd, marketingOpenGraph, planProductJsonLd, PLANS, SITE, SITE_URL, softwareApplicationJsonLd } from "@/lib/site";
 
 describe("marketingOpenGraph", () => {
   it("builds a full openGraph/twitter object with the page's own title, description and url", () => {
@@ -58,5 +58,19 @@ describe("breadcrumbJsonLd", () => {
       { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
       { "@type": "ListItem", position: 2, name: "Pricing", item: `${SITE_URL}/pricing` },
     ]);
+  });
+});
+
+describe("planProductJsonLd", () => {
+  it("offers the plan at its shown price, on its own page", () => {
+    for (const plan of PLANS.filter((p) => p.price > 0)) {
+      const product = planProductJsonLd(plan);
+      expect(product.name).toBe(`${SITE.name} ${plan.name} plan`);
+      expect(product.offers.price).toBe(plan.price);
+      expect(product.offers.priceSpecification.price).toBe(plan.price);
+      expect(product.offers.url).toBe(`${SITE_URL}/pricing/${plan.name.toLowerCase()}`);
+      expect(product).not.toHaveProperty("aggregateRating");
+      expect(product).not.toHaveProperty("review");
+    }
   });
 });

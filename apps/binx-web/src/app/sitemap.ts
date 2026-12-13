@@ -10,6 +10,7 @@
 import type { MetadataRoute } from "next";
 
 import { INVESTORS_PATH } from "@/lib/investors";
+import { PLAN_PAGES } from "@/lib/plan-pages";
 import {
   FEATURE_PAGES,
   MARKETING_LAST_UPDATED,
@@ -34,6 +35,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "monthly" as const,
       priority: item.href === "/pricing" ? 0.9 : 0.7,
+    })),
+    ...PLAN_PAGES.map((page) => ({
+      url: `${SITE_URL}/pricing/${page.slug}`,
+      lastModified,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
     })),
     ...FEATURE_PAGES.map((item) => ({
       url: `${SITE_URL}${item.href}`,
