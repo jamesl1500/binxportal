@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { breadcrumbJsonLd, marketingOpenGraph, PLANS, SITE, SITE_URL, softwareApplicationJsonLd } from "@/lib/site";
+import { breadcrumbJsonLd, marketingOpenGraph, planProductsJsonLd, PLANS, SITE, SITE_URL, softwareApplicationJsonLd } from "@/lib/site";
 
 describe("marketingOpenGraph", () => {
   it("builds a full openGraph/twitter object with the page's own title, description and url", () => {
@@ -58,5 +58,23 @@ describe("breadcrumbJsonLd", () => {
       { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
       { "@type": "ListItem", position: 2, name: "Pricing", item: `${SITE_URL}/pricing` },
     ]);
+  });
+});
+
+describe("planProductsJsonLd", () => {
+  it("lists each paid plan at its shown price, leaving out Free", () => {
+    const products = planProductsJsonLd();
+    const paid = PLANS.filter((plan) => plan.price > 0);
+
+    expect(products.map((p) => p.name)).toEqual(paid.map((plan) => `${SITE.name} ${plan.name} plan`));
+    expect(products.map((p) => p.offers.price)).toEqual(paid.map((plan) => plan.price));
+    expect(products.map((p) => p.offers.priceSpecification.price)).toEqual(paid.map((plan) => plan.price));
+  });
+
+  it("claims no ratings or reviews", () => {
+    for (const product of planProductsJsonLd()) {
+      expect(product).not.toHaveProperty("aggregateRating");
+      expect(product).not.toHaveProperty("review");
+    }
   });
 });

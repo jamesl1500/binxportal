@@ -3,7 +3,8 @@
  *
  * The four plans, what separates them, the fee on invoices clients pay
  * online (with a worked example), and the questions people ask before
- * signing up. FAQ content is mirrored into FAQPage JSON-LD for rich results.
+ * signing up. FAQ content is mirrored into FAQPage JSON-LD for rich results,
+ * and each paid plan into Product JSON-LD.
  *
  * @module apps/binx-web/src/app/(marketing)/pricing/page.tsx
  * @author Binx Portal
@@ -18,6 +19,7 @@ import {
   TRIAL_DISCOUNT_PERCENT_OFF,
   breadcrumbJsonLd,
   marketingOpenGraph,
+  planProductsJsonLd,
   softwareApplicationJsonLd,
 } from "@/lib/site";
 import { formatMoneyCents } from "@/lib/money";
@@ -113,6 +115,7 @@ const PricingPage = () => {
             faqJsonLd,
             softwareApplicationJsonLd(PLANS.map((plan) => `${plan.name} plan`)),
             breadcrumbJsonLd(TITLE, "/pricing"),
+            ...planProductsJsonLd(),
           ]),
         }}
       />

@@ -191,6 +191,48 @@ export function softwareApplicationJsonLd(featureList: readonly string[]) {
   };
 }
 
+/**
+ * One Product per paid plan, in the shape Google's merchant listings read:
+ * a single Offer (not AggregateOffer) with a price above zero, which is why
+ * Free is left out. Everything here must match what /pricing shows and what
+ * the Terms promise. No ratings or reviews until real ones are on the page.
+ */
+export function planProductsJsonLd() {
+  return PLANS.filter((plan) => plan.price > 0).map((plan) => {
+    const slug = plan.name.toLowerCase();
+    return {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "@id": `${SITE_URL}/pricing#${slug}-plan`,
+      name: `${SITE.name} ${plan.name} plan`,
+      description: `${plan.blurb} Includes: ${plan.features.join(", ")}.`,
+      image: [`${SITE_URL}/marketing/dashboard.webp`, `${SITE_URL}/marketing/portal.webp`],
+      sku: `binx-portal-${slug}`,
+      brand: { "@type": "Brand", name: SITE.name },
+      offers: {
+        "@type": "Offer",
+        url: `${SITE_URL}/pricing`,
+        price: plan.price,
+        priceCurrency: "USD",
+        // Says the price is per month, not a one-off.
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: plan.price,
+          priceCurrency: "USD",
+          referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "MON" },
+        },
+        availability: "https://schema.org/InStock",
+        // Terms: cancelling stops renewal; the current period isn't refunded.
+        hasMerchantReturnPolicy: {
+          "@type": "MerchantReturnPolicy",
+          applicableCountry: "US",
+          returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+        },
+      },
+    };
+  });
+}
+
 /** BreadcrumbList JSON-LD for a page nested one level below Home. */
 export function breadcrumbJsonLd(name: string, path: string) {
   return {
