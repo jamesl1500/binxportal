@@ -14,7 +14,6 @@ import {
   FEATURE_PAGES,
   SEO_LANDING_PAGES,
   SITE,
-  STATUS_URL,
   USE_CASE_PAGES,
 } from "@/lib/site";
 import { INVESTORS_PATH } from "@/lib/investors";
@@ -56,7 +55,6 @@ const COLUMNS: { heading: string; links: { href: string; label: string }[] }[] =
         { href: "/about", label: "About" },
         { href: "/contact", label: "Contact" },
         { href: INVESTORS_PATH, label: "Investors" },
-        { href: STATUS_URL, label: "Status" },
       ],
     },
     {
@@ -78,6 +76,25 @@ const MarketingFooter = () => {
             {SITE.name}
           </div>
           <p className={styles.blurb}>{SITE.tagline}</p>
+          <div className={styles.social}>
+            <ul>
+              <li>
+                <Link href={SITE.social.twitter} target="_blank" rel="noopener noreferrer">
+                  X / Twitter
+                </Link>
+              </li>
+              <li>
+                <Link href={SITE.social.linkedin} target="_blank" rel="noopener noreferrer">
+                  LinkedIn
+                </Link>
+              </li>
+              <li>
+                <Link href={SITE.social.instagram} target="_blank" rel="noopener noreferrer">
+                  Instagram
+                </Link>
+              </li>
+            </ul>
+          </div>
         </div>
 
         <div className={styles.columns}>
