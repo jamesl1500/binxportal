@@ -68,6 +68,11 @@ export const SITE = {
     "Milanote alternative",
     "agency dashboard",
   ],
+  social: {
+    twitter: "https://x.com/BinxPortal",
+    linkedin: "https://www.linkedin.com/company/binx-portal/",
+    instagram: "https://www.instagram.com/binxportal/",
+  },
 } as const;
 
 /**

@@ -141,6 +141,34 @@
   @include m.touch-target;
 }
 
+.social {
+  margin-top: t.$space-4;
+
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    gap: t.$space-4;
+
+    li {
+      display: flex;
+      align-items: center;
+
+      a {
+        color: t.$color-ink-soft;
+        text-decoration: none;
+        transition: color t.$duration-fast t.$ease-standard;
+        font-size: t.$font-size-sm;
+
+        &:hover {
+          color: t.$color-ink;
+        }
+      }
+    }
+  }
+}
+
 // Read by screen readers, not shown.
 .srOnly {
   position: absolute;
