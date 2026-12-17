@@ -53,6 +53,11 @@ function get(query: Record<string, string>) {
   return start(new NextRequest(url));
 }
 
+/** Where a redirect goes — its Location is relative to the page it's on. */
+function where(res: Response): URL {
+  return new URL(res.headers.get("location")!, "https://binxportal.test");
+}
+
 function savedState(res: Response) {
   const cookie = (res as unknown as { cookies: { get: (n: string) => { value: string } | undefined } })
     .cookies.get(PORTAL_PREVIEW_COOKIE);
@@ -70,7 +75,7 @@ describe("GET /portal/preview/start", () => {
   it("previews as the primary contact by default and opens the portal", async () => {
     const res = await get({ client: CLIENT });
     expect(res.status).toBe(307);
-    expect(new URL(res.headers.get("location")!).pathname).toBe("/portal");
+    expect(where(res).pathname).toBe("/portal");
     expect(savedState(res)).toEqual({
       clientId: CLIENT,
       contactId: PRIMARY,
@@ -86,7 +91,7 @@ describe("GET /portal/preview/start", () => {
       to: "/portal/invoices/i1",
       return: "/invoices/i1",
     });
-    expect(new URL(chosen.headers.get("location")!).pathname).toBe("/portal/invoices/i1");
+    expect(where(chosen).pathname).toBe("/portal/invoices/i1");
     expect(savedState(chosen)).toMatchObject({ contactId: OTHER, returnTo: "/invoices/i1" });
 
     const fresh = await get({ client: CLIENT, contact: "new" });
@@ -115,13 +120,13 @@ describe("GET /portal/preview/start", () => {
       to: "https://evil.example",
       return: "//evil.example",
     });
-    expect(res.headers.get("location")).toBe("http://localhost:3000/portal");
+    expect(res.headers.get("location")).toBe("/portal");
     expect(savedState(res)?.returnTo).toBe(`/clients/${CLIENT}`);
   });
 
   it("opens the device frame for a phone or tablet", async () => {
     const res = await get({ client: CLIENT, device: "phone", to: "/portal/meetings" });
-    const location = new URL(res.headers.get("location")!);
+    const location = where(res);
     expect(location.pathname).toBe("/portal/preview");
     expect(location.searchParams.get("device")).toBe("phone");
     expect(location.searchParams.get("path")).toBe("/portal/meetings");
@@ -140,23 +145,31 @@ describe("GET /portal/preview/start", () => {
   it("sets nothing for a client the staff member can't see", async () => {
     vi.mocked(startPortalPreview).mockRejectedValue(new AuthApiError("nope", 404));
     const res = await get({ client: CLIENT });
-    expect(new URL(res.headers.get("location")!).pathname).toBe("/clients");
+    expect(where(res).pathname).toBe("/clients");
     expect(savedState(res)).toBeNull();
   });
 
   it("sends a signed-out visitor to log in, and a bad id back to clients", async () => {
     vi.mocked(getAccessToken).mockResolvedValueOnce(undefined);
     const signedOut = await get({ client: CLIENT });
-    expect(new URL(signedOut.headers.get("location")!).pathname).toBe("/auth/login");
+    expect(where(signedOut).pathname).toBe("/auth/login");
 
     const bad = await get({ client: "not-a-uuid" });
-    expect(new URL(bad.headers.get("location")!).pathname).toBe("/clients");
+    expect(where(bad).pathname).toBe("/clients");
     expect(startPortalPreview).not.toHaveBeenCalled();
+  });
+
+  it("never puts the server's own address in the redirect (behind the proxy)", async () => {
+    // What the standalone server sees in production: its bind address.
+    const url = new URL("http://0.0.0.0:3000/portal/preview/start");
+    url.searchParams.set("client", CLIENT);
+    url.searchParams.set("to", "/portal/invoices");
+    const res = await start(new NextRequest(url, { headers: { host: "evil.example" } }));
+    expect(res.headers.get("location")).toBe("/portal/invoices");
   });
 });
 
 describe("GET /portal/preview/exit", () => {
-  const req = () => new NextRequest("http://localhost:3000/portal/preview/exit");
 
   it("clears the cookie and goes back where the preview started", async () => {
     vi.mocked(getPortalPreviewState).mockResolvedValue({
@@ -164,13 +177,13 @@ describe("GET /portal/preview/exit", () => {
       contactId: null,
       returnTo: "/clients/c1/settings",
     });
-    const res = await exit(req());
-    expect(new URL(res.headers.get("location")!).pathname).toBe("/clients/c1/settings");
+    const res = await exit();
+    expect(where(res).pathname).toBe("/clients/c1/settings");
     expect(res.headers.get("set-cookie")).toMatch(new RegExp(`${PORTAL_PREVIEW_COOKIE}=;`));
   });
 
   it("goes to the dashboard when there was no preview", async () => {
-    const res = await exit(req());
-    expect(new URL(res.headers.get("location")!).pathname).toBe("/dashboard");
+    const res = await exit();
+    expect(where(res).pathname).toBe("/dashboard");
   });
 });

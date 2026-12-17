@@ -15,6 +15,7 @@
  */
 import axios from "axios";
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 
 import { api } from "@/lib/api";
 import type { Schemas } from "@/lib/api-types";
@@ -76,6 +77,22 @@ export const previewCookieOptions = {
   path: "/",
   maxAge: PORTAL_PREVIEW_MAX_AGE,
 };
+
+/**
+ * A redirect to a path on this site, for the preview routes. The Location is
+ * relative on purpose: behind the proxy, `req.url` carries the server's own
+ * bind address (`0.0.0.0:3000` in the standalone build), not the public
+ * host, so an absolute URL built from it sends people nowhere. The browser
+ * resolves a relative Location against the page it's actually on, and no
+ * Host header can steer it. Callers pass only checked same-site paths.
+ */
+export function previewRedirect(path: string): NextResponse {
+  return new NextResponse(null, {
+    status: 307,
+    // Never cached: where it goes depends on who's asking.
+    headers: { Location: path, "Cache-Control": "no-store" },
+  });
+}
 
 /** This request's preview, or null when it isn't one. */
 export async function getPortalPreviewState(): Promise<PortalPreviewState | null> {
