@@ -5,7 +5,7 @@
  * staff portal — Dashboard, Leads, Clients, Projects, Messages, Team &
  * invoicing, and the AI assistant. Opened automatically the first time a new
  * teammate reaches the app (see (app)/layout.tsx / TutorialProvider), and
- * any time after via TutorialLauncher's "?" header button.
+ * any time after from the header's Help menu (components/navigation/HelpMenu).
  *
  * Built on the same Dialog.Root/Portal/Backdrop/Popup/Title/Description
  * composition as AiModal.tsx (the centered-dialog variant of this app's one

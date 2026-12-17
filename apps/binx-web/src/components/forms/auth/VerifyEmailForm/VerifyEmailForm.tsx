@@ -3,12 +3,19 @@
  *
  * Renders the form for verifying a user's email address.
  *
+ * Verification starts by itself as soon as the page loads in a browser, so
+ * opening the emailed link signs the person straight in with no extra click.
+ * It runs from script on purpose, not on the GET: mail scanners that only
+ * fetch links (to check them for malware) don't run JavaScript, so they
+ * can't use up the single-use token. The button stays as the fallback if
+ * the automatic attempt fails.
+ *
  * @module apps/binx-web/src/components/forms/auth/VerifyEmailForm/VerifyEmailForm.tsx
  * @author Binx Portal
  */
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { verifyEmailAction } from "@/app/(auth)/auth/verify-email/actions";
 
@@ -45,6 +52,7 @@ const VerifyEmailForm = ({
   const styles = isPortal ? portalStyles : defaultStyles;
   const [isPending, startTransition] = useTransition();
   const [formError, setFormError] = useState<string | null>(null);
+  const autoStarted = useRef(false);
 
   const handleVerify = () => {
     setFormError(null);
@@ -57,6 +65,14 @@ const VerifyEmailForm = ({
       }
     });
   };
+
+  // Once per page load (the ref survives Strict Mode's double effect run).
+  useEffect(() => {
+    if (autoStarted.current) return;
+    autoStarted.current = true;
+    handleVerify();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on load
+  }, []);
 
   return (
     <div className={styles.form}>
