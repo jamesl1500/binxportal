@@ -49,11 +49,26 @@ const PortalOnboardingContext =
 
 interface PortalOnboardingProviderProps {
   initialProgress: TutorialProgress;
+  /**
+   * Save changes to the signed-in user's tutorial progress. Off in a staff
+   * "View portal as client" preview: the progress shown is the previewed
+   * contact's, and the signed-in user is the staff member — nothing they
+   * click through may land on either account.
+   */
+  persist?: boolean;
+  /**
+   * Open the welcome tour on load for someone who hasn't seen it. Off in a
+   * preview, where it's replayed from the preview banner instead — the
+   * contact's progress (checklist included) still shows as it really is.
+   */
+  autoOpenTour?: boolean;
   children: React.ReactNode;
 }
 
 const PortalOnboardingProvider = ({
   initialProgress,
+  persist = true,
+  autoOpenTour = true,
   children,
 }: PortalOnboardingProviderProps) => {
   const [dismissed, setDismissed] = useState<string[]>(
@@ -62,7 +77,9 @@ const PortalOnboardingProvider = ({
   // Opens on the very first render for a client who's never seen it —
   // server-seeded, so it matches the first client render with no effect.
   const [isTourOpen, setIsTourOpen] = useState(
-    () => !initialProgress.dismissed_popups.includes(PORTAL_TOUR_ID),
+    () =>
+      autoOpenTour &&
+      !initialProgress.dismissed_popups.includes(PORTAL_TOUR_ID),
   );
 
   // Only save real changes — never the server-seeded value. Comparing against
@@ -72,13 +89,13 @@ const PortalOnboardingProvider = ({
   // earlier from another tab.
   const lastSaved = useRef(dismissed);
   useEffect(() => {
-    if (lastSaved.current === dismissed) return;
+    if (!persist || lastSaved.current === dismissed) return;
     lastSaved.current = dismissed;
     void updateTutorialProgressAction({
       tour_completed: initialProgress.tour_completed,
       dismissed_popups: dismissed,
     });
-  }, [dismissed, initialProgress.tour_completed]);
+  }, [dismissed, initialProgress.tour_completed, persist]);
 
   const dismiss = useCallback((id: string) => {
     setDismissed((prev) => (prev.includes(id) ? prev : [...prev, id]));

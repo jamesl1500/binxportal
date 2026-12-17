@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 
 import { portalLogoutAction } from "@/app/(app)/actions";
+import { PORTAL_PREVIEW_EXIT } from "@/lib/portal-preview-links";
 import SendFeedbackButton from "@/components/feedback/SendFeedbackButton/SendFeedbackButton";
 import { useOptionalPortalOnboarding } from "@/components/portal/PortalOnboardingProvider/PortalOnboardingProvider";
 import {
@@ -57,6 +58,11 @@ interface PortalSidebarProps {
   contactDetail: string | null;
   logoSrc: string | null;
   badges: PortalBadges;
+  /**
+   * A staff "View portal as client" preview: Sign out would sign the staff
+   * member out, so it's Exit preview instead.
+   */
+  isPreview?: boolean;
 }
 
 interface NavItem {
@@ -77,6 +83,7 @@ const PortalSidebar = ({
   contactDetail,
   logoSrc,
   badges,
+  isPreview = false,
 }: PortalSidebarProps) => {
   const pathname = usePathname();
   const onboarding = useOptionalPortalOnboarding();
@@ -283,16 +290,28 @@ const PortalSidebar = ({
                 <span className={styles.contactDetail}>{contactDetail}</span>
               )}
             </div>
-            <button
-              type="button"
-              className={styles.signOut}
-              disabled={isPending}
-              onClick={signOut}
-              aria-label="Sign out"
-              title="Sign out"
-            >
-              <LogOut aria-hidden="true" />
-            </button>
+            {isPreview ? (
+              <a
+                className={styles.signOut}
+                href={PORTAL_PREVIEW_EXIT}
+                target="_top"
+                aria-label="Exit preview"
+                title="Exit preview"
+              >
+                <LogOut aria-hidden="true" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                className={styles.signOut}
+                disabled={isPending}
+                onClick={signOut}
+                aria-label="Sign out"
+                title="Sign out"
+              >
+                <LogOut aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       </aside>

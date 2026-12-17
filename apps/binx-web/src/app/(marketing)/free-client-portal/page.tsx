@@ -67,6 +67,10 @@ const FAQ = [
     q: "Can I put my own branding on it?",
     a: "Yes — the portal carries your agency's name and look, not Binx's. To the client, it's your workspace. A custom portal subdomain starts on the Starter plan.",
   },
+  {
+    q: "Can I see exactly what my client sees?",
+    a: "Yes, on every plan. View as client opens their portal as one of their contacts sees it, on desktop, tablet or phone. It's read-only, so you can check your branding or a new invoice without changing a thing.",
+  },
 ];
 
 const faqJsonLd = {

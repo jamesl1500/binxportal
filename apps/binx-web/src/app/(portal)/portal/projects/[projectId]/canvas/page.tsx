@@ -12,7 +12,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AuthApiError, getCurrentUser } from "@/lib/auth";
-import { getPortalBoard, getPortalProject } from "@/lib/portal";
+import {
+  getPortalBoard,
+  getPortalContext,
+  getPortalProject,
+} from "@/lib/portal";
 import PortalBoardStage from "@/components/boards/BoardStage/PortalBoardStage";
 
 export const metadata: Metadata = { title: "Canvas" };
@@ -32,11 +36,13 @@ const PortalCanvasPage = async ({
   let board;
   let currentUser;
   let project;
+  let context;
   try {
-    [board, currentUser, project] = await Promise.all([
+    [board, currentUser, project, context] = await Promise.all([
       getPortalBoard(projectId, boardParam),
       getCurrentUser(),
       getPortalProject(projectId),
+      getPortalContext(),
     ]);
   } catch (error) {
     if (
@@ -59,7 +65,9 @@ const PortalCanvasPage = async ({
       projectName={project.name}
       boardId={board.board_id}
       path={board.path}
-      currentUserId={currentUser.id}
+      // In a staff preview, the previewed contact (whose reactions show).
+      currentUserId={context?.contact.user_id ?? currentUser.id}
+      isPreview={!!context?.preview}
       initialItems={board.items}
       initialTasks={board.tasks}
     />

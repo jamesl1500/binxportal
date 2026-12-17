@@ -2,8 +2,9 @@
  * layout.tsx - Client Shell
  *
  * Shared chrome for a client's tabs (dashboard, projects, messages, invoices,
- * settings): the back link, the header (name, status, when they were added),
- * and the tab nav. Fetches the client itself so a bad :clientId 404s before
+ * settings): the back link, the header (name, status, when they were added,
+ * and "View as client" — a read-only preview of their portal), and the tab
+ * nav. Fetches the client itself so a bad :clientId 404s before
  * any tab renders — each tab re-fetches the same client via `getAgencyClient`,
  * which is wrapped in React's `cache()`, so that's one request, not two.
  *
@@ -18,6 +19,7 @@ import { AuthApiError } from "@/lib/auth";
 import { getCurrentAgencyContext } from "@/lib/agencies";
 import { getAgencyClient } from "@/lib/clients";
 import ClientTabs from "@/components/navigation/ClientTabs/ClientTabs";
+import ViewAsClientButton from "@/components/portal/PortalPreview/ViewAsClientButton";
 
 import styles from "./layout.module.scss";
 
@@ -82,9 +84,12 @@ const ClientLayout = async ({ children, params }: ClientLayoutProps) => {
               : ""}
           </p>
         </div>
-        <span className={styles.statusBadge} data-active={client.is_active}>
-          {client.is_active ? "Active" : "Archived"}
-        </span>
+        <div className={styles.headerActions}>
+          <span className={styles.statusBadge} data-active={client.is_active}>
+            {client.is_active ? "Active" : "Archived"}
+          </span>
+          <ViewAsClientButton clientId={client.id} />
+        </div>
       </div>
 
       <ClientTabs clientId={client.id} />

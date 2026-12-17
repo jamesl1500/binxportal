@@ -7,6 +7,10 @@
  * decide approvals; to-do rows are read-only for them (they're the agency's
  * tasks), so no task actions are passed.
  *
+ * In a staff "View portal as client" preview the canvas is look-only: every
+ * change answers with the preview notice straight away (binx-api would
+ * refuse it anyway) — comments and history still open.
+ *
  * @module apps/binx-web/src/components/boards/BoardStage/PortalBoardStage.tsx
  * @author Binx Portal
  */
@@ -34,6 +38,8 @@ import BoardCanvas, {
 } from "@/components/boards/BoardCanvas/BoardCanvas";
 import BoardProvider from "@/components/boards/BoardProvider/BoardProvider";
 
+import { PREVIEW_LOCKED_MESSAGE } from "@/lib/portal-preview-links";
+
 import { uploadForm } from "./upload-form";
 
 interface PortalBoardStageProps {
@@ -44,6 +50,7 @@ interface PortalBoardStageProps {
   currentUserId: string;
   initialItems: BoardItem[];
   initialTasks?: BoardTask[];
+  isPreview?: boolean;
 }
 
 const PortalBoardStage = ({
@@ -54,6 +61,7 @@ const PortalBoardStage = ({
   currentUserId,
   initialItems,
   initialTasks = [],
+  isPreview = false,
 }: PortalBoardStageProps) => {
   const router = useRouter();
   const rootId = path[0]?.id ?? boardId;
@@ -83,6 +91,21 @@ const PortalBoardStage = ({
       decideApprovalAction(projectId, id, decision, note),
     listVersions: (id) => listPortalVersionsAction(projectId, id),
   };
+  const locked = async () => ({ error: PREVIEW_LOCKED_MESSAGE });
+  const canvasActions: BoardCanvasActions = isPreview
+    ? {
+        ...actions,
+        create: locked,
+        update: locked,
+        remove: locked,
+        uploadImage: locked,
+        uploadFile: locked,
+        toggleReaction: locked,
+        addComment: locked,
+        deleteComment: locked,
+        decideApproval: locked,
+      }
+    : actions;
 
   return (
     <BoardProvider
@@ -99,7 +122,7 @@ const PortalBoardStage = ({
       }}
     >
       <BoardCanvas
-        actions={actions}
+        actions={canvasActions}
         imageUrl={fileUrl}
         fileUrl={fileUrl}
         currentUserId={currentUserId}

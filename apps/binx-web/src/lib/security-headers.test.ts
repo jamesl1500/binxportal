@@ -1,11 +1,26 @@
 import { describe, expect, it } from "vitest";
 
-import nextConfig, { securityHeaders } from "../../next.config";
+import nextConfig, { previewFrameHeaders, securityHeaders } from "../../next.config";
 
 describe("next.config security headers", () => {
   it("applies the baseline headers to every path", async () => {
     const rules = await nextConfig.headers!();
-    expect(rules).toEqual([{ source: "/:path*", headers: securityHeaders }]);
+    expect(rules[0]).toEqual({ source: "/:path*", headers: securityHeaders });
+  });
+
+  it("lets only a staff portal preview be framed, and only by this site", async () => {
+    const rules = await nextConfig.headers!();
+    const framed = rules.slice(1);
+    // Nothing else relaxes the baseline.
+    expect(framed.map((r) => r.source).sort()).toEqual(["/portal", "/portal/:path*"]);
+    for (const rule of framed) {
+      expect(rule.has).toEqual([{ type: "cookie", key: "binx_portal_preview" }]);
+      expect(rule.headers).toBe(previewFrameHeaders);
+    }
+    const h = Object.fromEntries(previewFrameHeaders.map(({ key, value }) => [key, value]));
+    expect(h["X-Frame-Options"]).toBe("SAMEORIGIN");
+    expect(h["Content-Security-Policy"]).toContain("frame-ancestors 'self'");
+    expect(h["Content-Security-Policy"]).not.toContain("*");
   });
 
   it("sets HSTS, nosniff, anti-framing, referrer and permissions policies", () => {

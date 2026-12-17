@@ -26,6 +26,7 @@ import {
   getPortalAvailableSlotsAction,
 } from "@/app/(portal)/portal/meetings/actions";
 import { groupSlotsByLocalDay, type Slot } from "@/lib/meetings-client";
+import { usePreviewLock } from "@/components/portal/PortalPreview/PortalPreviewProvider";
 
 import styles from "./BookMeetingDialog.module.scss";
 
@@ -43,6 +44,8 @@ function formatTime(iso: string): string {
 }
 
 const BookMeetingDialog = () => {
+  // A staff "View portal as client" preview: look, don't act.
+  const previewLock = usePreviewLock();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -262,7 +265,8 @@ const BookMeetingDialog = () => {
                     type="button"
                     className={styles.primary}
                     onClick={handleBook}
-                    disabled={isPending}
+                    disabled={previewLock.locked || isPending}
+                    title={previewLock.reason}
                   >
                     {isPending ? "Booking…" : "Confirm booking"}
                   </button>

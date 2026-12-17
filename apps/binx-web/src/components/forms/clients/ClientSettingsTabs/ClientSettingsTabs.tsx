@@ -30,6 +30,7 @@ import ArchiveClientButton from "@/components/forms/clients/ArchiveClientButton/
 import ClientBrandingForm from "@/components/forms/clients/ClientBrandingForm/ClientBrandingForm";
 import DeleteClientForm from "@/components/forms/clients/DeleteClientForm/DeleteClientForm";
 import PortalContactsPanel from "@/components/clients/PortalContactsPanel/PortalContactsPanel";
+import ViewAsClientButton from "@/components/portal/PortalPreview/ViewAsClientButton";
 
 import styles from "./ClientSettingsTabs.module.scss";
 
@@ -127,6 +128,16 @@ const ClientSettingsTabs = ({
               Give people on {client.name}&apos;s side access to a client view
               of their projects, invoices and messages.
             </p>
+            <div className={styles.previewCallout}>
+              <p className={styles.previewText}>
+                See the portal exactly as one of these contacts does — or as someone you&apos;ve only just invited.
+              </p>
+              <ViewAsClientButton
+                clientId={client.id}
+                returnTo={`/clients/${client.id}/settings`}
+                label="Preview portal"
+              />
+            </div>
             <PortalContactsPanel
               agencyId={agencyId}
               clientId={client.id}
@@ -144,6 +155,16 @@ const ClientSettingsTabs = ({
               and a welcome message. Anything left blank falls back to your
               agency&apos;s own branding.
             </p>
+            <div className={styles.previewCallout}>
+              <p className={styles.previewText}>
+                Saved changes show in the preview straight away — reload it after each save.
+              </p>
+              <ViewAsClientButton
+                clientId={client.id}
+                returnTo={`/clients/${client.id}/settings`}
+                label="Preview portal"
+              />
+            </div>
             <ClientBrandingForm
               agencyId={agencyId}
               clientId={client.id}

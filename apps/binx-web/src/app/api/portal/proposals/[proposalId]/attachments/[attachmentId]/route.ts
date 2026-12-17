@@ -13,6 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { api } from "@/lib/api";
 import { extractDetailMessage, getAccessToken } from "@/lib/auth";
+import { portalPreviewHeaders } from "@/lib/portal-preview";
 import { apiPath, fileResponseHeaders, IMMUTABLE_CACHE, upstreamErrorBody } from "@/lib/file-proxy";
 
 interface RouteParams {
@@ -29,7 +30,8 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
 
   try {
     const upstream = await api.get<ArrayBuffer>(apiPath`/portal/proposals/${proposalId}/attachments/${attachmentId}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
+      // In a staff preview, answer as the previewed client (lib/portal-preview.ts).
+      headers: { Authorization: `Bearer ${accessToken}`, ...(await portalPreviewHeaders()) },
       responseType: "arraybuffer",
     });
     return new NextResponse(upstream.data, {

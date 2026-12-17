@@ -80,3 +80,10 @@
 .content {
   margin-top: t.$space-8;
 }
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: t.$space-3;
+}

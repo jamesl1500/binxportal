@@ -12,6 +12,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { AuthApiError, getCurrentUser } from "@/lib/auth";
 import {
+  getPortalContext,
   getPortalConversation,
   getPortalConversations,
   getPortalMessages,
@@ -37,12 +38,14 @@ const PortalConversationPage = async ({
   let detail;
   let messages;
   let conversations;
+  let context;
   try {
     // The sidebar's conversation list loads alongside the thread, not after it.
-    [detail, messages, conversations] = await Promise.all([
+    [detail, messages, conversations, context] = await Promise.all([
       getPortalConversation(conversationId),
       getPortalMessages(conversationId),
       getPortalConversations(),
+      getPortalContext(),
     ]);
   } catch (error) {
     if (error instanceof AuthApiError && error.status === 404) {
@@ -60,7 +63,8 @@ const PortalConversationPage = async ({
         activeTitle={detail.title}
         participants={detail.participants}
         initialMessages={messages}
-        currentUserId={user.id}
+        // In a staff preview, the previewed contact's own bubbles.
+        currentUserId={context?.contact.user_id ?? user.id}
       />
     </div>
   );

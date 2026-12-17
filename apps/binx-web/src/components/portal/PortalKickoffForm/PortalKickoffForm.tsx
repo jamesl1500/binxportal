@@ -22,6 +22,7 @@ import {
   submitPortalKickoffAnswersAction,
   uploadPortalKickoffFileAction,
 } from "@/app/(portal)/portal/projects/[projectId]/kickoff/actions";
+import { usePreviewLock } from "@/components/portal/PortalPreview/PortalPreviewProvider";
 
 import styles from "./PortalKickoffForm.module.scss";
 
@@ -42,6 +43,8 @@ function emptyAnswer(): AnswerState {
 }
 
 const PortalKickoffForm = ({ projectId, kickoff }: PortalKickoffFormProps) => {
+  // A staff "View portal as client" preview: look, don't act.
+  const previewLock = usePreviewLock();
   const [isPending, startTransition] = useTransition();
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const answersById = kickoff.answers.reduce<Record<string, AnswerState>>(
@@ -214,7 +217,8 @@ const PortalKickoffForm = ({ projectId, kickoff }: PortalKickoffFormProps) => {
           <button
             type="button"
             className={styles.primary}
-            disabled={isPending}
+            disabled={previewLock.locked || isPending}
+            title={previewLock.reason}
             onClick={handleSubmit}
           >
             Submit answers

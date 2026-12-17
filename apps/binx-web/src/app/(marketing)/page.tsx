@@ -367,6 +367,7 @@ const HomePage = () => {
                 <li>Proposals they can review and sign</li>
                 <li>Invoices with pay-from-portal</li>
                 <li>Threaded messages that keep context</li>
+                <li>View as client, to check it from their side first</li>
               </ul>
             </div>
             <div className={styles.splitMedia}>

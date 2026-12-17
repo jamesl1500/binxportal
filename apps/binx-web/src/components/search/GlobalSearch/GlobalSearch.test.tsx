@@ -158,8 +158,38 @@ describe("buildSections", () => {
       ],
       null,
     );
-    expect(sections.map((section) => section.title)).toEqual(["Go to", "Invoices", "Clients"]);
+    expect(sections.map((section) => section.title)).toEqual([
+      "Go to",
+      "Invoices",
+      "Clients",
+      "Client portal",
+    ]);
     expect(sections[0].items).toHaveLength(2); // Invoices, Recurring invoices
     expect(sections[1].items).toHaveLength(2);
+  });
+
+  it("offers a portal preview for each matching client, last and at most three", () => {
+    const clients = ["a", "b", "c", "d"].map((id) =>
+      hit({ kind: "client", id, title: `Client ${id}` }),
+    );
+    const sections = buildSections("client", clients, {
+      query: "client",
+      interpreted: true,
+      summary: null,
+      hits: [clients[3]],
+    });
+    const preview = sections.at(-1)!;
+    expect(preview.title).toBe("Client portal");
+    // The best match's client leads; no client twice.
+    expect(preview.items.map((item) => item.key)).toEqual([
+      "preview:d",
+      "preview:a",
+      "preview:b",
+    ]);
+  });
+
+  it("offers no portal preview without a client match", () => {
+    const sections = buildSections("inv", [hit({ kind: "invoice", id: "i1" })], null);
+    expect(sections.map((section) => section.key)).not.toContain("portal-preview");
   });
 });

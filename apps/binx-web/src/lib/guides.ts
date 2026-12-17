@@ -153,6 +153,10 @@ export const GUIDES: readonly Guide[] = [
         text: "On the client's page, invite each person who should have portal access.",
       },
       {
+        title: "Check it from their side",
+        text: "Choose View as client to open their portal as one of their contacts sees it, at desktop, tablet or phone size. Nothing you do there reaches the client.",
+      },
+      {
         title: "Start the work",
         text: "A proposal can start a project on acceptance and send a kickoff questionnaire. With a deposit, the project waits until it is paid.",
       },

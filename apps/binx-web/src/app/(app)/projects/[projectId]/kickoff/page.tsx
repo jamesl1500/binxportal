@@ -15,9 +15,10 @@ import { redirect } from "next/navigation";
 
 import { getCurrentAgencyContext } from "@/lib/agencies";
 import { getKickoff, getKickoffTemplates } from "@/lib/kickoffs";
-import { getProjectBoard } from "@/lib/projects";
+import { getAgencyProject, getProjectBoard } from "@/lib/projects";
 import KickoffBuilder from "@/components/kickoffs/KickoffBuilder/KickoffBuilder";
 import KickoffStatusView from "@/components/kickoffs/KickoffStatusView/KickoffStatusView";
+import ViewAsClientRow from "@/components/portal/PortalPreview/ViewAsClientRow";
 import PageEnter from "@/components/ui/PageEnter/PageEnter";
 
 export const metadata: Metadata = { title: "Kickoff" };
@@ -52,9 +53,20 @@ const ProjectKickoffPage = async ({ params }: ProjectKickoffPageProps) => {
     );
   }
 
-  const board = await getProjectBoard(currentAgency.id, projectId);
+  // getAgencyProject is cache()-wrapped and the project layout already read it.
+  const [board, project] = await Promise.all([
+    getProjectBoard(currentAgency.id, projectId),
+    getAgencyProject(currentAgency.id, projectId),
+  ]);
   return (
     <PageEnter>
+      {/* Sent: the client can open it, so staff can see it as they do. */}
+      <ViewAsClientRow
+        clientId={project.client_id}
+        clientName={project.client_name}
+        to={`/portal/projects/${projectId}/kickoff`}
+        returnTo={`/projects/${projectId}/kickoff`}
+      />
       <KickoffStatusView
         agencyId={currentAgency.id}
         projectId={projectId}

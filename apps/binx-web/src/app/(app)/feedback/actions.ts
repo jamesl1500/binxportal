@@ -26,6 +26,8 @@ import {
   submitFeedback,
   updateFeedback,
 } from "@/lib/feedback";
+import { getPortalPreviewState } from "@/lib/portal-preview";
+import { PREVIEW_LOCKED_MESSAGE } from "@/lib/portal-preview-links";
 
 export interface FeedbackResult {
   error?: string;
@@ -41,6 +43,11 @@ export async function submitFeedbackAction(
 ): Promise<FeedbackResult> {
   if (!input.message.trim()) {
     return { error: "Tell us a little about it" };
+  }
+  // A staff member previewing a client's portal isn't that client: their
+  // words mustn't reach Binx as the client's portal feedback.
+  if (input.surface === "portal" && (await getPortalPreviewState())) {
+    return { error: PREVIEW_LOCKED_MESSAGE };
   }
   try {
     const feedback = await submitFeedback(input);

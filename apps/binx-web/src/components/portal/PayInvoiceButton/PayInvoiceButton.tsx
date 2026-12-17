@@ -19,6 +19,7 @@ import { useState, useTransition } from "react";
 import { payInvoiceAction } from "@/app/(portal)/portal/invoices/actions";
 import { formatMoneyCents } from "@/lib/money";
 import PaymentResultDialog from "@/components/portal/PaymentResultDialog/PaymentResultDialog";
+import { usePreviewLock } from "@/components/portal/PortalPreview/PortalPreviewProvider";
 
 import styles from "./PayInvoiceButton.module.scss";
 
@@ -39,6 +40,8 @@ const PayInvoiceButton = ({
   agencyName,
   stripeReady,
 }: PayInvoiceButtonProps) => {
+  // A staff "View portal as client" preview: look, don't act.
+  const previewLock = usePreviewLock();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -61,8 +64,9 @@ const PayInvoiceButton = ({
         type="button"
         className={styles.button}
         onClick={handlePay}
-        disabled={isPending || !stripeReady}
-        aria-disabled={!stripeReady}
+        disabled={previewLock.locked || isPending || !stripeReady}
+        aria-disabled={previewLock.locked || !stripeReady}
+        title={previewLock.reason}
       >
         {isPending
           ? "Redirecting…"

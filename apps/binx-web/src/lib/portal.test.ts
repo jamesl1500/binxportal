@@ -9,6 +9,17 @@ vi.mock("@/lib/auth", async (importOriginal) => {
   return { ...actual, getAccessToken: vi.fn() };
 });
 
+vi.mock("@/lib/portal-preview", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/portal-preview")>();
+  return { ...actual, portalPreviewHeaders: vi.fn() };
+});
+
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((url: string) => {
+    throw Object.assign(new Error(`NEXT_REDIRECT ${url}`), { url });
+  }),
+}));
+
 vi.mock("@/lib/agencies", () => ({
   getMyAgencies: vi.fn(),
   getPendingDeletionAgencies: vi.fn().mockResolvedValue([]),
@@ -18,10 +29,12 @@ import { api } from "@/lib/api";
 import { getMyAgencies } from "@/lib/agencies";
 import { getAccessToken } from "@/lib/auth";
 import * as portal from "@/lib/portal";
+import { portalPreviewHeaders } from "@/lib/portal-preview";
 
 const mockedApi = vi.mocked(api, true);
 const mockedGetAccessToken = vi.mocked(getAccessToken);
 const mockedGetMyAgencies = vi.mocked(getMyAgencies);
+const mockedPreviewHeaders = vi.mocked(portalPreviewHeaders);
 
 const PJ = "proj-1";
 const IT = "item-1";
@@ -37,6 +50,36 @@ function axiosError(status: number, detail: unknown) {
 beforeEach(() => {
   vi.clearAllMocks();
   mockedGetAccessToken.mockResolvedValue("tok");
+  mockedPreviewHeaders.mockResolvedValue({});
+});
+
+describe("staff portal preview", () => {
+  const PREVIEW = { "X-Binx-Portal-Preview": "client-1:contact-1" };
+
+  it("sends the preview header on every portal call while previewing", async () => {
+    mockedPreviewHeaders.mockResolvedValue(PREVIEW);
+    mockedApi.get.mockResolvedValue({ data: [] });
+
+    await portal.getPortalProjects();
+    await portal.getPortalInvoices();
+
+    for (const call of mockedApi.get.mock.calls) {
+      expect(call[1]).toMatchObject({
+        headers: { Authorization: "Bearer tok", ...PREVIEW },
+      });
+    }
+  });
+
+  it.each([404, 400, 423])(
+    "ends a preview binx-api won't serve (%d) instead of breaking the portal",
+    async (status) => {
+      mockedPreviewHeaders.mockResolvedValue(PREVIEW);
+      mockedApi.get.mockRejectedValueOnce(axiosError(status, "no"));
+      await expect(portal.getPortalContext()).rejects.toMatchObject({
+        url: "/portal/preview/exit",
+      });
+    },
+  );
 });
 
 describe("getPortalContext", () => {
