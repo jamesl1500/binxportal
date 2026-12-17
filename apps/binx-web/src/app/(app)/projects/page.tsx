@@ -10,6 +10,7 @@
  * @author Binx Portal
  */
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getCurrentAgencyContext } from "@/lib/agencies";
@@ -51,13 +52,15 @@ const ProjectsPage = async () => {
             </p>
           </div>
 
-          <NewProjectButton />
+          <NewProjectButton hasClient={clients.length > 0} />
         </div>
 
         {clients.length === 0 && (
           <p className={styles.notice}>
-            You&apos;ll need a client before you can start a project — add one
-            from the Clients page first.
+            Every project belongs to a client, so you&apos;ll need one first.{" "}
+          <Link href="/clients/new" className={styles.noticeLink}>
+            Add a client
+          </Link>
           </p>
         )}
 

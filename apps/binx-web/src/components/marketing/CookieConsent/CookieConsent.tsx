@@ -14,6 +14,10 @@
  *   (no CLS) and doesn't cover the hero's call to action on a phone.
  * - Not a modal: the page stays usable and focus isn't trapped. It's a
  *   labelled region, announced politely when it appears.
+ * - While it's open it reserves its own height at the bottom of the page
+ *   (`--consent-banner-space`, read by the marketing, auth and staff
+ *   layouts), so it can never sit on top of the last thing on a page —
+ *   a form's Save button, or the sign-up form's Privacy Policy link.
  * - Rendered in the browser only, because the server can't know the
  *   cookie's value for a statically rendered page.
  *
@@ -23,8 +27,11 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
+import { analyticsRunsHere } from "@/lib/analytics";
 import { CONSENT_EVENT, openConsentSettings, readConsent, saveConsent, type ConsentChoice } from "@/lib/consent";
+import { SITE_URL } from "@/lib/site";
 
 import styles from "./CookieConsent.module.scss";
 
@@ -34,6 +41,9 @@ function subscribe(onChange: () => void) {
 }
 
 /** The stored choice; `undefined` during the server render and hydration. */
+/** The CSS variable the layouts pad their bottom edge with while the banner is open. */
+export const BANNER_SPACE_VAR = "--consent-banner-space";
+
 function useStoredConsent(): ConsentChoice | null | undefined {
   return useSyncExternalStore(subscribe, () => readConsent(), () => undefined);
 }
@@ -42,6 +52,7 @@ const CookieConsent = () => {
   const stored = useStoredConsent();
   const [reopened, setReopened] = useState(false);
   const acceptRef = useRef<HTMLButtonElement>(null);
+  const bannerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const onEvent = (event: Event) => {
@@ -58,7 +69,30 @@ const CookieConsent = () => {
   }, [reopened]);
 
   const open = stored === null || reopened;
-  if (stored === undefined || !open) return null;
+  const shown = stored !== undefined && open;
+
+  // Reserve the banner's footprint (its height plus its gap from the bottom
+  // edge) so the page can scroll its last controls clear of it.
+  useEffect(() => {
+    const banner = bannerRef.current;
+    if (!shown || !banner) return;
+    const root = document.documentElement;
+    const update = () => {
+      const bottom = Number.parseFloat(window.getComputedStyle(banner).bottom) || 0;
+      root.style.setProperty(BANNER_SPACE_VAR, `${Math.ceil(banner.offsetHeight + bottom)}px`);
+    };
+    update();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(banner);
+    window.addEventListener("resize", update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", update);
+      root.style.removeProperty(BANNER_SPACE_VAR);
+    };
+  }, [shown]);
+
+  if (!shown) return null;
 
   const choose = (choice: ConsentChoice) => {
     saveConsent(choice);
@@ -66,7 +100,7 @@ const CookieConsent = () => {
   };
 
   return (
-    <section className={styles.banner} aria-label="Cookie preferences" aria-live="polite">
+    <section ref={bannerRef} className={styles.banner} aria-label="Cookie preferences" aria-live="polite">
       <p className={styles.title}>Can we use analytics cookies?</p>
       <p className={styles.text}>
         They tell us which pages are useful so we can improve the site. No advertising cookies, ever. You can change
@@ -89,11 +123,27 @@ const CookieConsent = () => {
   );
 };
 
-/** The footer link that reopens the banner. */
-export const CookieSettingsButton = ({ className }: { className?: string }) => (
-  <button type="button" className={className} onClick={openConsentSettings}>
-    Cookie settings
-  </button>
-);
+const noSubscription = () => () => {};
+
+/**
+ * The footer link that reopens the banner. Renders only where the banner
+ * itself can appear (analytics configured, Binx's own host, a tracked page),
+ * so it never shows up as a button that does nothing. Decided in the
+ * browser, since the server can't see the host the page is served on.
+ */
+export const CookieSettingsButton = ({ className }: { className?: string }) => {
+  const pathname = usePathname();
+  const available = useSyncExternalStore(
+    noSubscription,
+    () => analyticsRunsHere(window.location.hostname, pathname, SITE_URL),
+    () => false,
+  );
+  if (!available) return null;
+  return (
+    <button type="button" className={className} onClick={openConsentSettings}>
+      Cookie settings
+    </button>
+  );
+};
 
 export default CookieConsent;

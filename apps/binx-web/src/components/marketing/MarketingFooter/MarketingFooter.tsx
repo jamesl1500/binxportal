@@ -19,7 +19,6 @@ import {
 import { INVESTORS_PATH } from "@/lib/investors";
 import BinxMark from "@/components/BinxMark/BinxMark";
 import { CookieSettingsButton } from "@/components/marketing/CookieConsent/CookieConsent";
-import { gaMeasurementId } from "@/lib/analytics";
 
 import styles from "./MarketingFooter.module.scss";
 
@@ -123,7 +122,7 @@ const MarketingFooter = () => {
         <span>
           &copy; {new Date().getFullYear()} {SITE.legalName}
         </span>
-        {gaMeasurementId() && <CookieSettingsButton className={styles.legalButton} />}
+        <CookieSettingsButton className={styles.legalButton} />
         {/* Opens the studio's site in a new tab. `noopener` keeps it from
             reaching back into this page; no `noreferrer`, so Foundry Frame's
             analytics can see the visit came from Binx. */}

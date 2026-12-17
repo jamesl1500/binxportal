@@ -13,11 +13,10 @@
  * @module apps/binx-web/src/lib/invoicing.ts
  * @author Binx Portal
  */
-import axios from "axios";
 
 import { api } from "@/lib/api";
 import type { Schemas } from "@/lib/api-types";
-import { AuthApiError, extractDetailMessage, getAccessToken } from "@/lib/auth";
+import { apiErrorFrom, AuthApiError, getAccessToken } from "@/lib/auth";
 import {
   deriveDisplayStatus,
   formatCompactMoney,
@@ -48,15 +47,10 @@ async function authHeader(): Promise<{ Authorization: string }> {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
-function apiError(error: unknown, fallback: string): AuthApiError | unknown {
-  if (axios.isAxiosError(error) && error.response) {
-    return new AuthApiError(
-      extractDetailMessage(error.response.data, fallback),
-      error.response.status,
-    );
-  }
-  return error;
-}
+// The shared conversion, so invoicing errors keep binx-api's reference and,
+// on a 422, the per-field messages (the billing settings form shows them
+// beside each input).
+const apiError = apiErrorFrom;
 
 // ---- Types ----
 

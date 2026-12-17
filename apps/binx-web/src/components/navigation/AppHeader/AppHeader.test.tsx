@@ -286,7 +286,7 @@ describe("AppHeader", () => {
     expect(mockedLogoutAction).toHaveBeenCalledOnce();
   });
 
-  it("opens the guided tour from the help launcher", async () => {
+  it("opens the guided tour from the labelled Help menu", async () => {
     const user = userEvent.setup();
     render(
       <AppHeader
@@ -296,8 +296,9 @@ describe("AppHeader", () => {
       />,
     );
 
+    await user.click(screen.getByRole("button", { name: "Help" }));
     await user.click(
-      screen.getByRole("button", { name: "Open the guided tour" }),
+      await screen.findByRole("menuitem", { name: /guided tour/i }),
     );
 
     expect(mockedOpenTour).toHaveBeenCalledOnce();

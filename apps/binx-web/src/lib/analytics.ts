@@ -47,6 +47,21 @@ export function isTrackedHost(hostname: string, siteUrl: string): boolean {
   return bare(hostname) === bare(new URL(siteUrl).hostname);
 }
 
+/**
+ * Whether analytics (and so the cookie banner) runs on this page: a
+ * measurement id is configured, the host is Binx's own, and the path is
+ * tracked. components/analytics/Analytics.tsx and the footers' "Cookie
+ * settings" button both go by this.
+ */
+export function analyticsRunsHere(
+  hostname: string,
+  pathname: string,
+  siteUrl: string,
+  measurementId: string | null = gaMeasurementId(),
+): boolean {
+  return Boolean(measurementId) && isTrackedHost(hostname, siteUrl) && isTrackedPath(pathname);
+}
+
 const PUBLIC_PREFIXES = [
   "/about",
   "/alternatives",

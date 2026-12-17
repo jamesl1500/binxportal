@@ -2,9 +2,11 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+
 import { CONSENT_COOKIE, readConsent, saveConsent } from "@/lib/consent";
 
-import CookieConsent, { CookieSettingsButton } from "./CookieConsent";
+import CookieConsent, { BANNER_SPACE_VAR, CookieSettingsButton } from "./CookieConsent";
 
 function clearConsentCookie() {
   document.cookie = `${CONSENT_COOKIE}=; Max-Age=0; Path=/`;
@@ -13,12 +15,14 @@ function clearConsentCookie() {
 let gtag: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-TEST123456");
   clearConsentCookie();
   gtag = vi.fn();
   (window as unknown as { gtag: unknown }).gtag = gtag;
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   clearConsentCookie();
   delete (window as unknown as { gtag?: unknown }).gtag;
 });
@@ -84,5 +88,19 @@ describe("CookieConsent", () => {
     render(<CookieConsent />);
     await userEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(readConsent()).toBe("granted");
+  });
+
+  it("reserves its height at the bottom of the page while open, so it never covers a Save button", async () => {
+    render(<CookieConsent />);
+    expect(document.documentElement.style.getPropertyValue(BANNER_SPACE_VAR)).toMatch(/^\d+px$/);
+
+    await userEvent.click(screen.getByRole("button", { name: "Decline" }));
+    expect(document.documentElement.style.getPropertyValue(BANNER_SPACE_VAR)).toBe("");
+  });
+
+  it("shows no 'Cookie settings' button where analytics doesn't run", () => {
+    vi.stubEnv("NEXT_PUBLIC_GA_ID", "");
+    render(<CookieSettingsButton />);
+    expect(screen.queryByRole("button", { name: "Cookie settings" })).not.toBeInTheDocument();
   });
 });

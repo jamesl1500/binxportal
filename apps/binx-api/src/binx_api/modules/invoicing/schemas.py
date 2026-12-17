@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
@@ -29,7 +29,7 @@ class BillingSettingsUpdate(BaseModel):
     legal_name: str | None = Field(default=None, max_length=255)
     address: str | None = Field(default=None, max_length=2048)
     tax_id: str | None = Field(default=None, max_length=64)
-    contact_email: str | None = Field(default=None, max_length=255)
+    contact_email: Annotated[EmailStr, Field(max_length=255)] | None = None
     currency: str = Field(pattern="^[A-Za-z]{3}$")
     invoice_prefix: str = Field(min_length=0, max_length=16)
     next_invoice_number: int = Field(ge=1)

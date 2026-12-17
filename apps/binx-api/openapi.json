@@ -3364,6 +3364,7 @@
           "contact_email": {
             "anyOf": [
               {
+                "format": "email",
                 "maxLength": 255,
                 "type": "string"
               },

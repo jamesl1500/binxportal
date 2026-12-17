@@ -44,6 +44,13 @@
   border-radius: t.$radius-sm;
 }
 
+.noticeLink {
+  font-weight: 600;
+  color: t.$color-ink;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .backLink {
   display: inline-block;
   margin-bottom: t.$space-4;

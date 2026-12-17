@@ -43,6 +43,8 @@ function errorResult(error: unknown, fallback: string): { error: string } {
 
 export interface BillingSettingsActionResult {
   error?: string;
+  /** binx-api's per-field messages on a 422, keyed by its field names. */
+  fieldErrors?: Record<string, string>;
   settings?: BillingSettings;
 }
 
@@ -55,6 +57,12 @@ export async function updateBillingSettingsAction(
     refresh();
     return { settings };
   } catch (error) {
+    if (error instanceof AuthApiError && error.fieldErrors) {
+      return {
+        error: "Some settings need fixing. See the highlighted fields.",
+        fieldErrors: error.fieldErrors,
+      };
+    }
     return errorResult(error, "Unable to update billing settings");
   }
 }

@@ -70,8 +70,10 @@ const NewProjectPage = async ({ searchParams }: NewProjectPageProps) => {
 
       {clients.length === 0 ? (
         <p className={styles.notice}>
-          You&apos;ll need a client before you can start a project — add one
-          from the Clients page first.
+          Every project belongs to a client, so you&apos;ll need one first.{" "}
+        <Link href="/clients/new" className={styles.noticeLink}>
+          Add a client
+        </Link>
         </p>
       ) : (
         <div className={styles.formCard}>

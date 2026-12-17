@@ -33,9 +33,14 @@ const SetupChecklist = ({
     },
     {
       done: hasProject,
-      href: "/projects/new",
-      title: "Start a project",
-      text: "Share work and collect approvals.",
+      // The same name as every other entry point ("New project"). Until a
+      // client exists, the step says so instead of opening a form that can't
+      // be submitted yet.
+      href: hasClient ? "/projects/new" : "/clients/new",
+      title: "New project",
+      text: hasClient
+        ? "Share work and collect approvals."
+        : "Add a client first: every project belongs to one.",
     },
     {
       done: false,
@@ -65,7 +70,7 @@ const SetupChecklist = ({
       </div>
       <ul className={styles.list}>
         {steps.map((step) => (
-          <li key={step.href} className={styles.item} data-done={step.done}>
+          <li key={step.title} className={styles.item} data-done={step.done}>
             <Link href={step.href} className={styles.link}>
               <strong>
                 {step.title}

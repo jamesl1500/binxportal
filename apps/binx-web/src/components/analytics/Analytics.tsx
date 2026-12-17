@@ -22,11 +22,10 @@ import { usePathname } from "next/navigation";
 
 import CookieConsent from "@/components/marketing/CookieConsent/CookieConsent";
 import {
+  analyticsRunsHere,
   EVENT_COOKIE,
   gaMeasurementId,
   isPublicPage,
-  isTrackedHost,
-  isTrackedPath,
   parseQueuedEvents,
   scrubPath,
   scrubReferrer,
@@ -90,7 +89,7 @@ const Analytics = ({ measurementId = gaMeasurementId() }: { measurementId?: stri
 
   useEffect(() => {
     if (!measurementId) return;
-    const tracked = isTrackedHost(window.location.hostname, SITE_URL) && isTrackedPath(pathname);
+    const tracked = analyticsRunsHere(window.location.hostname, pathname, SITE_URL, measurementId);
     // gtag's own kill switch: covers a client-side move to an untracked page.
     (window as unknown as GaWindow)[`ga-disable-${measurementId}`] = !tracked;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- depends on the browser's host

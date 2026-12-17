@@ -179,8 +179,14 @@ const SignupForm = ({
           autoComplete="name"
           className={styles.input}
           aria-invalid={Boolean(errors.fullName)}
+          aria-describedby="fullName-hint"
           {...register("fullName")}
         />
+        <p id="fullName-hint" className={styles.hint}>
+          {portalInviteToken
+            ? "Shown to the agency that invited you, on your messages and approvals."
+            : "Shown to your teammates and the clients you invite, on messages, tasks and approvals."}
+        </p>
         {errors.fullName && (
           <p className={styles.error}>{errors.fullName.message}</p>
         )}
@@ -240,10 +246,6 @@ const SignupForm = ({
 
       {formError && <p className={styles.formError}>{formError}</p>}
 
-      <button type="submit" className={styles.submit} disabled={isPending}>
-        {isPending ? "Creating account…" : "Create account"}
-      </button>
-
       <p className={styles.hint}>
         By creating an account you agree to our{" "}
         <a href="/terms" target="_blank" rel="noopener">
@@ -255,6 +257,10 @@ const SignupForm = ({
         </a>
         .{!portalInviteToken && " Free plan, no card required."}
       </p>
+
+      <button type="submit" className={styles.submit} disabled={isPending}>
+        {isPending ? "Creating account…" : "Create account"}
+      </button>
     </form>
   );
 };

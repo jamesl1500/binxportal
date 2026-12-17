@@ -276,6 +276,13 @@
     border-bottom-left-radius: t.$radius-sm;
   }
 
+  // A question that didn't get an answer: still readable, visibly unsent.
+  &[data-failed="true"] {
+    opacity: 0.75;
+    outline: 2px solid t.$color-danger;
+    outline-offset: 2px;
+  }
+
   // Live voice transcript, not yet sent.
   &[data-interim="true"] {
     opacity: 0.65;
@@ -384,5 +391,44 @@
 
   &:hover:not(:disabled) {
     background: color-mix(in srgb, t.$color-accent 85%, white);
+  }
+}
+
+// The reason a question went unanswered, under it, with Retry / Edit.
+.sendError {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: t.$space-2;
+  max-width: 80%;
+  font-size: t.$font-size-xs;
+  color: t.$color-danger;
+  text-align: right;
+
+  p {
+    margin: 0;
+  }
+}
+
+.sendErrorActions {
+  display: flex;
+  gap: t.$space-2;
+}
+
+.sendErrorButton {
+  @include m.button-base;
+  @include m.touch-target;
+  padding: t.$space-1 t.$space-3;
+  font-size: t.$font-size-xs;
+  color: t.$color-ink;
+  background: t.$color-surface;
+  border-color: t.$color-border-strong;
+
+  &:hover:not(:disabled) {
+    background: t.$color-paper;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
   }
 }

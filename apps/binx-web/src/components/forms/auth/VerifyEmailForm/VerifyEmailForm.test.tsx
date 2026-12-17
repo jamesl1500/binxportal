@@ -7,7 +7,7 @@
  * @author Binx Portal
  */
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,6 +24,7 @@ const mockedVerifyEmailAction = vi.mocked(verifyEmailAction);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockedVerifyEmailAction.mockResolvedValue({});
 });
 
 describe("VerifyEmailForm", () => {
@@ -38,41 +39,39 @@ describe("VerifyEmailForm", () => {
     expect(emailInput).toHaveAttribute("readonly");
   });
 
-  // Clicking the button calls verifyEmailAction with ONLY the token — no
-  // email field is submitted, since binx-api's /auth/verify-email endpoint
-  // doesn't need or accept one. On success the action itself redirects into
-  // onboarding (see verify-email/actions.ts), so there's no in-component
-  // success state to render here.
-  it("calls verifyEmailAction with just the token on click", async () => {
+  // Opening the emailed link verifies straight away: no extra click. Only the
+  // token is sent (binx-api's /auth/verify-email takes no email). On success
+  // the action itself redirects into onboarding (see verify-email/actions.ts).
+  it("verifies with just the token as soon as it loads", async () => {
     mockedVerifyEmailAction.mockResolvedValueOnce({});
-    const user = userEvent.setup();
     render(<VerifyEmailForm token="test-token" email="valid@example.com" />);
 
-    await user.click(screen.getByRole("button", { name: /verify email/i }));
-
-    expect(mockedVerifyEmailAction).toHaveBeenCalledWith(
-      "test-token",
-      undefined,
+    await waitFor(() =>
+      expect(mockedVerifyEmailAction).toHaveBeenCalledWith(
+        "test-token",
+        undefined,
+      ),
     );
+    expect(mockedVerifyEmailAction).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the server error for an invalid or expired token", async () => {
-    mockedVerifyEmailAction.mockResolvedValueOnce({
-      error: "Invalid or expired token",
-    });
+  it("shows the server error and lets the button try again", async () => {
+    mockedVerifyEmailAction
+      .mockResolvedValueOnce({ error: "Invalid or expired token" })
+      .mockResolvedValueOnce({});
     const user = userEvent.setup();
     render(<VerifyEmailForm token="bad-token" email="valid@example.com" />);
-
-    await user.click(screen.getByRole("button", { name: /verify email/i }));
 
     expect(
       await screen.findByText("Invalid or expired token"),
     ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /verify email/i }));
+    expect(mockedVerifyEmailAction).toHaveBeenCalledTimes(2);
   });
 
   it("threads a pending portal invite token through on verify", async () => {
     mockedVerifyEmailAction.mockResolvedValueOnce({});
-    const user = userEvent.setup();
     render(
       <VerifyEmailForm
         token="test-token"
@@ -81,11 +80,11 @@ describe("VerifyEmailForm", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: /verify email/i }));
-
-    expect(mockedVerifyEmailAction).toHaveBeenCalledWith(
-      "test-token",
-      "inv-token",
+    await waitFor(() =>
+      expect(mockedVerifyEmailAction).toHaveBeenCalledWith(
+        "test-token",
+        "inv-token",
+      ),
     );
   });
 });
