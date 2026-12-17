@@ -8,24 +8,22 @@
  * @module apps/binx-web/src/app/(portal-preview)/portal/preview/exit/route.ts
  * @route GET /portal/preview/exit
  */
-import { NextResponse, type NextRequest } from "next/server";
-
 import {
   getPortalPreviewState,
   PORTAL_PREVIEW_COOKIE,
   previewCookieOptions,
+  previewRedirect,
 } from "@/lib/portal-preview";
 
-export async function GET(req: NextRequest) {
+export async function GET() {
   const state = await getPortalPreviewState();
   const destination =
     state?.returnTo ?? (state ? `/clients/${state.clientId}` : "/dashboard");
 
-  const response = NextResponse.redirect(new URL(destination, req.url));
+  const response = previewRedirect(destination);
   response.cookies.set(PORTAL_PREVIEW_COOKIE, "", {
     ...previewCookieOptions,
     maxAge: 0,
   });
-  response.headers.set("Cache-Control", "no-store");
   return response;
 }

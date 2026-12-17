@@ -17,13 +17,14 @@
  * @module apps/binx-web/src/app/(portal-preview)/portal/preview/start/route.ts
  * @route GET /portal/preview/start
  */
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 import { AuthApiError, getAccessToken } from "@/lib/auth";
 import {
   getPortalPreviewState,
   PORTAL_PREVIEW_COOKIE,
   previewCookieOptions,
+  previewRedirect,
   serializePreviewCookie,
   startPortalPreview,
 } from "@/lib/portal-preview";
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
   const clientId = params.get("client");
   const to = safePortalPath(params.get("to"));
-  const back = (path: string) => NextResponse.redirect(new URL(path, req.url));
+  const back = previewRedirect;
 
   // proxy.ts has already refreshed a lapsed access token if it could.
   if (!(await getAccessToken())) {
@@ -83,7 +84,5 @@ export async function GET(req: NextRequest) {
     serializePreviewCookie({ clientId, contactId, returnTo }),
     previewCookieOptions,
   );
-  // Never cache a redirect that depends on who's asking.
-  response.headers.set("Cache-Control", "no-store");
   return response;
 }
