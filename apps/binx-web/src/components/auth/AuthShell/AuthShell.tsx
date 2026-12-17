@@ -26,6 +26,7 @@ import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 
 import BinxMark from "@/components/BinxMark/BinxMark";
+import { CookieSettingsButton } from "@/components/marketing/CookieConsent/CookieConsent";
 
 import styles from "./AuthShell.module.scss";
 
@@ -142,6 +143,18 @@ const AuthShell = ({
         {brandLabel}
       </Brand>
       <div className={styles.card}>{children}</div>
+      {/* Visible on every screen size (the story panel's footnote is hidden
+          on phones), so the privacy policy is one tap away before anyone
+          types an email address, and the analytics choice can be changed. */}
+      <nav className={styles.legal} aria-label="Legal">
+        <a href="/privacy" target="_blank" rel="noopener" className={styles.legalLink}>
+          Privacy Policy
+        </a>
+        <a href="/terms" target="_blank" rel="noopener" className={styles.legalLink}>
+          Terms
+        </a>
+        <CookieSettingsButton className={styles.legalLink} />
+      </nav>
     </main>
   </div>
 );

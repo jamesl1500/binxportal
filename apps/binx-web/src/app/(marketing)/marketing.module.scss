@@ -10,6 +10,9 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  // While the cookie banner is open it reserves its height below the footer
+  // (components/marketing/CookieConsent), so nothing ends up stuck under it.
+  padding-bottom: var(--consent-banner-space, 0px);
   background: t.$color-paper;
   color: t.$color-ink;
 }

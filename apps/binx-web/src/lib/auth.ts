@@ -45,6 +45,7 @@ export class AuthApiError extends Error {
   code?: ApiErrorCode;
   requestId?: string;
   reference?: string;
+  fieldErrors?: Record<string, string>;
 
   constructor(
     message: string,
@@ -56,6 +57,7 @@ export class AuthApiError extends Error {
     this.code = meta.code;
     this.requestId = meta.requestId;
     this.reference = meta.reference;
+    this.fieldErrors = meta.fieldErrors;
   }
 }
 

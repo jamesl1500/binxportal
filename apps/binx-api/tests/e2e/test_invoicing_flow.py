@@ -172,7 +172,7 @@ def _settings_payload() -> dict:
         "legal_name": "Globex LLC",
         "address": "1 Main St",
         "tax_id": "GB123",
-        "contact_email": "billing@globex.test",
+        "contact_email": "billing@globex.example.com",
         "currency": "EUR",
         "invoice_prefix": "GB-",
         "next_invoice_number": 5,
@@ -182,3 +182,30 @@ def _settings_payload() -> dict:
         "payment_instructions": "Wire to ...",
         "default_notes": "Thank you",
     }
+
+
+class TestBillingSettingsValidation:
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("default_due_days", -5),
+            ("default_tax_rate_percent", "-1"),
+            ("default_tax_rate_percent", "101"),
+            ("next_invoice_number", 0),
+            ("number_padding", 0),
+            ("contact_email", "not-an-email"),
+            ("currency", "US"),
+        ],
+    )
+    async def test_invalid_value_is_rejected_by_field(self, client, team, field, value) -> None:
+        """The settings form shows each server-side error beside its own
+        field, so a 422 must name the field it's about, and nothing is saved."""
+        agency, _c, owner, _member, _admin = team
+        base = f"/agencies/{agency.id}/billing-settings"
+
+        rejected = await client.patch(base, json={**_settings_payload(), field: value}, headers=auth_headers(owner))
+        assert rejected.status_code == 422
+        assert any(entry["loc"][-1] == field for entry in rejected.json()["detail"])
+
+        unchanged = await client.get(base, headers=auth_headers(owner))
+        assert unchanged.json()["currency"] == "USD"

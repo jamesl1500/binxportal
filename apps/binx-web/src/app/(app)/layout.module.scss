@@ -22,8 +22,13 @@
   // (header/footer stay put) instead of scrolling the whole document.
   overflow-y: auto;
   padding: t.$space-8 t.$space-6;
+  // While the cookie banner is open it reserves its height here
+  // (components/marketing/CookieConsent), so the last control on a page — a
+  // settings form's Save button — can scroll clear of it.
+  padding-bottom: calc(#{t.$space-8} + var(--consent-banner-space, 0px));
 
   @media (min-width: 640px) {
     padding: t.$space-12;
+    padding-bottom: calc(#{t.$space-12} + var(--consent-banner-space, 0px));
   }
 }

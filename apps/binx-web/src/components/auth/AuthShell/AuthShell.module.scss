@@ -366,9 +366,50 @@ $flow-cycle: 12s;
   overflow: hidden;
   isolation: isolate;
   padding: t.$space-6;
+  // While the cookie banner is open it reserves its height here
+  // (components/marketing/CookieConsent), so the form and its legal links
+  // can scroll clear of it.
+  padding-bottom: calc(#{t.$space-6} + var(--consent-banner-space, 0px));
 
   @media (min-width: 640px) {
     padding: t.$space-12;
+    padding-bottom: calc(#{t.$space-12} + var(--consent-banner-space, 0px));
+  }
+
+  // Below the desktop split the brand is pinned to the top-left corner
+  // (.mobileBrand). Once the page is taller than the screen (a short phone,
+  // or the space the cookie banner reserves) the form starts at the top
+  // padding, so keep that padding clear of the brand.
+  @media (max-width: 1023px) {
+    padding-top: calc(#{t.$space-6} + 3rem);
+  }
+}
+
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: t.$space-2 t.$space-5;
+  font-size: t.$font-size-xs;
+}
+
+.legalLink {
+  @include m.touch-target;
+  padding: 0;
+  font: inherit;
+  color: t.$color-ink-soft;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    color: t.$color-ink;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
   }
 }
 

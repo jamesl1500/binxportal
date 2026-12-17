@@ -54,6 +54,24 @@ interface AiModalProps {
   onClose: () => void;
 }
 
+/**
+ * What to tell someone whose question didn't get an answer. A bare network
+ * failure surfaces as a TypeError whose text depends on the browser
+ * ("Failed to fetch", "Load failed", "network error") and says nothing
+ * useful, so it's swapped for something they can act on.
+ */
+export function describeSendError(error: unknown): string {
+  if (error instanceof TypeError) {
+    return "Couldn't reach Binx, so your question wasn't answered. Check your connection, then retry.";
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return "Your question wasn't answered. Retry, or rephrase it.";
+}
+
+/** A reply stream that ended without its closing "done" event. */
+const INTERRUPTED =
+  "The reply was cut off before it finished. Retry to ask again.";
+
 const SUGGESTIONS = [
   "Which invoices are overdue?",
   "What leads are we sitting on?",
@@ -241,6 +259,13 @@ const AiModal = ({ agencyId, isOpen, onClose }: AiModalProps) => {
   const [streamingActions, setStreamingActions] = useState<AiAction[]>([]);
   const [preferences, setPreferences] = useState<AiPreferences | null>(null);
   const [draft, setDraft] = useState("");
+  // The last question that didn't get an answer: it stays in the thread,
+  // marked, with the reason and a Retry button, instead of disappearing.
+  const [failedSend, setFailedSend] = useState<{
+    messageId: string;
+    text: string;
+    error: string;
+  } | null>(null);
   const router = useRouter();
   const scrollRef = useRef<HTMLDivElement>(null);
   const tempIdRef = useRef(0);
@@ -287,6 +312,8 @@ const AiModal = ({ agencyId, isOpen, onClose }: AiModalProps) => {
       freshIds.current.delete(activeId);
       return;
     }
+    // Opening another thread: its messages replace the failed question.
+    setFailedSend(null);
     void (async () => {
       setMessagesLoading(true);
       const result = await getAiConversationMessagesAction(agencyId, activeId);
@@ -317,6 +344,7 @@ const AiModal = ({ agencyId, isOpen, onClose }: AiModalProps) => {
     setConversations((prev) => [result.conversation!, ...(prev ?? [])]);
     setActiveId(result.conversation.id);
     setMessages([]);
+    setFailedSend(null);
   };
 
   const handleDelete = async (
@@ -335,12 +363,18 @@ const AiModal = ({ agencyId, isOpen, onClose }: AiModalProps) => {
     if (activeId === conversationId) {
       setActiveId(null);
       setMessages([]);
+      setFailedSend(null);
     }
   };
 
   const send = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
+    // A new question (or a retry) replaces the previous failed one.
+    if (failedSend) {
+      setMessages((prev) => prev.filter((m) => m.id !== failedSend.messageId));
+      setFailedSend(null);
+    }
 
     let conversationId = activeId;
     if (!conversationId) {
@@ -369,7 +403,8 @@ const AiModal = ({ agencyId, isOpen, onClose }: AiModalProps) => {
     setStreamingReply("");
     setStreamingActions([]);
 
-    const isFirstMessage = messages.length === 0;
+    const isFirstMessage =
+      messages.filter((m) => m.id !== failedSend?.messageId).length === 0;
     const finalize = (finalText: string, actions: AiAction[]) => {
       tempIdRef.current += 1;
       setMessages((prev) => [
@@ -417,6 +452,7 @@ const AiModal = ({ agencyId, isOpen, onClose }: AiModalProps) => {
       let finalText = "";
       const actions: AiAction[] = [];
       let streamError: string | null = null;
+      let finished = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -433,6 +469,8 @@ const AiModal = ({ agencyId, isOpen, onClose }: AiModalProps) => {
             setStreamingActions([...actions]);
           } else if (event.type === "error") {
             streamError = event.message ?? "Unable to send that message";
+          } else if (event.type === "done") {
+            finished = true;
           }
         }
       }
@@ -440,16 +478,23 @@ const AiModal = ({ agencyId, isOpen, onClose }: AiModalProps) => {
       if (streamError) {
         throw new Error(streamError);
       }
+      if (!finished) {
+        throw new Error(INTERRUPTED);
+      }
       finalize(finalText, actions);
       // Changes that already went through (confirmations off) may affect
       // the page behind the modal.
       if (actions.some((action) => action.status === "applied"))
         router.refresh();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Unable to send that message",
-      );
-      setMessages((prev) => prev.filter((m) => m.id !== optimisticUser.id));
+      // Keep the question on screen with the reason and a Retry button.
+      // Nothing was saved server-side (binx-api only commits a turn once the
+      // reply is complete), so retrying can't duplicate it.
+      setFailedSend({
+        messageId: optimisticUser.id,
+        text: trimmed,
+        error: describeSendError(error),
+      });
     } finally {
       setSending(false);
       setStreamingReply(null);
@@ -631,13 +676,50 @@ const AiModal = ({ agencyId, isOpen, onClose }: AiModalProps) => {
                     className={styles.bubbleRow}
                     data-role={message.role}
                   >
-                    <div className={styles.bubble} data-role={message.role}>
+                    <div
+                      className={styles.bubble}
+                      data-role={message.role}
+                      data-failed={
+                        failedSend?.messageId === message.id ? "true" : undefined
+                      }
+                    >
                       {message.role === "assistant" ? (
                         <AiMarkdown content={message.content} />
                       ) : (
                         message.content
                       )}
                     </div>
+                    {failedSend?.messageId === message.id && (
+                      <div className={styles.sendError} role="alert">
+                        <p>{failedSend.error}</p>
+                        <div className={styles.sendErrorActions}>
+                          <button
+                            type="button"
+                            className={styles.sendErrorButton}
+                            onClick={() => void send(failedSend.text)}
+                            disabled={sending}
+                          >
+                            Retry
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.sendErrorButton}
+                            onClick={() => {
+                              setDraft(failedSend.text);
+                              setMessages((prev) =>
+                                prev.filter(
+                                  (m) => m.id !== failedSend.messageId,
+                                ),
+                              );
+                              setFailedSend(null);
+                            }}
+                            disabled={sending}
+                          >
+                            Edit question
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     {message.actions.map((action) => (
                       <AiActionCard
                         key={action.id}

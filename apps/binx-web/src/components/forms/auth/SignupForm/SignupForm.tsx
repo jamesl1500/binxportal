@@ -240,10 +240,6 @@ const SignupForm = ({
 
       {formError && <p className={styles.formError}>{formError}</p>}
 
-      <button type="submit" className={styles.submit} disabled={isPending}>
-        {isPending ? "Creating account…" : "Create account"}
-      </button>
-
       <p className={styles.hint}>
         By creating an account you agree to our{" "}
         <a href="/terms" target="_blank" rel="noopener">
@@ -255,6 +251,10 @@ const SignupForm = ({
         </a>
         .{!portalInviteToken && " Free plan, no card required."}
       </p>
+
+      <button type="submit" className={styles.submit} disabled={isPending}>
+        {isPending ? "Creating account…" : "Create account"}
+      </button>
     </form>
   );
 };

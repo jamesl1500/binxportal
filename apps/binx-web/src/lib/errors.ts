@@ -42,6 +42,10 @@ export interface ApiErrorMeta {
   requestId?: string;
   /** Only on errors binx-api reported (5xx): "7F3A9C21". */
   reference?: string;
+  /** On a 422: each rejected request-body field and its message, keyed by
+   * the API's field name ("default_due_days"), so a form can show it beside
+   * the right input. */
+  fieldErrors?: Record<string, string>;
 }
 
 /** An 8-hex-digit reference, as binx-api's `new_reference` makes them. */
@@ -55,8 +59,27 @@ function stringField(data: unknown, key: string): string | undefined {
   return typeof value === "string" && value ? value : undefined;
 }
 
-/** The `code`, `request_id` and `reference` from a binx-api error body.
- * Anything missing (an older API, a proxy's HTML error page) is undefined. */
+/** Pydantic's 422 `detail` list as `{ field: message }`, for body fields
+ * only (`loc` is `["body", "field", ...]`). Undefined when there are none. */
+export function readFieldErrors(
+  data: unknown,
+): Record<string, string> | undefined {
+  const detail = (data as { detail?: unknown } | undefined)?.detail;
+  if (!Array.isArray(detail)) return undefined;
+  const fields: Record<string, string> = {};
+  for (const entry of detail) {
+    if (!entry || typeof entry !== "object") continue;
+    const { loc, msg } = entry as { loc?: unknown; msg?: unknown };
+    if (!Array.isArray(loc) || loc[0] !== "body" || typeof loc[1] !== "string")
+      continue;
+    if (typeof msg === "string" && !(loc[1] in fields)) fields[loc[1]] = msg;
+  }
+  return Object.keys(fields).length > 0 ? fields : undefined;
+}
+
+/** The `code`, `request_id` and `reference` from a binx-api error body,
+ * plus per-field messages on a validation error. Anything missing (an older
+ * API, a proxy's HTML error page) is undefined. */
 export function readApiError(data: unknown): ApiErrorMeta {
   const reference = stringField(data, "reference");
   return {
@@ -64,6 +87,7 @@ export function readApiError(data: unknown): ApiErrorMeta {
     requestId: stringField(data, "request_id"),
     reference:
       reference && REFERENCE_PATTERN.test(reference) ? reference : undefined,
+    fieldErrors: readFieldErrors(data),
   };
 }
 

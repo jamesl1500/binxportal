@@ -171,7 +171,7 @@ describe("AiModal", () => {
     await waitFor(() => expect(screen.queryByText("Thinking…")).not.toBeInTheDocument());
   });
 
-  it("toasts an error and removes the optimistic message when the stream reports one", async () => {
+  it("keeps a question the stream rejected on screen, with the reason and Retry", async () => {
     mockedCreate.mockResolvedValueOnce({
       conversation: { id: "new-1", title: null, created_at: "2026-01-03T00:00:00Z", updated_at: null },
     });
@@ -187,19 +187,69 @@ describe("AiModal", () => {
     deferred.push({ type: "error", message: "AI isn't configured for this agency yet." });
     deferred.close();
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("AI isn't configured for this agency yet."));
-    // The optimistic user bubble was rolled back — back to the empty state,
-    // not just "no longer 'Thinking…'". (The suggestion button carries the
-    // same text, so re-querying for it isn't a useful assertion here.)
-    expect(await screen.findByText("Ask anything about your agency's data.")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("AI isn't configured for this agency yet.");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    // The question itself is still in the thread, not rolled back to the
+    // empty state with the suggestions.
+    expect(screen.getByText("Which invoices are overdue?")).toBeInTheDocument();
+    expect(screen.queryByText("Ask anything about your agency's data.")).not.toBeInTheDocument();
   });
 
-  it("toasts a generic error when the response isn't a stream", async () => {
+  it("explains a network failure in words someone can act on, and Retry asks again", async () => {
     mockedCreate.mockResolvedValueOnce({
       conversation: { id: "new-1", title: null, created_at: "2026-01-03T00:00:00Z", updated_at: null },
     });
     const mockedFetch = vi.mocked(fetch);
-    mockedFetch.mockResolvedValueOnce(
+    mockedFetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const deferred = deferredSseStream();
+    mockedFetch.mockResolvedValueOnce(sseResponse(deferred.stream));
+
+    const user = userEvent.setup();
+    render(<AiModal agencyId={agencyId} isOpen onClose={vi.fn()} />);
+    await user.click(await screen.findByRole("button", { name: "Which invoices are overdue?" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/couldn't reach Binx.*check your connection/i);
+    expect(screen.queryByText("Failed to fetch")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(mockedFetch).toHaveBeenCalledTimes(2);
+    expect(mockedFetch).toHaveBeenLastCalledWith(
+      "/api/ai/a1/new-1/messages/stream",
+      expect.objectContaining({ body: JSON.stringify({ message: "Which invoices are overdue?" }) }),
+    );
+    // Retrying reuses the conversation instead of opening another.
+    expect(mockedCreate).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    expect(screen.getAllByText("Which invoices are overdue?")).toHaveLength(1);
+
+    deferred.push({ type: "delta", text: "None are overdue." });
+    deferred.push({ type: "done" });
+    deferred.close();
+    expect(await screen.findByText("None are overdue.")).toBeInTheDocument();
+  });
+
+  it("treats a stream that stops without finishing as a failure, not an empty answer", async () => {
+    mockedCreate.mockResolvedValueOnce({
+      conversation: { id: "new-1", title: null, created_at: "2026-01-03T00:00:00Z", updated_at: null },
+    });
+    const deferred = deferredSseStream();
+    vi.mocked(fetch).mockResolvedValueOnce(sseResponse(deferred.stream));
+
+    const user = userEvent.setup();
+    render(<AiModal agencyId={agencyId} isOpen onClose={vi.fn()} />);
+    await user.click(await screen.findByRole("button", { name: "Which invoices are overdue?" }));
+    deferred.push({ type: "delta", text: "You have " });
+    deferred.close();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/cut off/i);
+  });
+
+  it("Edit question puts the failed question back in the composer", async () => {
+    mockedCreate.mockResolvedValueOnce({
+      conversation: { id: "new-1", title: null, created_at: "2026-01-03T00:00:00Z", updated_at: null },
+    });
+    vi.mocked(fetch).mockResolvedValueOnce(
       new Response(JSON.stringify({ message: "Not authenticated" }), {
         status: 401,
         headers: { "Content-Type": "application/json" },
@@ -209,8 +259,11 @@ describe("AiModal", () => {
     const user = userEvent.setup();
     render(<AiModal agencyId={agencyId} isOpen onClose={vi.fn()} />);
     await user.click(await screen.findByRole("button", { name: "Which invoices are overdue?" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not authenticated");
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Not authenticated"));
+    await user.click(screen.getByRole("button", { name: "Edit question" }));
+    expect(screen.getByPlaceholderText(/Ask about a lead/)).toHaveValue("Which invoices are overdue?");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   describe("changes the assistant makes", () => {

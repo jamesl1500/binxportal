@@ -59,9 +59,40 @@
 }
 
 .formError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: t.$space-2 t.$space-4;
   margin: 0;
   font-size: t.$font-size-sm;
   color: t.$color-danger;
+
+  p {
+    margin: 0;
+  }
+}
+
+.retry {
+  @include m.button-base;
+  @include m.touch-target;
+  padding: t.$space-1 t.$space-3;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink;
+  background: t.$color-surface;
+  border-color: t.$color-border-strong;
+
+  &:hover:not(:disabled) {
+    background: t.$color-paper;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.input[aria-invalid="true"],
+.textarea[aria-invalid="true"] {
+  border-color: t.$color-danger;
 }
 
 .formSuccess {

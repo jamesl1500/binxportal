@@ -275,7 +275,15 @@ async def stream_conversation_message(
                 message = f"{message} Reference: {captured.reference}"
             yield _sse({"type": "error", "message": str(message)})
 
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+    # no-transform keeps the edge proxy (deploy/Caddyfile's `encode zstd
+    # gzip` on api.binxportal.com) from compressing the stream: each event
+    # should reach binx-web as soon as it's written, not when a compressor
+    # block fills. X-Accel-Buffering does the same for proxies that buffer.
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
