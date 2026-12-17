@@ -16,6 +16,7 @@ import { useState, useTransition } from "react";
 
 import { cancelPortalMeetingAction } from "@/app/(portal)/portal/meetings/actions";
 import type { PortalMeeting } from "@/lib/portal";
+import { usePreviewLock } from "@/components/portal/PortalPreview/PortalPreviewProvider";
 
 import styles from "./PortalMeetingsList.module.scss";
 
@@ -38,6 +39,8 @@ function isUpcoming(iso: string): boolean {
 }
 
 const PortalMeetingsList = ({ meetings }: PortalMeetingsListProps) => {
+  // A staff "View portal as client" preview: look, don't act.
+  const previewLock = usePreviewLock();
   const [isPending, startTransition] = useTransition();
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +93,11 @@ const PortalMeetingsList = ({ meetings }: PortalMeetingsListProps) => {
                     type="button"
                     className={styles.cancelButton}
                     onClick={() => handleCancel(meeting.id)}
-                    disabled={isPending && cancellingId === meeting.id}
+                    disabled={
+                      previewLock.locked ||
+                      (isPending && cancellingId === meeting.id)
+                    }
+                    title={previewLock.reason}
                   >
                     {isPending && cancellingId === meeting.id
                       ? "Cancelling…"

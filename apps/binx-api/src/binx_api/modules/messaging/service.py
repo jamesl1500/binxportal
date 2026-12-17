@@ -612,6 +612,75 @@ async def list_conversations(
     return conversations
 
 
+# ---- Staff preview as a newly invited client contact ---------------------
+# "View portal as client" with no contact picked shows what someone who has
+# just accepted an invitation would see. Accepting joins them to every
+# client-linked conversation (client_portal/service.py::
+# _join_client_conversations), so that's the whole list. They have no account
+# yet, so they're a stand-in: a user that's never saved, with the nil id (no
+# message is "theirs"), and a participant row that's never saved either. Rows
+# show no unread count — a preview shouldn't light up every badge.
+
+NEW_CONTACT_VIEWER_ID = uuid.UUID(int=0)
+
+
+def new_contact_viewer() -> User:
+    return User(id=NEW_CONTACT_VIEWER_ID, full_name="", email="")
+
+
+def new_contact_participant(conversation: Conversation) -> ConversationParticipant:
+    return ConversationParticipant(conversation_id=conversation.id, user_id=NEW_CONTACT_VIEWER_ID, is_muted=False)
+
+
+async def list_client_conversations_as_new_contact(
+    db: AsyncSession, agency: Agency, client_id: uuid.UUID
+) -> list[dict]:
+    rows = (
+        await db.execute(
+            select(Conversation, AgencyClient.name, Project.name)
+            .outerjoin(AgencyClient, AgencyClient.id == Conversation.client_id)
+            .outerjoin(Project, Project.id == Conversation.project_id)
+            .where(Conversation.agency_id == agency.id, Conversation.client_id == client_id)
+        )
+    ).all()
+    ids = [row[0].id for row in rows]
+    participants_by_id = await _participants_for(db, ids)
+    last_by_id = await _last_messages_for(db, ids)
+    viewer = new_contact_viewer()
+
+    conversations = [
+        await _conversation_summary(
+            db,
+            conversation,
+            viewer,
+            new_contact_participant(conversation),
+            participants=participants_by_id.get(conversation.id, []),
+            context=(client_name, project_name),
+            prefetched=(last_by_id.get(conversation.id), 0),
+        )
+        for conversation, client_name, project_name in rows
+    ]
+    conversations.sort(key=lambda c: c["last_message_at"] or c["created_at"], reverse=True)
+    return conversations
+
+
+async def get_client_conversation_or_404(
+    db: AsyncSession, agency_id: uuid.UUID, client_id: uuid.UUID, conversation_id: uuid.UUID
+) -> Conversation:
+    """A conversation linked to ``client_id`` — the ones a new contact of that
+    client joins. 404 for anything else."""
+    conversation = await db.scalar(
+        select(Conversation).where(
+            Conversation.id == conversation_id,
+            Conversation.agency_id == agency_id,
+            Conversation.client_id == client_id,
+        )
+    )
+    if conversation is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation not found")
+    return conversation
+
+
 async def get_conversation_detail_or_404(
     db: AsyncSession, agency_id: uuid.UUID, conversation_id: uuid.UUID, user: User
 ) -> dict:

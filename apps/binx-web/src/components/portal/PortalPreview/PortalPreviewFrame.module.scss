@@ -1,0 +1,63 @@
+@use "../../../styles/tokens" as t;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: t.$color-panel;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: t.$space-3;
+  padding: t.$space-6 t.$space-4 t.$space-4;
+  overflow: auto;
+}
+
+// A plain device outline — enough to read as "a phone", without pretending
+// to be any particular one.
+.device {
+  flex: 1;
+  width: min(var(--device-width), 100%);
+  max-height: 100%;
+  min-height: 0;
+  padding: 10px;
+  border: 1px solid t.$color-panel-border;
+  border-radius: 2.25rem;
+  background: #1c1c1f;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
+  box-sizing: content-box;
+
+  &[data-device="phone"] {
+    max-height: 860px;
+  }
+
+  &[data-device="tablet"] {
+    border-radius: 1.5rem;
+  }
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 1.6rem;
+  background: t.$color-paper;
+
+  [data-device="tablet"] & {
+    border-radius: 1rem;
+  }
+}
+
+.caption {
+  margin: 0;
+  color: t.$color-panel-muted;
+  font-family: var(--font-mono);
+  font-size: t.$font-size-xs;
+  letter-spacing: t.$tracking-wide;
+}

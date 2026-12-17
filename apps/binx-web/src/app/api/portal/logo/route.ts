@@ -13,6 +13,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { api } from "@/lib/api";
 import { getAccessToken } from "@/lib/auth";
+import { portalPreviewHeaders } from "@/lib/portal-preview";
 import { fileResponseHeaders, versionedImageCache } from "@/lib/file-proxy";
 
 export async function GET(req: NextRequest) {
@@ -23,7 +24,8 @@ export async function GET(req: NextRequest) {
 
   try {
     const upstream = await api.get<ArrayBuffer>("/portal/logo", {
-      headers: { Authorization: `Bearer ${accessToken}` },
+      // In a staff preview, answer as the previewed client (lib/portal-preview.ts).
+      headers: { Authorization: `Bearer ${accessToken}`, ...(await portalPreviewHeaders()) },
       responseType: "arraybuffer",
     });
 

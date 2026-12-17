@@ -11,7 +11,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getCurrentUser } from "@/lib/auth";
-import { getPortalConversations } from "@/lib/portal";
+import { getPortalContext, getPortalConversations } from "@/lib/portal";
 import PortalMessages from "@/components/portal/PortalMessages/PortalMessages";
 import PortalPageHeader from "@/components/portal/PortalPageHeader/PortalPageHeader";
 
@@ -23,7 +23,13 @@ const PortalMessagesPage = async () => {
   const user = await getCurrentUser();
   if (!user) redirect("/portal/login");
 
-  const conversations = await getPortalConversations();
+  // The contact's own id — in a staff preview, the previewed contact's —
+  // decides which bubbles are "theirs".
+  const [conversations, context] = await Promise.all([
+    getPortalConversations(),
+    getPortalContext(),
+  ]);
+  const viewerId = context?.contact.user_id ?? user.id;
 
   return (
     <div className={styles.page}>
@@ -32,7 +38,7 @@ const PortalMessagesPage = async () => {
         title="Messages"
         subtitle="Questions, feedback and files — straight to the people doing the work."
       />
-      <PortalMessages conversations={conversations} currentUserId={user.id} />
+      <PortalMessages conversations={conversations} currentUserId={viewerId} />
     </div>
   );
 };

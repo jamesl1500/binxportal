@@ -14010,9 +14010,16 @@
       "PortalContactRead": {
         "properties": {
           "email": {
-            "format": "email",
-            "title": "Email",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "full_name": {
             "title": "Full Name",
@@ -14073,6 +14080,16 @@
             },
             "title": "Memberships",
             "type": "array"
+          },
+          "preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortalPreviewRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -14271,6 +14288,201 @@
           "last_nudged_at"
         ],
         "title": "PortalPendingKickoffRead",
+        "type": "object"
+      },
+      "PortalPreviewContactRead": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "email",
+          "title",
+          "is_primary"
+        ],
+        "title": "PortalPreviewContactRead",
+        "type": "object"
+      },
+      "PortalPreviewOptionsRead": {
+        "description": "Who a staff member can preview a client's portal as.",
+        "properties": {
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_name": {
+            "title": "Client Name",
+            "type": "string"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/PortalPreviewContactRead"
+            },
+            "title": "Contacts",
+            "type": "array"
+          },
+          "default_contact_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Contact Id"
+          }
+        },
+        "required": [
+          "client_id",
+          "client_name",
+          "default_contact_id",
+          "contacts"
+        ],
+        "title": "PortalPreviewOptionsRead",
+        "type": "object"
+      },
+      "PortalPreviewRead": {
+        "description": "Set on /portal/context when a staff member is previewing the portal\n(\"View portal as client\"); every portal read is then read-only.",
+        "properties": {
+          "contact_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "dismissed_popups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dismissed Popups",
+            "type": "array"
+          },
+          "staff_name": {
+            "title": "Staff Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contact_id",
+          "staff_name",
+          "dismissed_popups"
+        ],
+        "title": "PortalPreviewRead",
+        "type": "object"
+      },
+      "PortalPreviewStart": {
+        "description": "Starting (or switching) a staff preview. Neither field = the default\ncontact (see PortalPreviewOptionsRead.default_contact_id); a contact id\nthat isn't this client's falls back to the default too.",
+        "properties": {
+          "as_new_contact": {
+            "default": false,
+            "title": "As New Contact",
+            "type": "boolean"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          }
+        },
+        "title": "PortalPreviewStart",
+        "type": "object"
+      },
+      "PortalPreviewStartRead": {
+        "properties": {
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "client_name": {
+            "title": "Client Name",
+            "type": "string"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/PortalPreviewContactRead"
+            },
+            "title": "Contacts",
+            "type": "array"
+          },
+          "default_contact_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Contact Id"
+          }
+        },
+        "required": [
+          "client_id",
+          "client_name",
+          "default_contact_id",
+          "contacts",
+          "contact_id"
+        ],
+        "title": "PortalPreviewStartRead",
         "type": "object"
       },
       "PortalProgress": {
@@ -45882,6 +46094,113 @@
           }
         ],
         "summary": "Cancel Portal Meeting",
+        "tags": [
+          "client-portal"
+        ]
+      }
+    },
+    "/portal/preview/clients/{client_id}": {
+      "get": {
+        "operationId": "read_preview_options_portal_preview_clients__client_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalPreviewOptionsRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Preview Options",
+        "tags": [
+          "client-portal"
+        ]
+      }
+    },
+    "/portal/preview/clients/{client_id}/start": {
+      "post": {
+        "description": "Begin (or switch) a preview: settles who it's as and records it in\nthe agency's activity log. binx-web's /portal/preview/start calls this\nbefore it sets the preview cookie, so no preview goes unrecorded.",
+        "operationId": "start_preview_portal_preview_clients__client_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalPreviewStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalPreviewStartRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Preview",
         "tags": [
           "client-portal"
         ]

@@ -133,7 +133,9 @@ $width: 16.5rem;
     top: 0;
     flex-shrink: 0;
     width: $width;
-    height: 100dvh;
+    // The (portal) layout's height, which is the viewport
+    // less the staff preview bar when one is showing.
+    height: 100%;
     transform: none;
     visibility: visible;
     transition: none;

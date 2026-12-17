@@ -2,7 +2,8 @@
  * layout.tsx - Project Shell
  *
  * Shared chrome for a project's pages (dashboard, board, team, files,
- * settings): the back link, header (name, client, status), and tab nav.
+ * settings): the back link, header (name, client, status, and "View as
+ * client" — the portal preview of the tab showing), and tab nav.
  * Fetches the project itself so a bad :projectId 404s before any of those
  * pages render — each page re-fetches the same project via `getAgencyProject`,
  * which is wrapped in React's `cache()`, so that's one request, not two.
@@ -10,6 +11,7 @@
  * @module apps/binx-web/src/app/(app)/projects/[projectId]/layout.tsx
  * @author Binx Portal
  */
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -18,6 +20,8 @@ import { AuthApiError } from "@/lib/auth";
 import { getCurrentAgencyContext } from "@/lib/agencies";
 import { getAgencyProject, PROJECT_STATUS_LABELS } from "@/lib/projects";
 import ProjectTabs from "@/components/navigation/ProjectTabs/ProjectTabs";
+import ProjectViewAsClient from "@/components/portal/PortalPreview/ProjectViewAsClient";
+import ViewAsClientButton from "@/components/portal/PortalPreview/ViewAsClientButton";
 
 import styles from "./layout.module.scss";
 
@@ -77,9 +81,25 @@ const ProjectLayout = async ({ children, params }: ProjectLayoutProps) => {
           </span>
           <h1 className={styles.title}>{project.name}</h1>
         </div>
-        <span className={styles.statusBadge} data-status={project.status}>
-          {PROJECT_STATUS_LABELS[project.status] ?? project.status}
-        </span>
+        <div className={styles.headerActions}>
+          <span className={styles.statusBadge} data-status={project.status}>
+            {PROJECT_STATUS_LABELS[project.status] ?? project.status}
+          </span>
+          {/* Reads the tab from the URL; the fallback is the project page. */}
+          <Suspense
+            fallback={
+              <ViewAsClientButton
+                clientId={project.client_id}
+                to={`/portal/projects/${project.id}`}
+              />
+            }
+          >
+            <ProjectViewAsClient
+              projectId={project.id}
+              clientId={project.client_id}
+            />
+          </Suspense>
+        </div>
       </div>
 
       <ProjectTabs projectId={project.id} />

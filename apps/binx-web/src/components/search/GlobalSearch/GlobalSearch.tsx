@@ -4,7 +4,8 @@
  * The header's search: a search-field-shaped trigger plus ⌘K/Ctrl+K (and
  * "/" when you're not typing somewhere), opening a command-palette dialog
  * that finds leads, clients, projects, tasks, invoices, proposals,
- * services, teammates, files and app pages.
+ * services, teammates, files and app pages. A client match also offers
+ * "View <client>'s portal" — the read-only staff preview, in a new tab.
  *
  * Two passes per query, both through server actions:
  *  1. `searchAction`, as you type (debounced): ranked name/keyword matches.
@@ -29,6 +30,7 @@ import {
   ArrowRight,
   Building2,
   CornerDownLeft,
+  Eye,
   FileSignature,
   FileText,
   FolderKanban,
@@ -47,6 +49,7 @@ import {
   searchAction,
 } from "@/app/(app)/search/actions";
 import { formatMoneyCents } from "@/lib/money";
+import { portalPreviewHref } from "@/lib/portal-preview-links";
 import {
   type InterpretedResults,
   type SearchHit,
@@ -97,7 +100,11 @@ interface Section {
 
 type Entry =
   | { type: "page"; key: string; page: SearchPage }
-  | { type: "hit"; key: string; hit: SearchHit };
+  | { type: "hit"; key: string; hit: SearchHit }
+  | { type: "preview"; key: string; clientId: string; clientName: string };
+
+/** How many matching clients get a "View portal" entry. */
+const MAX_PORTAL_PREVIEWS = 3;
 
 function dueLabel(iso: string): string {
   const date = new Date(`${iso}T00:00:00Z`);
@@ -171,7 +178,48 @@ export function buildSections(
       })),
     });
   }
+
+  // Last, so it never takes the top spot from the records themselves.
+  const clients = [...(interpreted?.hits ?? []), ...hits].filter(
+    (hit, index, all) =>
+      hit.kind === "client" &&
+      all.findIndex((other) => other.kind === "client" && other.id === hit.id) === index,
+  );
+  if (clients.length > 0) {
+    sections.push({
+      key: "portal-preview",
+      title: "Client portal",
+      items: clients.slice(0, MAX_PORTAL_PREVIEWS).map((hit) => ({
+        type: "preview",
+        key: `preview:${hit.id}`,
+        clientId: hit.id,
+        clientName: hit.title,
+      })),
+    });
+  }
   return sections;
+}
+
+function entryLabels(entry: Entry): {
+  Icon: LucideIcon;
+  title: string;
+  subtitle: string | null | undefined;
+} {
+  if (entry.type === "page") {
+    return { Icon: ArrowRight, title: entry.page.label, subtitle: "Page" };
+  }
+  if (entry.type === "preview") {
+    return {
+      Icon: Eye,
+      title: `View ${entry.clientName}'s portal`,
+      subtitle: "See it as they do · read-only, new tab",
+    };
+  }
+  return {
+    Icon: KIND_ICON[entry.hit.kind],
+    title: entry.hit.title,
+    subtitle: entry.hit.subtitle,
+  };
 }
 
 const isEditable = (target: EventTarget | null) =>
@@ -303,7 +351,19 @@ const GlobalSearch = ({ agencyId }: GlobalSearchProps) => {
   const active = Math.min(activeIndex, Math.max(entries.length - 1, 0));
 
   const go = (entry: Entry) => {
-    router.push(entry.type === "page" ? entry.page.href : entry.hit.url);
+    if (entry.type === "preview") {
+      // Its own tab, like every "View as client"; Exit comes back here.
+      window.open(
+        portalPreviewHref({
+          clientId: entry.clientId,
+          returnTo: window.location.pathname,
+        }),
+        "_blank",
+        "noopener",
+      );
+    } else {
+      router.push(entry.type === "page" ? entry.page.href : entry.hit.url);
+    }
     handleOpenChange(false);
   };
 
@@ -423,10 +483,7 @@ const GlobalSearch = ({ agencyId }: GlobalSearchProps) => {
                   {section.items.map((entry, entryIndex) => {
                     const itemIndex = sectionStarts[sectionIndex] + entryIndex;
                     const isActive = itemIndex === active;
-                    const Icon = entry.type === "page" ? ArrowRight : KIND_ICON[entry.hit.kind];
-                    const title = entry.type === "page" ? entry.page.label : entry.hit.title;
-                    const subtitle =
-                      entry.type === "page" ? "Page" : entry.hit.subtitle;
+                    const { Icon, title, subtitle } = entryLabels(entry);
                     const status = entry.type === "hit" ? searchStatusLabel(entry.hit) : null;
                     const meta = entry.type === "hit" ? hitMeta(entry.hit) : null;
                     return (

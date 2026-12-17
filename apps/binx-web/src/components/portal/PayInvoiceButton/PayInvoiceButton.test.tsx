@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/app/(portal)/portal/invoices/actions", () => ({ payInvoiceAction: vi.fn() }));
 
 import { payInvoiceAction } from "@/app/(portal)/portal/invoices/actions";
+import { PortalPreviewProvider } from "@/components/portal/PortalPreview/PortalPreviewProvider";
 import PayInvoiceButton from "./PayInvoiceButton";
 
 const mockedPay = vi.mocked(payInvoiceAction);
@@ -29,6 +30,35 @@ beforeEach(() => {
 });
 
 describe("PayInvoiceButton", () => {
+  it("is off, with the reason, in a staff portal preview", async () => {
+    render(
+      <PortalPreviewProvider
+        value={{
+          clientId: "c1",
+          clientName: "Acme",
+          contactId: null,
+          contactName: "Acme",
+          staffName: "Olivia",
+          contacts: [],
+        }}
+      >
+        <PayInvoiceButton
+          invoiceId="i1"
+          invoiceNumber="INV-0007"
+          amountDueCents={100}
+          currency="USD"
+          agencyName="Acme"
+          stripeReady
+        />
+      </PortalPreviewProvider>,
+    );
+    const button = screen.getByRole("button", { name: /Pay/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("title", expect.stringMatching(/previewing the portal/));
+    await userEvent.click(button);
+    expect(mockedPay).not.toHaveBeenCalled();
+  });
+
   it("shows the amount due when Stripe is ready", () => {
     renderButton(true, 12300);
     const button = screen.getByRole("button", { name: /Pay \$123\.00 now/ });

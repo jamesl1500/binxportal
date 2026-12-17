@@ -7,6 +7,7 @@ access scope (one AgencyClient) rather than agency membership.
 
 from __future__ import annotations
 
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -45,7 +46,13 @@ from binx_api.modules.messaging.models import Conversation, ConversationParticip
 from binx_api.modules.notifications import service as notifications_service
 from binx_api.modules.notifications.models import CATEGORY_TEAM as NOTIFY_CATEGORY_TEAM
 from binx_api.modules.projects.models import Project, ProjectMember, ProjectRole, ProjectTask, ProjectTaskList
-from binx_api.modules.users.models import VISIBILITY_PRIVATE, User, UserPrivacySettings, UserProfile
+from binx_api.modules.users.models import (
+    VISIBILITY_PRIVATE,
+    User,
+    UserPrivacySettings,
+    UserProfile,
+    UserTutorialProgress,
+)
 
 INVITATION_EXPIRE_DAYS = 7
 
@@ -77,6 +84,51 @@ async def list_client_contacts(db: AsyncSession, client_id: uuid.UUID) -> list[t
         .order_by(ClientContact.created_at)
     )
     return [(contact, user) for contact, user in result.all()]
+
+
+def default_preview_contact(contacts: list[tuple[ClientContact, User]]) -> ClientContact | None:
+    """Who "View portal as client" previews as unless staff pick someone:
+    the primary contact, else the longest-standing one, else nobody (a new
+    contact's view). ``contacts`` is in list_client_contacts' order."""
+    for contact, _user in contacts:
+        if contact.is_primary:
+            return contact
+    return contacts[0][0] if contacts else None
+
+
+async def log_portal_preview(
+    db: AsyncSession,
+    *,
+    staff_user: User,
+    agency: Agency,
+    client: AgencyClient,
+    contact_user: User | None,
+) -> None:
+    """Record a staff member opening (or switching) a "View portal as
+    client" preview in the agency's activity log — team-visible, like the
+    rest of a client's portal activity, so everyone can see who looked at
+    a client's portal and as whom."""
+    as_whom = contact_user.full_name if contact_user else "a newly invited contact"
+    await activity_service.log_agency_activity(
+        db,
+        agency.id,
+        category=CATEGORY_CLIENTS,
+        event_type="portal_previewed",
+        summary=f"{staff_user.full_name} previewed {client.name}'s client portal as {as_whom}",
+        actor=staff_user,
+        target_type="client",
+        target_id=client.id,
+        target_name=client.name,
+    )
+
+
+async def portal_dismissed_popups(db: AsyncSession, user_id: uuid.UUID) -> list[str]:
+    """The portal onboarding ids a contact has dismissed, for a staff preview
+    of their portal. Read-only: unlike users.service.get_tutorial_progress it
+    never creates the row, since a preview must not write as the contact."""
+    raw = await db.scalar(select(UserTutorialProgress.dismissed_popups).where(UserTutorialProgress.user_id == user_id))
+    ids = json.loads(raw) if raw else []
+    return [i for i in ids if isinstance(i, str) and i.startswith("portal-")]
 
 
 async def get_portal_memberships(db: AsyncSession, user: User) -> list[tuple[Agency, AgencyClient, ClientContact]]:

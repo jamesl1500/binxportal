@@ -218,7 +218,8 @@ const PortalHomePage = async () => {
             {context.client.name} · {agencyName}
           </span>
           <h1 className={styles.greeting}>
-            <PortalGreeting name={firstName(user.full_name)} />
+            {/* The contact's name — in a staff preview, the previewed contact's. */}
+            <PortalGreeting name={firstName(context.contact.full_name)} />
           </h1>
           <p className={styles.summary}>{summary}</p>
           <div className={styles.heroActions}>

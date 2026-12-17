@@ -37,9 +37,59 @@ class PortalContactRead(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID
     full_name: str
+    # None only in a staff preview as a newly invited contact (see
+    # PortalPreviewRead), who has no account — and so no email — yet.
+    email: EmailStr | None
+    title: str | None
+    is_primary: bool
+
+
+class PortalPreviewRead(BaseModel):
+    """Set on /portal/context when a staff member is previewing the portal
+    ("View portal as client"); every portal read is then read-only."""
+
+    # The contact being previewed; None = as a newly invited contact would
+    # see it (the contact block then carries placeholder ids).
+    contact_id: uuid.UUID | None
+    staff_name: str
+    # The previewed contact's own onboarding state (the portal-* ids of
+    # their tutorial progress), so the home checklist matches theirs. Empty
+    # for a new contact.
+    dismissed_popups: list[str]
+
+
+class PortalPreviewContactRead(BaseModel):
+    id: uuid.UUID
+    full_name: str
     email: EmailStr
     title: str | None
     is_primary: bool
+
+
+class PortalPreviewOptionsRead(BaseModel):
+    """Who a staff member can preview a client's portal as."""
+
+    client_id: uuid.UUID
+    client_name: str
+    # The primary contact, else the first one; None when the client has no
+    # contacts yet (the preview is then as a newly invited contact).
+    default_contact_id: uuid.UUID | None
+    contacts: list[PortalPreviewContactRead]
+
+
+class PortalPreviewStart(BaseModel):
+    """Starting (or switching) a staff preview. Neither field = the default
+    contact (see PortalPreviewOptionsRead.default_contact_id); a contact id
+    that isn't this client's falls back to the default too."""
+
+    contact_id: uuid.UUID | None = None
+    as_new_contact: bool = False
+
+
+class PortalPreviewStartRead(PortalPreviewOptionsRead):
+    # Who the preview is as — what binx-web puts in its preview cookie.
+    # None = a newly invited contact.
+    contact_id: uuid.UUID | None
 
 
 class PortalMembershipRead(BaseModel):
@@ -57,6 +107,7 @@ class PortalContextRead(BaseModel):
     client: PortalClientRead
     contact: PortalContactRead
     memberships: list[PortalMembershipRead]
+    preview: PortalPreviewRead | None = None
 
 
 class PortalProgress(BaseModel):

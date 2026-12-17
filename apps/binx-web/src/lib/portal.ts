@@ -42,6 +42,11 @@ import type {
   Proposal as StaffProposal,
 } from "@/lib/proposals";
 import type { KickoffDetail as StaffKickoffDetail } from "@/lib/kickoffs";
+import {
+  PORTAL_PREVIEW_HEADER,
+  portalPreviewHeaders,
+} from "@/lib/portal-preview";
+import { PORTAL_PREVIEW_EXIT } from "@/lib/portal-preview-links";
 
 export type PortalInvoice = StaffInvoice;
 export type PortalInvoiceDetail = InvoiceDetail;
@@ -55,6 +60,7 @@ export type { Conversation, ConversationDetail, Message };
 export type PortalAgency = Schemas["PortalAgencyRead"];
 export type PortalClientRef = Schemas["PortalClientRead"];
 export type PortalContact = Schemas["PortalContactRead"];
+export type PortalPreviewInfo = Schemas["PortalPreviewRead"];
 export type PortalContext = Schemas["PortalContextRead"];
 export type PortalProgress = Schemas["PortalProgress"];
 export type PortalProject = Schemas["PortalProjectRead"];
@@ -73,12 +79,20 @@ export type PortalAgencyMatch = Schemas["PortalAgencyMatch"];
 export type PortalMeetingSettings = Schemas["PortalMeetingSettingsRead"];
 export type PortalMeetingBookingInput = Schemas["PortalMeetingCreate"];
 
-async function authHeader(): Promise<{ Authorization: string }> {
+/**
+ * The headers every `/portal/*` call carries: the user's token, plus — in a
+ * staff member's "View portal as client" preview — the preview header, so
+ * binx-api answers as the previewed client, read-only (lib/portal-preview.ts).
+ */
+async function authHeader(): Promise<Record<string, string>> {
   const accessToken = await getAccessToken();
   if (!accessToken) {
     throw new AuthApiError("Not authenticated", 401);
   }
-  return { Authorization: `Bearer ${accessToken}` };
+  return {
+    Authorization: `Bearer ${accessToken}`,
+    ...(await portalPreviewHeaders()),
+  };
 }
 
 function rethrow(error: unknown, fallback: string): never {
@@ -100,7 +114,7 @@ function rethrow(error: unknown, fallback: string): never {
  */
 export const getPortalContext = cache(
   async (): Promise<PortalContext | null> => {
-    let headers: { Authorization: string };
+    let headers: Record<string, string>;
     try {
       headers = await authHeader();
     } catch {
@@ -118,6 +132,17 @@ export const getPortalContext = cache(
         [401, 403].includes(error.response.status)
       ) {
         return null;
+      }
+      // A preview binx-api won't serve any more (they've left the agency,
+      // the client is gone, it went on its deletion hold): end it and go
+      // back, rather than show a broken portal.
+      if (
+        axios.isAxiosError(error) &&
+        error.response &&
+        [400, 404, 423].includes(error.response.status) &&
+        PORTAL_PREVIEW_HEADER in headers
+      ) {
+        redirect(PORTAL_PREVIEW_EXIT);
       }
       // Their agency is on its deletion hold: still a client, so not someone
       // to send to staff onboarding.

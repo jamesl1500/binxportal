@@ -12,6 +12,13 @@
  * use, so a page that also needs them doesn't pay for a second request. A
  * failed badge fetch just means no badge — never a broken shell.
  *
+ * A staff member's "View portal as client" preview (lib/portal-preview.ts)
+ * renders this same shell: binx-api answers every read as the previewed
+ * client and contact, so the layout only adds the preview banner and keeps
+ * what's personal to the signed-in user out of it — their tutorial
+ * progress (the contact's is shown, and nothing is saved), the feedback
+ * pulse, feedback itself, and Sign out (Exit preview instead).
+ *
  * @module apps/binx-web/src/app/(portal)/layout.tsx
  * @author Binx Portal
  */
@@ -32,11 +39,21 @@ import {
 } from "@/lib/portal";
 import { buildBadges, firstName, PORTAL_TOUR_ID } from "@/lib/portal-insights";
 import { getTutorialProgress } from "@/lib/users";
+import {
+  getPortalPreviewOptions,
+  getPortalPreviewState,
+} from "@/lib/portal-preview";
+import { PREVIEW_LOCKED_MESSAGE } from "@/lib/portal-preview-links";
 import FeedbackProvider from "@/components/feedback/FeedbackProvider/FeedbackProvider";
 import FeedbackPulse from "@/components/feedback/FeedbackPulse/FeedbackPulse";
 import PortalBrandVars from "@/components/portal/PortalBrandVars/PortalBrandVars";
 import PortalKickoffInvite from "@/components/portal/PortalKickoffInvite/PortalKickoffInvite";
 import PortalOnboardingProvider from "@/components/portal/PortalOnboardingProvider/PortalOnboardingProvider";
+import PortalPreviewBanner from "@/components/portal/PortalPreview/PortalPreviewBanner";
+import {
+  PortalPreviewProvider,
+  type PortalPreviewValue,
+} from "@/components/portal/PortalPreview/PortalPreviewProvider";
 import PortalSidebar from "@/components/portal/PortalSidebar/PortalSidebar";
 import PortalWelcomeTour from "@/components/portal/PortalWelcomeTour/PortalWelcomeTour";
 
@@ -64,6 +81,10 @@ const PortalLayout = async ({ children }: { children: React.ReactNode }) => {
   // request redirected below never leaves an unhandled rejection.
   const portalContext = getPortalContext();
   portalContext.catch(() => undefined);
+  // The cookie is read up front only to skip fetches that are the signed-in
+  // user's own; whether this really is a preview is binx-api's answer
+  // (context.preview) below.
+  const previewState = await getPortalPreviewState();
   const shellData = Promise.all([
     getPortalConversations().catch(() => []),
     getPortalInvoices().catch(() => []),
@@ -71,12 +92,18 @@ const PortalLayout = async ({ children }: { children: React.ReactNode }) => {
     getPortalMeetings().catch(() => []),
     getPortalPendingKickoffs().catch(() => []),
     // Default to "tour already seen" on failure — better to skip a tour than
-    // to pop it on every page load while the API is unhappy.
-    getTutorialProgress().catch(() => ({
-      tour_completed: true,
-      dismissed_popups: [PORTAL_TOUR_ID],
-    })),
-    getDuePulse().catch(() => null),
+    // to pop it on every page load while the API is unhappy. A preview uses
+    // the contact's progress instead (from the context below).
+    previewState
+      ? null
+      : getTutorialProgress().catch(() => ({
+          tour_completed: true,
+          dismissed_popups: [PORTAL_TOUR_ID],
+        })),
+    previewState ? null : getDuePulse().catch(() => null),
+    previewState
+      ? getPortalPreviewOptions(previewState.clientId).catch(() => null)
+      : null,
   ]);
 
   const user = await getCurrentUser();
@@ -95,9 +122,33 @@ const PortalLayout = async ({ children }: { children: React.ReactNode }) => {
     proposals,
     meetings,
     pendingKickoffs,
-    tutorialProgress,
+    ownTutorialProgress,
     pulseKey,
+    previewOptions,
   ] = await shellData;
+
+  const preview: PortalPreviewValue | null = context.preview
+    ? {
+        clientId: context.client.id,
+        clientName: context.client.name,
+        contactId: context.preview.contact_id ?? null,
+        contactName: context.contact.full_name,
+        staffName: context.preview.staff_name,
+        contacts: previewOptions?.contacts ?? [],
+      }
+    : null;
+  // In a preview: the contact's own onboarding state (so the home checklist
+  // is theirs). The tour doesn't open by itself — the banner replays it.
+  const tutorialProgress = context.preview
+    ? {
+        tour_completed: true,
+        dismissed_popups: context.preview.dismissed_popups,
+      }
+    : (ownTutorialProgress ?? {
+        tour_completed: true,
+        dismissed_popups: [PORTAL_TOUR_ID],
+      });
+  const contactName = context.contact.full_name;
   const badges = buildBadges({
     conversations,
     invoices,
@@ -121,9 +172,20 @@ const PortalLayout = async ({ children }: { children: React.ReactNode }) => {
     ? `/api/portal/logo${logoVersion ? `?v=${encodeURIComponent(logoVersion)}` : ""}`
     : null;
 
-  return (
-    <PortalOnboardingProvider initialProgress={tutorialProgress}>
-      <FeedbackProvider surface="portal" agencyName={context.agency.name}>
+  const shell = (
+    <PortalOnboardingProvider
+      initialProgress={tutorialProgress}
+      persist={!preview}
+      autoOpenTour={!preview}
+    >
+      <FeedbackProvider
+        surface="portal"
+        agencyName={context.agency.name}
+        disabledReason={preview ? PREVIEW_LOCKED_MESSAGE : undefined}
+      >
+        {preview && (
+          <PortalPreviewBanner preview={preview} mode="page" device="desktop" />
+        )}
         <div
           className={styles.root}
           style={
@@ -137,10 +199,15 @@ const PortalLayout = async ({ children }: { children: React.ReactNode }) => {
           <PortalSidebar
             agencyName={context.agency.name}
             clientName={context.client.name}
-            contactName={user.full_name}
-            contactDetail={context.contact.title || context.contact.email}
+            contactName={contactName}
+            contactDetail={
+              context.contact.title ||
+              context.contact.email ||
+              (preview ? "Newly invited contact" : null)
+            }
             logoSrc={logoSrc}
             badges={badges}
+            isPreview={!!preview}
           />
           <main className={styles.main}>
             <div className={styles.content}>{children}</div>
@@ -148,21 +215,27 @@ const PortalLayout = async ({ children }: { children: React.ReactNode }) => {
           <PortalWelcomeTour
             agencyName={context.agency.name}
             clientName={context.client.name}
-            contactFirstName={firstName(user.full_name)}
+            contactFirstName={firstName(contactName)}
             logoSrc={logoSrc}
           />
           {/* Waits for the welcome tour above to close before it opens. */}
           <PortalKickoffInvite
             kickoffs={pendingKickoffs}
             agencyName={context.agency.name}
-            contactFirstName={firstName(user.full_name)}
+            contactFirstName={firstName(contactName)}
             logoSrc={logoSrc}
           />
-          <FeedbackPulse pulseKey={pulseKey} />
+          {!preview && <FeedbackPulse pulseKey={pulseKey} />}
           <Toaster position="bottom-right" richColors />
         </div>
       </FeedbackProvider>
     </PortalOnboardingProvider>
+  );
+
+  return (
+    <PortalPreviewProvider value={preview}>
+      {preview ? <div className={styles.previewShell}>{shell}</div> : shell}
+    </PortalPreviewProvider>
   );
 };
 

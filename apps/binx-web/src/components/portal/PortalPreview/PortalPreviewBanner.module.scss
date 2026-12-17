@@ -1,0 +1,167 @@
+@use "../../../styles/tokens" as t;
+@use "../../../styles/mixins" as m;
+
+// Staff chrome on purpose (dark panel + the brand hairline), never the
+// client's branding — the bar must not read as part of their portal.
+.banner {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space-2 t.$space-4;
+  padding: t.$space-2 t.$space-4;
+  background: t.$color-panel;
+  color: t.$color-panel-foreground;
+  font-size: t.$font-size-sm;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: t.$gradient-brand;
+  }
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: t.$space-2;
+  margin: 0;
+  min-width: 0;
+
+  strong {
+    font-weight: 600;
+  }
+}
+
+.eye {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: t.$color-brand-amber;
+}
+
+.asWhom {
+  color: t.$color-panel-muted;
+}
+
+.readOnly {
+  @include m.mono-label;
+  flex: none;
+  padding: 0.1rem t.$space-2;
+  border: 1px solid t.$color-panel-border;
+  border-radius: 999px;
+  color: t.$color-panel-muted;
+
+  @media (max-width: 639px) {
+    display: none;
+  }
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: t.$space-2;
+}
+
+.select {
+  max-width: 14rem;
+  height: 2rem;
+  padding: 0 t.$space-2;
+  border: 1px solid t.$color-panel-border;
+  border-radius: t.$radius-sm;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  font: inherit;
+
+  option {
+    color: t.$color-ink;
+  }
+
+  &:focus-visible {
+    outline: 2px solid t.$color-focus;
+    outline-offset: 1px;
+  }
+}
+
+.devices {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid t.$color-panel-border;
+  border-radius: t.$radius-sm;
+}
+
+.device,
+.action,
+.exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: t.$space-1;
+  height: 1.75rem;
+  border: 0;
+  border-radius: calc(#{t.$radius-sm} - 2px);
+  background: transparent;
+  color: t.$color-panel-muted;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background t.$duration-fast t.$ease-standard,
+    color t.$duration-fast t.$ease-standard;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &:hover {
+    color: t.$color-panel-foreground;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid t.$color-focus;
+    outline-offset: 1px;
+  }
+}
+
+.device {
+  width: 1.75rem;
+
+  &[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.14);
+    color: t.$color-panel-foreground;
+  }
+}
+
+.action {
+  padding: 0 t.$space-2;
+}
+
+.actionLabel {
+  @media (max-width: 639px) {
+    display: none;
+  }
+}
+
+.exit {
+  height: 2rem;
+  padding: 0 t.$space-3;
+  border: 1px solid t.$color-panel-border;
+  color: t.$color-panel-foreground;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

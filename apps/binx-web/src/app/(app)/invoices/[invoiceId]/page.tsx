@@ -18,6 +18,7 @@ import AiReminderCard from "@/components/invoices/AiReminderCard/AiReminderCard"
 import InvoiceActions from "@/components/invoices/InvoiceActions/InvoiceActions";
 import InvoiceView from "@/components/invoices/InvoiceView/InvoiceView";
 import PaymentFeesCard from "@/components/invoices/PaymentFeesCard/PaymentFeesCard";
+import ViewAsClientRow from "@/components/portal/PortalPreview/ViewAsClientRow";
 
 import styles from "../page.module.scss";
 
@@ -65,6 +66,16 @@ const InvoicePage = async ({ params }: InvoicePageProps) => {
       <Link href="/invoices" className={styles.backLink}>
         ← All invoices
       </Link>
+
+      {/* The portal never shows a draft, so neither does the preview link. */}
+      {invoice.status !== "draft" && (
+        <ViewAsClientRow
+          clientId={invoice.client_id}
+          clientName={invoice.client_name}
+          to={`/portal/invoices/${invoice.id}`}
+          returnTo={`/invoices/${invoice.id}`}
+        />
+      )}
 
       <InvoiceActions
         agencyId={currentAgency.id}

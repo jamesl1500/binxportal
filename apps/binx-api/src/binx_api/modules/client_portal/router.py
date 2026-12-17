@@ -24,7 +24,13 @@ from binx_api.modules.boards.schemas import (
     BoardRead,
 )
 from binx_api.modules.client_portal import service
-from binx_api.modules.client_portal.dependencies import PortalContext
+from binx_api.modules.client_portal.dependencies import (
+    OptionalPortalPreview,
+    PortalContext,
+    PortalPreview,
+    PortalViewer,
+    load_preview,
+)
 from binx_api.modules.client_portal.schemas import (
     ClientInvitationAccept,
     ClientInvitationPreview,
@@ -37,6 +43,11 @@ from binx_api.modules.client_portal.schemas import (
     PortalContextRead,
     PortalMembershipRead,
     PortalPendingKickoffRead,
+    PortalPreviewContactRead,
+    PortalPreviewOptionsRead,
+    PortalPreviewRead,
+    PortalPreviewStart,
+    PortalPreviewStartRead,
     PortalProjectDetailRead,
     PortalProjectRead,
     PortalTaskListRead,
@@ -166,8 +177,11 @@ async def accept_invitation(
 # ---- Context ----------------------------------------------------------
 
 
-async def _context(db: DbSession, user: CurrentUser) -> PortalContextRead:
-    memberships = await service.get_portal_memberships(db, user)
+async def _context(db: DbSession, user: CurrentUser, preview: PortalPreview | None = None) -> PortalContextRead:
+    if preview is not None:
+        memberships = [(preview.agency, preview.client, preview.contact)]
+    else:
+        memberships = await service.get_portal_memberships(db, user)
     if not memberships:
         await service.raise_if_portal_is_on_hold(db, user)
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This account has no client portal access")
@@ -185,26 +199,122 @@ async def _context(db: DbSession, user: CurrentUser) -> PortalContextRead:
     membership_reads = [
         PortalMembershipRead(agency=agency_reads[ag.id], client=client_reads[cl.id]) for ag, cl, _c in memberships
     ]
+    if preview is None:
+        contact_read = _contact_read(contact, user)
+        preview_read = None
+    else:
+        contact_read = _preview_contact_read(preview)
+        preview_read = PortalPreviewRead(
+            contact_id=contact.id if contact else None,
+            staff_name=preview.staff_user.full_name,
+            dismissed_popups=(
+                await service.portal_dismissed_popups(db, preview.contact_user.id) if preview.contact_user else []
+            ),
+        )
     return PortalContextRead(
         agency=agency_reads[agency.id],
         client=client_reads[client.id],
-        contact=PortalContactRead(
-            id=contact.id,
-            user_id=user.id,
-            full_name=user.full_name,
-            email=user.email,
-            title=contact.title,
-            is_primary=contact.is_primary,
-        ),
+        contact=contact_read,
         memberships=membership_reads,
+        preview=preview_read,
+    )
+
+
+def _contact_read(contact, user) -> PortalContactRead:
+    return PortalContactRead(
+        id=contact.id,
+        user_id=user.id,
+        full_name=user.full_name,
+        email=user.email,
+        title=contact.title,
+        is_primary=contact.is_primary,
+    )
+
+
+def _preview_contact_read(preview: PortalPreview) -> PortalContactRead:
+    if preview.contact is not None and preview.contact_user is not None:
+        return _contact_read(preview.contact, preview.contact_user)
+    # A newly invited contact: no account yet, so stand-in ids (the same nil
+    # id messaging uses for them) and the client's own contact name.
+    return PortalContactRead(
+        id=messaging_service.NEW_CONTACT_VIEWER_ID,
+        user_id=messaging_service.NEW_CONTACT_VIEWER_ID,
+        full_name=preview.client.primary_contact_name or preview.client.name,
+        email=None,
+        title=None,
+        is_primary=False,
     )
 
 
 @router.get("/context", response_model=PortalContextRead)
-async def read_context(db: DbSession, current_user: CurrentUser) -> PortalContextRead:
+async def read_context(db: DbSession, current_user: CurrentUser, preview: OptionalPortalPreview) -> PortalContextRead:
     # No PortalContext dependency: _context loads the memberships itself
     # (and 403s without any), so depending on it would query them twice.
-    return await _context(db, current_user)
+    return await _context(db, current_user, preview)
+
+
+# ---- Staff preview ("View portal as client") ---------------------------
+# Who a staff member can preview a client's portal as. Any role in the
+# client's agency; the preview itself is the X-Binx-Portal-Preview header on
+# the ordinary /portal/* reads (see dependencies.py).
+
+
+async def _preview_options(db, current_user, client_id: uuid.UUID):
+    preview = await load_preview(db, current_user, client_id, None)
+    contacts = await service.list_client_contacts(db, client_id)
+    default = service.default_preview_contact(contacts)
+    # Primary first, then in the order they joined.
+    ordered = sorted(contacts, key=lambda pair: not pair[0].is_primary)
+    options = PortalPreviewOptionsRead(
+        client_id=preview.client.id,
+        client_name=preview.client.name,
+        default_contact_id=default.id if default else None,
+        contacts=[
+            PortalPreviewContactRead(
+                id=contact.id,
+                full_name=user.full_name,
+                email=user.email,
+                title=contact.title,
+                is_primary=contact.is_primary,
+            )
+            for contact, user in ordered
+        ],
+    )
+    return preview, contacts, options
+
+
+@router.get("/preview/clients/{client_id}", response_model=PortalPreviewOptionsRead)
+async def read_preview_options(
+    db: DbSession, current_user: CurrentUser, client_id: uuid.UUID
+) -> PortalPreviewOptionsRead:
+    _preview, _contacts, options = await _preview_options(db, current_user, client_id)
+    return options
+
+
+@router.post("/preview/clients/{client_id}/start", response_model=PortalPreviewStartRead)
+async def start_preview(
+    db: DbSession, current_user: CurrentUser, client_id: uuid.UUID, data: PortalPreviewStart
+) -> PortalPreviewStartRead:
+    """Begin (or switch) a preview: settles who it's as and records it in
+    the agency's activity log. binx-web's /portal/preview/start calls this
+    before it sets the preview cookie, so no preview goes unrecorded."""
+    preview, contacts, options = await _preview_options(db, current_user, client_id)
+    by_id = {contact.id: (contact, user) for contact, user in contacts}
+    if data.as_new_contact:
+        chosen = None
+    elif data.contact_id in by_id:
+        chosen = by_id[data.contact_id]
+    else:
+        default_id = options.default_contact_id
+        chosen = by_id[default_id] if default_id else None
+    await service.log_portal_preview(
+        db,
+        staff_user=current_user,
+        agency=preview.agency,
+        client=preview.client,
+        contact_user=chosen[1] if chosen else None,
+    )
+    return PortalPreviewStartRead(**options.model_dump(), contact_id=chosen[0].id if chosen else None)
 
 
 # ---- Projects + progress --------------------------------------------
@@ -235,6 +345,12 @@ async def read_project(db: DbSession, membership: PortalContext, project_id: uui
     project = await service.get_portal_project_or_404(db, client.id, project_id)
     progress, columns = await service.portal_project_detail(db, project)
     return PortalProjectDetailRead(**_project_read(project, progress).model_dump(), columns=columns)
+
+
+def _viewer_id(viewer) -> uuid.UUID:
+    """The id per-person flags ("my reaction") are worked out for — the nil
+    stand-in for a preview as a new contact, who has reacted to nothing."""
+    return viewer.id if viewer is not None else messaging_service.NEW_CONTACT_VIEWER_ID
 
 
 # ---- Task board (read-only) -----------------------------------------
@@ -283,7 +399,7 @@ async def _portal_project_and_board(db, client_id: uuid.UUID, project_id: uuid.U
 @router.get("/projects/{project_id}/canvas", response_model=BoardRead)
 async def read_board(
     db: DbSession,
-    current_user: CurrentUser,
+    viewer: PortalViewer,
     membership: PortalContext,
     project_id: uuid.UUID,
     board_id: uuid.UUID | None = None,
@@ -291,7 +407,7 @@ async def read_board(
     _agency, client, _contact = membership
     project, board = await _portal_project_and_board(db, client.id, project_id, board_id)
     # To-do rows are shown read-only and without assignees (internal staff).
-    return BoardRead(**await boards_service.board_read(db, project, board, current_user.id, include_assignee=False))
+    return BoardRead(**await boards_service.board_read(db, project, board, _viewer_id(viewer), include_assignee=False))
 
 
 @router.post("/projects/{project_id}/canvas/items", response_model=BoardItemRead, status_code=status.HTTP_201_CREATED)
@@ -839,12 +955,19 @@ def _portal_visitor(request: Request, user) -> proposals_service.Visitor:
 
 @router.get("/proposals/{proposal_id}", response_model=ProposalDetailRead)
 async def read_portal_proposal(
-    db: DbSession, current_user: CurrentUser, membership: PortalContext, proposal_id: uuid.UUID, request: Request
+    db: DbSession,
+    current_user: CurrentUser,
+    membership: PortalContext,
+    preview: OptionalPortalPreview,
+    proposal_id: uuid.UUID,
+    request: Request,
 ) -> ProposalDetailRead:
     agency, client, _contact = membership
     proposal = await _portal_proposal_or_404(db, agency.id, client.id, proposal_id)
     await proposals_signing.ensure_document_record(db, proposal)
-    proposal = await proposals_service.record_view(db, proposal, _portal_visitor(request, current_user))
+    # A staff preview isn't the client opening it: no "viewed", no notice.
+    if preview is None:
+        proposal = await proposals_service.record_view(db, proposal, _portal_visitor(request, current_user))
     lead_name, client_name = await _proposal_names(db, proposal)
     return await _proposal_detail_read(db, proposal, lead_name, client_name, include_acceptance=False)
 
@@ -979,12 +1102,19 @@ def _portal_contract_visitor(request: Request, user) -> contracts_service.Visito
 
 @router.get("/contracts/{contract_id}", response_model=ContractDetailRead)
 async def read_portal_contract(
-    db: DbSession, current_user: CurrentUser, membership: PortalContext, contract_id: uuid.UUID, request: Request
+    db: DbSession,
+    current_user: CurrentUser,
+    membership: PortalContext,
+    preview: OptionalPortalPreview,
+    contract_id: uuid.UUID,
+    request: Request,
 ) -> ContractDetailRead:
     agency, client, _contact = membership
     contract = await _portal_contract_or_404(db, agency.id, client.id, contract_id)
     await contracts_signing.ensure_document_record(db, contract)
-    contract = await contracts_service.record_view(db, contract, _portal_contract_visitor(request, current_user))
+    # A staff preview isn't the client opening it: no "viewed", no notice.
+    if preview is None:
+        contract = await contracts_service.record_view(db, contract, _portal_contract_visitor(request, current_user))
     lead_name, client_name = await _contract_names(db, contract)
     return await _contract_detail_read(db, contract, lead_name, client_name)
 
@@ -1072,36 +1202,54 @@ async def _portal_conversation_or_404(db, agency, client_id: uuid.UUID, conversa
     return conversation, participant
 
 
+async def _viewer_conversation_or_404(db, agency, client_id: uuid.UUID, conversation_id: uuid.UUID, viewer):
+    """The conversation as ``viewer`` (see PortalViewer) sees it, with their
+    participant row and the user to read it as. A preview as a new contact
+    (viewer None) reads any client-linked thread as messaging's stand-in."""
+    if viewer is None:
+        conversation = await messaging_service.get_client_conversation_or_404(db, agency.id, client_id, conversation_id)
+        return (
+            conversation,
+            messaging_service.new_contact_participant(conversation),
+            messaging_service.new_contact_viewer(),
+        )
+    conversation, participant = await _portal_conversation_or_404(db, agency, client_id, conversation_id, viewer)
+    return conversation, participant, viewer
+
+
 @router.get("/conversations", response_model=list[ConversationRead])
-async def list_conversations(
-    db: DbSession, current_user: CurrentUser, membership: PortalContext
-) -> list[ConversationRead]:
+async def list_conversations(db: DbSession, viewer: PortalViewer, membership: PortalContext) -> list[ConversationRead]:
     agency, client, _contact = membership
-    rows = await messaging_service.list_conversations(db, agency, current_user)
-    return [ConversationRead.model_validate(row) for row in rows if row["client_id"] == client.id]
+    if viewer is None:
+        rows = await messaging_service.list_client_conversations_as_new_contact(db, agency, client.id)
+    else:
+        rows = await messaging_service.list_conversations(db, agency, viewer, client_id=client.id)
+    return [ConversationRead.model_validate(row) for row in rows]
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationDetailRead)
 async def read_conversation(
-    db: DbSession, current_user: CurrentUser, membership: PortalContext, conversation_id: uuid.UUID
+    db: DbSession, viewer: PortalViewer, membership: PortalContext, conversation_id: uuid.UUID
 ) -> ConversationDetailRead:
     agency, client, _contact = membership
-    await _portal_conversation_or_404(db, agency, client.id, conversation_id, current_user)
-    detail = await messaging_service.get_conversation_detail_or_404(db, agency.id, conversation_id, current_user)
+    conversation, participant, as_user = await _viewer_conversation_or_404(
+        db, agency, client.id, conversation_id, viewer
+    )
+    detail = await messaging_service.conversation_detail(db, conversation, as_user, participant)
     return ConversationDetailRead.model_validate(detail)
 
 
 @router.get("/conversations/{conversation_id}/messages", response_model=list[MessageRead])
 async def list_messages(
     db: DbSession,
-    current_user: CurrentUser,
+    viewer: PortalViewer,
     membership: PortalContext,
     conversation_id: uuid.UUID,
     limit: int = Query(default=50, ge=1, le=100),
     before: datetime | None = None,
 ) -> list[MessageRead]:
     agency, client, _contact = membership
-    conversation, _p = await _portal_conversation_or_404(db, agency, client.id, conversation_id, current_user)
+    conversation, _p, _u = await _viewer_conversation_or_404(db, agency, client.id, conversation_id, viewer)
     return await messaging_service.list_messages(db, conversation, limit=limit, before=before)
 
 
@@ -1132,18 +1280,27 @@ async def post_message(
 
 @router.get("/conversations/{conversation_id}/participants/{user_id}/avatar")
 async def download_participant_avatar(
-    db: DbSession, current_user: CurrentUser, membership: PortalContext, conversation_id: uuid.UUID, user_id: uuid.UUID
+    db: DbSession, viewer: PortalViewer, membership: PortalContext, conversation_id: uuid.UUID, user_id: uuid.UUID
 ):
     agency, client, _contact = membership
-    conversation, _p = await _portal_conversation_or_404(db, agency, client.id, conversation_id, current_user)
+    conversation, _p, _u = await _viewer_conversation_or_404(db, agency, client.id, conversation_id, viewer)
     path, mime_type = await messaging_service.get_participant_avatar_or_404(db, conversation, user_id)
     return await storage.response(path, media_type=mime_type or "image/png")
 
 
 @router.post("/conversations/{conversation_id}/read", status_code=status.HTTP_204_NO_CONTENT)
 async def mark_read(
-    db: DbSession, current_user: CurrentUser, membership: PortalContext, conversation_id: uuid.UUID
+    db: DbSession,
+    current_user: CurrentUser,
+    membership: PortalContext,
+    preview: OptionalPortalPreview,
+    conversation_id: uuid.UUID,
 ) -> None:
+    # The thread view calls this on its own. A staff preview may (it's in
+    # dependencies.PREVIEW_NOOP_ROUTES) but marks nothing: the contact's
+    # unread counts are theirs.
+    if preview is not None:
+        return
     agency, client, _contact = membership
     conversation, participant = await _portal_conversation_or_404(db, agency, client.id, conversation_id, current_user)
     await messaging_service.mark_read(db, conversation, participant)

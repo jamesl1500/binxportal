@@ -5263,6 +5263,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portal/preview/clients/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Preview Options */
+        get: operations["read_preview_options_portal_preview_clients__client_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/preview/clients/{client_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Preview
+         * @description Begin (or switch) a preview: settles who it's as and records it in
+         *     the agency's activity log. binx-web's /portal/preview/start calls this
+         *     before it sets the preview cookie, so no preview goes unrecorded.
+         */
+        post: operations["start_preview_portal_preview_clients__client_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/portal/projects": {
         parameters: {
             query?: never;
@@ -10861,11 +10900,8 @@ export interface components {
         };
         /** PortalContactRead */
         PortalContactRead: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
+            /** Email */
+            email: string | null;
             /** Full Name */
             full_name: string;
             /**
@@ -10894,6 +10930,7 @@ export interface components {
             contact: components["schemas"]["PortalContactRead"];
             /** Memberships */
             memberships: components["schemas"]["PortalMembershipRead"][];
+            preview?: components["schemas"]["PortalPreviewRead"] | null;
         };
         /**
          * PortalContractSignRequest
@@ -10979,6 +11016,86 @@ export interface components {
             sent_at: string | null;
             /** Title */
             title: string;
+        };
+        /** PortalPreviewContactRead */
+        PortalPreviewContactRead: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Title */
+            title: string | null;
+        };
+        /**
+         * PortalPreviewOptionsRead
+         * @description Who a staff member can preview a client's portal as.
+         */
+        PortalPreviewOptionsRead: {
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /** Contacts */
+            contacts: components["schemas"]["PortalPreviewContactRead"][];
+            /** Default Contact Id */
+            default_contact_id: string | null;
+        };
+        /**
+         * PortalPreviewRead
+         * @description Set on /portal/context when a staff member is previewing the portal
+         *     ("View portal as client"); every portal read is then read-only.
+         */
+        PortalPreviewRead: {
+            /** Contact Id */
+            contact_id: string | null;
+            /** Dismissed Popups */
+            dismissed_popups: string[];
+            /** Staff Name */
+            staff_name: string;
+        };
+        /**
+         * PortalPreviewStart
+         * @description Starting (or switching) a staff preview. Neither field = the default
+         *     contact (see PortalPreviewOptionsRead.default_contact_id); a contact id
+         *     that isn't this client's falls back to the default too.
+         */
+        PortalPreviewStart: {
+            /**
+             * As New Contact
+             * @default false
+             */
+            as_new_contact: boolean;
+            /** Contact Id */
+            contact_id?: string | null;
+        };
+        /** PortalPreviewStartRead */
+        PortalPreviewStartRead: {
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /** Client Name */
+            client_name: string;
+            /** Contact Id */
+            contact_id: string | null;
+            /** Contacts */
+            contacts: components["schemas"]["PortalPreviewContactRead"][];
+            /** Default Contact Id */
+            default_contact_id: string | null;
         };
         /** PortalProgress */
         PortalProgress: {
@@ -26694,6 +26811,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeetingRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_preview_options_portal_preview_clients__client_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPreviewOptionsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_preview_portal_preview_clients__client_id__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalPreviewStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalPreviewStartRead"];
                 };
             };
             /** @description Validation Error */

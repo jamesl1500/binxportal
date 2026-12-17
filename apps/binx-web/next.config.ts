@@ -12,6 +12,11 @@ export const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
 ];
 
+export const previewFrameHeaders = [
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Onboarding used to be five steps; old bookmarks and emails go to the one left.
@@ -23,7 +28,24 @@ const nextConfig: NextConfig = {
     }));
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // A staff "View portal as client" preview shows the portal at phone /
+      // tablet width in a same-origin iframe (app/(portal-preview)/portal/
+      // preview). Only requests carrying the httpOnly preview cookie may be
+      // framed, and only by this site; every real client's portal page keeps
+      // DENY. Later entries override earlier ones for the same header key.
+      {
+        source: "/portal/:path*",
+        has: [{ type: "cookie", key: "binx_portal_preview" }],
+        headers: previewFrameHeaders,
+      },
+      {
+        source: "/portal",
+        has: [{ type: "cookie", key: "binx_portal_preview" }],
+        headers: previewFrameHeaders,
+      },
+    ];
   },
   // Emits `.next/standalone` — only the node_modules actually used, traced
   // per-route — instead of shipping the whole workspace. That's what the

@@ -20,6 +20,7 @@ import {
   signPortalProposalAction,
 } from "@/app/(portal)/portal/proposals/actions";
 import SignatureConsent from "@/components/proposals/SignatureConsent/SignatureConsent";
+import { usePreviewLock } from "@/components/portal/PortalPreview/PortalPreviewProvider";
 
 import styles from "./PortalProposalActions.module.scss";
 
@@ -36,6 +37,8 @@ const PortalProposalActions = ({
   consentText,
   documentHash,
 }: PortalProposalActionsProps) => {
+  // A staff "View portal as client" preview: look, don't act.
+  const previewLock = usePreviewLock();
   const [isPending, startTransition] = useTransition();
   const [mode, setMode] = useState<Mode>("choose");
   const [reason, setReason] = useState("");
@@ -116,7 +119,8 @@ const PortalProposalActions = ({
           <button
             type="submit"
             className={styles.primary}
-            disabled={isPending || !consent}
+            disabled={previewLock.locked || isPending || !consent}
+            title={previewLock.reason}
           >
             {isPending ? "Signing…" : "Sign proposal"}
           </button>
@@ -148,7 +152,8 @@ const PortalProposalActions = ({
         <button
           type="submit"
           className={styles.dangerSolid}
-          disabled={isPending}
+          disabled={previewLock.locked || isPending}
+          title={previewLock.reason}
         >
           {isPending ? "Declining…" : "Decline proposal"}
         </button>

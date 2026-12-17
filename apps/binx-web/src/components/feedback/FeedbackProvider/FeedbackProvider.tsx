@@ -19,6 +19,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { toast } from "sonner";
 
 import FeedbackDialog from "@/components/feedback/FeedbackDialog/FeedbackDialog";
 import type { FeedbackKind, FeedbackSurface } from "@/lib/feedback-client";
@@ -37,6 +38,11 @@ interface FeedbackProviderProps {
   surface: FeedbackSurface;
   agencyId?: string | null;
   agencyName?: string | null;
+  /**
+   * Set in a staff "View portal as client" preview: opening the dialog
+   * says why it's off instead (the client's feedback is theirs to send).
+   */
+  disabledReason?: string;
   children: React.ReactNode;
 }
 
@@ -44,6 +50,7 @@ const FeedbackProvider = ({
   surface,
   agencyId = null,
   agencyName = null,
+  disabledReason,
   children,
 }: FeedbackProviderProps) => {
   const [open, setOpen] = useState(false);
@@ -52,11 +59,18 @@ const FeedbackProvider = ({
   // the dialog's key, so each session starts with an empty form.
   const [session, setSession] = useState(0);
 
-  const openFeedback = useCallback((kind?: FeedbackKind) => {
-    setInitialKind(kind);
-    setSession((n) => n + 1);
-    setOpen(true);
-  }, []);
+  const openFeedback = useCallback(
+    (kind?: FeedbackKind) => {
+      if (disabledReason) {
+        toast.info(disabledReason);
+        return;
+      }
+      setInitialKind(kind);
+      setSession((n) => n + 1);
+      setOpen(true);
+    },
+    [disabledReason],
+  );
 
   const value = useMemo(
     () => ({ surface, agencyId, agencyName, openFeedback }),

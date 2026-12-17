@@ -113,3 +113,24 @@
   font-size: t.$font-size-lg;
   color: t.$color-danger;
 }
+
+// "Preview portal" — the read-only staff preview of what this section changes.
+.previewCallout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space-3;
+  margin: 0 0 t.$space-6;
+  padding: t.$space-3 t.$space-4;
+  border: 1px dashed t.$color-border-strong;
+  border-radius: t.$radius-md;
+  background: t.$color-paper;
+}
+
+.previewText {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink-soft;
+}

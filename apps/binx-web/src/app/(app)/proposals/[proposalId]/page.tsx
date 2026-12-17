@@ -23,6 +23,7 @@ import ProposalAuditTrail from "@/components/proposals/ProposalAuditTrail/Propos
 import CountersignPanel from "@/components/proposals/CountersignPanel/CountersignPanel";
 import AcceptancePanel from "@/components/proposals/AcceptancePanel/AcceptancePanel";
 import ProposalView from "@/components/proposals/ProposalView/ProposalView";
+import ViewAsClientRow from "@/components/portal/PortalPreview/ViewAsClientRow";
 
 import styles from "../page.module.scss";
 
@@ -67,6 +68,17 @@ const ProposalPage = async ({ params }: ProposalPageProps) => {
       <Link href="/proposals" className={styles.backLink}>
         ← All proposals
       </Link>
+
+      {/* A client's proposal once it's out of draft — what the portal shows.
+          A lead's has no portal; its share link is the client view. */}
+      {proposal.client_id && proposal.status !== "draft" && (
+        <ViewAsClientRow
+          clientId={proposal.client_id}
+          clientName={proposal.client_name}
+          to={`/portal/proposals/${proposal.id}`}
+          returnTo={`/proposals/${proposal.id}`}
+        />
+      )}
 
       <ProposalActions agencyId={currentAgency.id} proposal={proposal} />
 

@@ -36,6 +36,7 @@ import type { ConversationParticipant } from "@/lib/messaging-client";
 import type { Conversation, Message } from "@/lib/portal";
 import { portalParticipantAvatarUrl } from "@/lib/users-client";
 import MessageAvatar from "@/components/messaging/MessageAvatar/MessageAvatar";
+import { usePreviewLock } from "@/components/portal/PortalPreview/PortalPreviewProvider";
 
 import styles from "./PortalMessages.module.scss";
 
@@ -88,6 +89,8 @@ const PortalMessages = ({
   participants = [],
   currentUserId,
 }: PortalMessagesProps) => {
+  // A staff "View portal as client" preview: look, don't act.
+  const previewLock = usePreviewLock();
   const isClient = useSyncExternalStore(
     subscribe,
     () => true,
@@ -368,7 +371,8 @@ const PortalMessages = ({
               <button
                 type="submit"
                 className={styles.send}
-                disabled={sending || !body.trim()}
+                disabled={previewLock.locked || sending || !body.trim()}
+                title={previewLock.reason}
               >
                 Send
               </button>

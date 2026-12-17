@@ -43,3 +43,19 @@
     padding: t.$space-10 t.$space-12 t.$space-16;
   }
 }
+
+// A staff "View portal as client" preview: the preview banner sits above
+// the shell, which takes the rest of the viewport instead of all of it
+// (see PortalPreviewBanner). Inside the device frame the banner hides
+// itself and the shell fills the frame as usual.
+.previewShell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+
+  > .root {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+}
