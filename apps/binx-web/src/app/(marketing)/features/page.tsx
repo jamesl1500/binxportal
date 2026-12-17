@@ -15,6 +15,7 @@ import {
   Building2,
   DoorOpen,
   CalendarDays,
+  Eye,
   CheckCheck,
   ClipboardList,
   CreditCard,
@@ -140,6 +141,11 @@ const GROUPS: { eyebrow: string; heading: string; items: Feature[] }[] = [
         icon: PanelsTopLeft,
         title: "Live client portal",
         text: "A branded space where each client sees their projects, files, proposals and invoices, and pays without an email thread.",
+      },
+      {
+        icon: Eye,
+        title: "View as client",
+        text: "Open any client's portal exactly as one of their contacts sees it, on desktop, tablet or phone. It's read-only, so you can check branding or a new proposal without touching anything.",
       },
       {
         icon: MessagesSquare,

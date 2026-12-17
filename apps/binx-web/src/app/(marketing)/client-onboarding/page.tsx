@@ -123,6 +123,10 @@ const FAQ = [
     a: `Lead portals are on Starter and above, with a ${TRIAL_DAYS}-day trial and no card. Proposals, e-signatures and the automatic client setup are on every plan, including Free.`,
   },
   {
+    q: "Can I see the portal the way my client will?",
+    a: "Yes. View as client opens a client's portal exactly as one of their contacts sees it, or as someone you've just invited, on desktop, tablet or phone. It's read-only, so nothing you click reaches the client, and your team can see who looked.",
+  },
+  {
     q: "Can existing clients sign the same way?",
     a: "Yes. Clients sign proposals in their client portal, and the deposit invoice, project and kickoff follow just the same.",
   },
@@ -257,6 +261,10 @@ const ClientOnboardingPage = () => {
                 <li>A welcome email with their portal invitation</li>
                 <li>The deposit invoice, payable online</li>
                 <li>The signed proposal and its certificate on file</li>
+                <li>
+                  Want to check first? View as client shows you their portal
+                  exactly as they&apos;ll see it
+                </li>
               </ul>
             </div>
             <div className={styles.splitMedia}>
