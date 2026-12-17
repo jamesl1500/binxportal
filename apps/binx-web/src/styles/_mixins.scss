@@ -9,11 +9,14 @@
   text-transform: uppercase;
 }
 
-// Grows a small standalone link to the 24px WCAG 2.5.8 target minimum on
-// touch screens only — mouse/trackpad layouts are untouched. Padding (not
-// min-height/display) so an inline link gains hit area without reflowing
-// the text around it.
+// A hit area of at least 24×24 CSS px everywhere (WCAG 2.5.8), roomier on
+// touch screens. min-height/min-width apply to block, flex-item and
+// inline-block elements; a plain inline link inside running text is exempt
+// under the same rule (its spacing comes from the line).
 @mixin touch-target {
+  min-width: 24px;
+  min-height: 24px;
+
   @media (pointer: coarse) {
     padding-block: 0.25rem;
   }
@@ -27,10 +30,13 @@
   }
 }
 
+// A solid ring, clearly visible on every background (WCAG 2.4.7 / 1.4.11).
+// It was a 15%-opacity glow that keyboard users couldn't see, e.g. on the
+// home page's "New" announcement pill.
 @mixin focus-ring {
-  outline: none;
+  outline: 2px solid t.$color-focus;
+  outline-offset: 2px;
   border-color: t.$color-focus;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
 @mixin input-base {
@@ -39,7 +45,7 @@
   font-size: t.$font-size-sm;
   color: t.$color-ink;
   background: t.$color-surface;
-  border: 1px solid t.$color-border;
+  border: 1px solid t.$color-border-input;
   border-radius: t.$radius-sm;
   transition:
     border-color t.$duration-fast t.$ease-standard,

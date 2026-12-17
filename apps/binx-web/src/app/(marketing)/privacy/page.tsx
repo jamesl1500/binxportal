@@ -204,8 +204,8 @@ const PrivacyPage = () => {
             </ul>
             <p>
               We may also disclose information if required by law, or to protect
-              the rights, property, or safety of
-              {SITE.name}, our users, or others.
+              the rights, property, or safety of {SITE.name}, our users, or
+              others.
             </p>
 
             <h2>Data retention and deletion</h2>

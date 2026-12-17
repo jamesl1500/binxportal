@@ -14,4 +14,10 @@ describe("NewProjectButton", () => {
     render(<NewProjectButton />);
     expect(screen.getByRole("link", { name: /new project/i })).toHaveAttribute("href", "/projects/new");
   });
+
+  it("becomes 'Add a client' when there's no client to start a project for", () => {
+    render(<NewProjectButton hasClient={false} />);
+    expect(screen.getByRole("link", { name: /add a client/i })).toHaveAttribute("href", "/clients/new");
+    expect(screen.queryByRole("link", { name: /new project/i })).toBeNull();
+  });
 });
