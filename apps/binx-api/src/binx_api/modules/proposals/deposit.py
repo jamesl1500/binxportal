@@ -63,7 +63,7 @@ async def _state(db: AsyncSession, proposal: Proposal) -> tuple[DepositStatus, I
         return ("unavailable" if blocked else "preparing"), None
     await invoicing_service.resolve_pending_payment(db, invoice)
     if invoicing_service._display_status(invoice) in _PAYABLE:
-        return ("processing" if invoice.pending_checkout_session_id else "due"), invoice
+        return ("processing" if invoice.payment_processing_since else "due"), invoice
     return ("paid" if invoice.amount_paid_cents >= invoice.total_cents else "unavailable"), invoice
 
 

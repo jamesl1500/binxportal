@@ -6,6 +6,7 @@ return page or the webhook) starts the work that was waiting on it."""
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 
@@ -209,7 +210,7 @@ class TestPaying:
 
         async def fake_create(params, *, stripe_account=None):
             captured.update(params=params, account=stripe_account)
-            return SimpleNamespace(url="https://checkout.stripe.test/deposit")
+            return SimpleNamespace(id="cs_new", url="https://checkout.stripe.test/deposit")
 
         monkeypatch.setattr(invoicing_service.stripe_client, "create_checkout_session", fake_create)
         token = _token(sent["share_url"])
@@ -341,6 +342,7 @@ class TestPaying:
         acceptance = await _acceptance(client, agency, owner, sent)
         invoice = await db_session.get(Invoice, uuid.UUID(acceptance["deposit_invoice_id"]))
         invoice.pending_checkout_session_id = "cs_bank"
+        invoice.payment_processing_since = datetime.now(UTC)
         await db_session.commit()
 
         assert (await _public(client, sent))["deposit"]["status"] == "processing"

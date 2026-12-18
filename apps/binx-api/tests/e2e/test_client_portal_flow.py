@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+import stripe
 from sqlalchemy import select
 
 from binx_api.core import stripe_client
@@ -306,7 +307,7 @@ class TestPortalReads:
         async def fake_create_checkout_session(params, *, stripe_account=None):
             captured["params"] = params
             captured["stripe_account"] = stripe_account
-            return SimpleNamespace(url="https://checkout.stripe.test/fake-session")
+            return SimpleNamespace(id="cs_new", url="https://checkout.stripe.test/fake-session")
 
         monkeypatch.setattr(invoicing_service.stripe_client, "create_checkout_session", fake_create_checkout_session)
 
@@ -678,7 +679,7 @@ class TestPortalPaymentConfirmation:
         assert email_outbox == []
 
         async def fake_create(params, *, stripe_account=None):
-            return SimpleNamespace(url="https://checkout.stripe.test/again")
+            return SimpleNamespace(id="cs_new", url="https://checkout.stripe.test/again")
 
         monkeypatch.setattr(invoicing_service.stripe_client, "create_checkout_session", fake_create)
         again = await client.post(f"/portal/invoices/{invoice_id}/pay", headers=auth_headers(contact_user))
@@ -710,7 +711,7 @@ class TestPaymentProcessing:
             return _fake_session(*ids, id=session_id, payment_status=stripe_says["payment_status"], amount_total=amount)
 
         async def fake_create(params, *, stripe_account=None):
-            return SimpleNamespace(url="https://checkout.stripe.test/again")
+            return SimpleNamespace(id="cs_new", url="https://checkout.stripe.test/again")
 
         monkeypatch.setattr(stripe_client, "retrieve_payment_intent", fake_intent)
         monkeypatch.setattr(stripe_client, "retrieve_checkout_session", fake_session)
@@ -800,6 +801,145 @@ class TestPaymentProcessing:
         invoice = await s.read()
         assert invoice["status"] == status
         assert invoice["payment_processing_since"] is None
+
+
+class TestOpenCheckouts:
+    """A payment page stays payable for a day. Anything that changes what's
+    owed closes it first, so it can't take a second payment."""
+
+    @pytest.fixture
+    async def s(self, client, db_session, email_outbox, portal_setup, monkeypatch):
+        setup = portal_setup
+        contact = await TestPortalPaymentConfirmation()._connected(
+            client, db_session, email_outbox, setup, "tabs@northwind.example"
+        )
+        monkeypatch.setattr(stripe_client.settings, "stripe_secret_key", "sk_test_fake")
+        ids = (str(setup["invoice"].id), str(setup["agency"].id), str(contact.id))
+        amount = setup["invoice"].total_cents - setup["invoice"].amount_paid_cents
+        sessions: dict[str, dict] = {}
+        world = {"down": None, "intent": "processing"}
+
+        async def create(params, *, stripe_account=None):
+            session_id = f"cs_{len(sessions) + 1}"
+            sessions[session_id] = {"status": "open", "payment_status": "unpaid"}
+            return SimpleNamespace(id=session_id, url=f"https://checkout.stripe.test/{session_id}")
+
+        async def expire(session_id, *, stripe_account=None):
+            if world["down"]:
+                raise world["down"]
+            if sessions[session_id]["status"] != "open":
+                raise stripe.InvalidRequestError("Only Checkout Sessions with a status of open can be expired", None)
+            sessions[session_id]["status"] = "expired"
+
+        async def retrieve(session_id, *, stripe_account=None):
+            if world["down"]:
+                raise world["down"]
+            return _fake_session(*ids, id=session_id, amount_total=amount, **sessions[session_id])
+
+        async def intent(intent_id, params=None, *, stripe_account=None):
+            return SimpleNamespace(status=world["intent"], latest_charge=None)
+
+        monkeypatch.setattr(stripe_client, "create_checkout_session", create)
+        monkeypatch.setattr(stripe_client, "expire_checkout_session", expire)
+        monkeypatch.setattr(stripe_client, "retrieve_checkout_session", retrieve)
+        monkeypatch.setattr(stripe_client, "retrieve_payment_intent", intent)
+        headers, owner_headers = auth_headers(contact), auth_headers(setup["owner"])
+        staff_url = f"/agencies/{ids[1]}/invoices/{ids[0]}"
+
+        async def pay():
+            return await client.post(f"/portal/invoices/{ids[0]}/pay", headers=headers)
+
+        async def void():
+            return await client.post(f"{staff_url}/void", headers=owner_headers)
+
+        async def record(cents=100):
+            return await client.post(
+                f"{staff_url}/payments",
+                json={"amount_cents": cents, "paid_on": "2026-12-18", "method": "check"},
+                headers=owner_headers,
+            )
+
+        async def read():
+            return (await client.get(staff_url, headers=owner_headers)).json()
+
+        return SimpleNamespace(pay=pay, void=void, record=record, read=read, sessions=sessions, world=world)
+
+    async def test_a_second_checkout_closes_the_first(self, s) -> None:
+        assert (await s.pay()).status_code == 200
+        assert (await s.read())["payment_processing_since"] is None  # open isn't processing
+        assert (await s.pay()).json()["checkout_url"].endswith("cs_2")
+        assert [session["status"] for session in s.sessions.values()] == ["expired", "open"]
+
+    async def test_a_checkout_that_expired_by_itself_is_replaced(self, s) -> None:
+        await s.pay()
+        s.sessions["cs_1"]["status"] = "expired"
+        assert (await s.pay()).status_code == 200
+
+    async def test_a_checkout_already_paid_is_recorded_instead(self, s) -> None:
+        await s.pay()
+        s.sessions["cs_1"].update(status="complete", payment_status="paid")
+        assert (await s.pay()).status_code == 409
+        assert len(s.sessions) == 1
+        invoice = await s.read()
+        assert invoice["status"] == "paid"
+        assert len(invoice["payments"]) == 1
+
+    async def test_voiding_closes_the_open_checkout(self, s) -> None:
+        await s.pay()
+        assert (await s.void()).json()["status"] == "void"
+        assert s.sessions["cs_1"]["status"] == "expired"
+
+    async def test_recording_a_payment_closes_the_open_checkout(self, s) -> None:
+        await s.pay()
+        assert (await s.record()).status_code == 201
+        assert s.sessions["cs_1"]["status"] == "expired"
+
+    @pytest.mark.parametrize("action", ["void", "record"])
+    async def test_staff_are_stopped_while_a_bank_payment_clears(self, s, action) -> None:
+        await s.pay()
+        s.sessions["cs_1"].update(status="complete")  # submitted, and no webhook yet
+        refused = await getattr(s, action)()
+        assert refused.status_code == 409
+        assert "already processing" in refused.json()["detail"]
+        invoice = await s.read()
+        assert invoice["status"] == "sent"
+        assert invoice["payment_processing_since"] is not None
+
+        s.world["intent"] = "requires_payment_method"  # the bank refused it
+        assert (await getattr(s, action)()).status_code in (200, 201)
+
+    @pytest.mark.parametrize("action", ["void", "record"])
+    async def test_staff_hear_about_a_payment_that_just_came_in(self, s, action) -> None:
+        await s.pay()
+        s.sessions["cs_1"].update(status="complete", payment_status="paid")
+        refused = await getattr(s, action)()
+        assert refused.status_code == 409
+        assert "just come in" in refused.json()["detail"]
+        assert (await s.read())["status"] == "paid"
+
+    async def test_nothing_changes_when_stripe_cant_be_reached(self, s) -> None:
+        await s.pay()
+        s.world["down"] = stripe.APIConnectionError("down")
+        assert (await s.void()).status_code == 503
+        assert (await s.pay()).status_code == 503
+        assert (await s.read())["status"] == "sent"
+
+    @pytest.mark.parametrize("processing", [False, True])
+    @pytest.mark.parametrize(
+        "error",
+        [
+            stripe.PermissionError("no access"),
+            stripe.InvalidRequestError("No such checkout.session", None, code="resource_missing"),
+        ],
+        ids=["disconnected", "replaced"],
+    )
+    async def test_losing_the_stripe_account_doesnt_lock_the_invoice(self, s, error, processing) -> None:
+        await s.pay()
+        if processing:
+            s.sessions["cs_1"].update(status="complete")
+            assert (await s.void()).status_code == 409
+        s.world["down"] = error
+        assert (await s.void()).json()["status"] == "void"
 
 
 class TestPortalMessages:

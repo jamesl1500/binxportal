@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { refresh } from "next/cache";
 
+vi.mock("next/cache", () => ({ refresh: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("@/lib/invoicing", () => ({
   updateBillingSettings: vi.fn(),
   createInvoice: vi.fn(),
@@ -63,6 +65,8 @@ describe("invoices actions", () => {
       reference: null,
     });
     expect(result).toEqual({ error: "Unable to record payment" });
+    // The refusal may be news to this page (an online payment just came in).
+    expect(refresh).toHaveBeenCalled();
   });
 
   it("startStripeConnectOnboardingAction returns the onboarding URL", async () => {

@@ -318,6 +318,7 @@ async def create_invoice_from_time_entries(
 async def read_invoice(db: DbSession, agency_and_role: AnyMember, invoice_id: uuid.UUID) -> InvoiceDetailRead:
     agency, _role = agency_and_role
     invoice = await service.get_invoice_or_404(db, agency.id, invoice_id)
+    await service.resolve_pending_payment(db, invoice)
     return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
 
 
@@ -438,7 +439,7 @@ async def add_payment(
 ) -> InvoiceDetailRead:
     agency, _role = agency_and_role
     invoice = await service.get_invoice_or_404(db, agency.id, invoice_id)
-    await service.add_payment(
+    await service.add_manual_payment(
         db,
         invoice,
         recorded_by=current_user,

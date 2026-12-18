@@ -31,10 +31,12 @@ beforeEach(() => {
 });
 
 describe("InvoiceActions", () => {
-  it("warns staff while the client's online payment is processing", () => {
+  it("holds payments and voiding while the client's online payment is processing", () => {
     const processing = { ...(invoice("sent") as object), payment_processing_since: "2026-12-18T00:00:00Z" } as never;
     render(<InvoiceActions agencyId="a1" invoice={processing} canManage clientHasEmail />);
     expect(screen.getByRole("status")).toHaveTextContent(/online payment is processing/i);
+    expect(screen.getByRole("button", { name: "Record payment" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Void" })).toBeDisabled();
   });
 
   it("draft + canManage shows Edit, Delete and Issue", () => {

@@ -145,6 +145,7 @@ export async function voidInvoiceAction(
     refresh();
     return { invoice };
   } catch (error) {
+    refresh(); // a refusal can mean an online payment came in meanwhile
     return errorResult(error, "Unable to void invoice");
   }
 }
@@ -171,6 +172,7 @@ export async function addInvoicePaymentAction(
     refresh();
     return { invoice };
   } catch (error) {
+    refresh(); // a refusal can mean an online payment came in meanwhile
     return errorResult(error, "Unable to record payment");
   }
 }

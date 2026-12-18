@@ -61,6 +61,9 @@ const InvoiceActions = ({
   const isOpenForPayment =
     invoice.status === "sent" || invoice.status === "paid";
 
+  // Both would change what's owed while the client's money is on its way.
+  const isProcessing = Boolean(invoice.payment_processing_since);
+
   const run = (action: () => Promise<{ error?: string }>) => {
     startTransition(async () => {
       const result = await action();
@@ -125,6 +128,7 @@ const InvoiceActions = ({
           <button
             type="button"
             className={styles.primary}
+            disabled={isProcessing}
             onClick={() => setPaymentOpen(true)}
           >
             Record payment
@@ -134,6 +138,7 @@ const InvoiceActions = ({
           <button
             type="button"
             className={styles.ghostDanger}
+            disabled={isProcessing}
             onClick={() => setVoidOpen(true)}
           >
             Void
@@ -145,10 +150,10 @@ const InvoiceActions = ({
             An owner or admin issues invoices.
           </span>
         )}
-        {invoice.payment_processing_since && (
+        {isProcessing && (
           <span className={styles.hint} role="status">
-            The client&apos;s online payment is processing. Wait for it to clear
-            before recording another payment or voiding.
+            The client&apos;s online payment is processing. You can record
+            another payment or void once it clears or fails.
           </span>
         )}
         {isVoid && (

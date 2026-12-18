@@ -111,9 +111,12 @@ class Invoice(Base):
     amount_paid_cents: Mapped[int] = mapped_column(Integer, default=0)
 
     notes: Mapped[str | None] = mapped_column(String(4096), default=None)
-    # Set while a payment the client already submitted is still clearing (a
-    # bank debit takes days). Paying again is blocked until it settles or
-    # fails. See service.mark_payment_processing.
+    # The latest online checkout that could still take money. On its own, the
+    # payment page is (as far as we know) open: it gets closed before anything
+    # else changes what's owed, see service.hold_online_payment. With
+    # payment_processing_since, the client has submitted a payment that's
+    # still clearing (a bank debit takes days), and paying again is blocked
+    # until it settles or fails, see service.mark_payment_processing.
     pending_checkout_session_id: Mapped[str | None] = mapped_column(String(255), default=None)
     payment_processing_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
