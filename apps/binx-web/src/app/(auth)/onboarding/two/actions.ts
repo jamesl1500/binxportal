@@ -14,7 +14,11 @@ import { queueAnalyticsEvent } from "@/lib/analytics-server";
 import { redirect } from "next/navigation";
 
 import { AuthApiError } from "@/lib/auth";
-import { createAgency, setCurrentAgencyId } from "@/lib/agencies";
+import {
+  acceptMyAgencyInvitation,
+  createAgency,
+  setCurrentAgencyId,
+} from "@/lib/agencies";
 import { startPlanTrial } from "@/lib/billing";
 
 export interface CreateAgencyActionResult {
@@ -45,5 +49,27 @@ export async function createAgencyAction(
     return { error: "Unable to create your agency" };
   }
 
+  redirect("/dashboard");
+}
+
+export interface JoinAgencyActionResult {
+  error?: string;
+}
+
+/** Joins an agency the person was invited to, from onboarding. */
+export async function joinInvitedAgencyAction(
+  invitationId: string,
+): Promise<JoinAgencyActionResult> {
+  let agencyId: string;
+  try {
+    agencyId = (await acceptMyAgencyInvitation(invitationId)).id;
+  } catch (error) {
+    if (error instanceof AuthApiError) {
+      return { error: error.message };
+    }
+    return { error: "Unable to join that agency" };
+  }
+
+  await setCurrentAgencyId(agencyId);
   redirect("/dashboard");
 }

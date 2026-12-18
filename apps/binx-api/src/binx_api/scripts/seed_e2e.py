@@ -22,7 +22,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 logger = logging.getLogger("binx_api.seed_e2e")
 
@@ -64,8 +64,43 @@ BUYER_EMAIL = "e2e-buyer@pineandco.example.com"
 BUYER_USER_NAME = "e2e_buyer"
 BUYER_NAME = "Jordan Pike"
 
-DEMO_EMAILS = [STAFF_EMAIL, CLIENT_EMAIL, TEAMMATE_EMAIL, SALES_EMAIL, BUYER_EMAIL]
-DEMO_USER_NAMES = [STAFF_USER_NAME, CLIENT_USER_NAME, TEAMMATE_USER_NAME, SALES_USER_NAME, BUYER_USER_NAME]
+# A third agency, on Scale (no limits), for the staff user journeys
+# (e2e/journeys/*.spec.ts). Each journey creates its own clients, projects,
+# invoices and people, so it must never run into the plan caps the Northlight
+# specs assert on. Everyone a journey creates gets an address on one of these
+# domains, and every seed run removes them all.
+JOURNEYS_AGENCY_NAME = "Cedar Works"
+JOURNEYS_OWNER_EMAIL = "e2e-journeys@cedarworks.example.com"
+JOURNEYS_OWNER_USER_NAME = "e2e_journeys"
+JOURNEYS_OWNER_NAME = "Avery Stone"
+JOURNEYS_MEMBER_EMAIL = "e2e-journeys-member@cedarworks.example.com"
+JOURNEYS_MEMBER_USER_NAME = "e2e_journeys_member"
+JOURNEYS_MEMBER_NAME = "Jamie Park"
+JOURNEYS_EMAIL_DOMAINS = ("@cedarworks.example.com", "@cedar-clients.example.com")
+# Optional: a Stripe *test-mode* connected account that has finished
+# onboarding, so the invoicing journey can pay through real Stripe Checkout.
+# Read from the environment or binx-api's .env; without it (or without
+# Stripe keys) that step skips.
+JOURNEYS_STRIPE_ACCOUNT_ENV = "E2E_STRIPE_CONNECT_ACCOUNT_ID"
+
+DEMO_EMAILS = [
+    STAFF_EMAIL,
+    CLIENT_EMAIL,
+    TEAMMATE_EMAIL,
+    SALES_EMAIL,
+    BUYER_EMAIL,
+    JOURNEYS_OWNER_EMAIL,
+    JOURNEYS_MEMBER_EMAIL,
+]
+DEMO_USER_NAMES = [
+    STAFF_USER_NAME,
+    CLIENT_USER_NAME,
+    TEAMMATE_USER_NAME,
+    SALES_USER_NAME,
+    BUYER_USER_NAME,
+    JOURNEYS_OWNER_USER_NAME,
+    JOURNEYS_MEMBER_USER_NAME,
+]
 
 # Every PageCoachmark id in binx-web (grep `<PageCoachmark`). The welcome tour and
 # these popups open a modal over the app on first visit, which would intercept
@@ -167,12 +202,25 @@ async def _run() -> None:
     async with async_session_factory() as db:
         # --- Wipe any previous run ---------------------------------------
         agencies = (
-            (await db.execute(select(Agency).where(Agency.name.in_([AGENCY_NAME, SALES_AGENCY_NAME])))).scalars().all()
+            (
+                await db.execute(
+                    select(Agency).where(Agency.name.in_([AGENCY_NAME, SALES_AGENCY_NAME, JOURNEYS_AGENCY_NAME]))
+                )
+            )
+            .scalars()
+            .all()
         )
         for agency in agencies:
             await db.delete(agency)  # cascades to members, clients, projects, invoices, boards, conversations
+        journey_people = or_(*(User.email.endswith(domain) for domain in JOURNEYS_EMAIL_DOMAINS))
         stale_users = (
-            (await db.execute(select(User).where(User.email.in_(DEMO_EMAILS) | User.user_name.in_(DEMO_USER_NAMES))))
+            (
+                await db.execute(
+                    select(User).where(
+                        User.email.in_(DEMO_EMAILS) | User.user_name.in_(DEMO_USER_NAMES) | journey_people
+                    )
+                )
+            )
             .scalars()
             .all()
         )
@@ -538,6 +586,8 @@ async def _run() -> None:
             seller=seller,
         )
 
+        await _seed_journeys_agency(db, verified_user)
+
     logger.info("Seed complete: agency=%r staff=%s client=%s", AGENCY_NAME, STAFF_EMAIL, CLIENT_EMAIL)
 
 
@@ -726,6 +776,63 @@ async def _seed_showcase(db, *, agency, owner, client, second_client, sales_agen
         body="It does. The packaging system covers labels, swing tags and the shipping boxes.",
         actor=seller,
     )
+
+
+def _journeys_stripe_account_id() -> str | None:
+    """The optional test-mode connected account for the journeys agency, from
+    the environment first, then binx-api's own ``.env`` (where the Stripe
+    test keys already live)."""
+    import os
+    from pathlib import Path
+
+    from dotenv import dotenv_values
+
+    value = os.environ.get(JOURNEYS_STRIPE_ACCOUNT_ENV)
+    if value is None:
+        env_file = Path(__file__).resolve().parents[3] / ".env"
+        value = dotenv_values(env_file).get(JOURNEYS_STRIPE_ACCOUNT_ENV) if env_file.exists() else None
+    return (value or "").strip() or None
+
+
+async def _seed_journeys_agency(db, verified_user) -> None:
+    """Cedar Works: an owner and one member, on Scale, and nothing else. The
+    journey specs build everything they need through the UI."""
+    from binx_api.core.config import get_settings
+    from binx_api.modules.agencies.models import AgencyMember
+    from binx_api.modules.agencies.service import create_agency_with_owner
+    from binx_api.modules.billing.service import get_or_create_subscription
+    from binx_api.modules.invoicing import service as invoicing_service
+    from binx_api.modules.users.models import UserNotificationSettings
+    from binx_api.modules.users.service import update_tutorial_progress
+
+    owner = await verified_user(JOURNEYS_OWNER_USER_NAME, JOURNEYS_OWNER_EMAIL, JOURNEYS_OWNER_NAME)
+    member = await verified_user(JOURNEYS_MEMBER_USER_NAME, JOURNEYS_MEMBER_EMAIL, JOURNEYS_MEMBER_NAME)
+    for person in (owner, member):
+        await update_tutorial_progress(db, person, tour_completed=True, dismissed_popups=list(_TUTORIAL_POPUP_IDS))
+
+    agency = await create_agency_with_owner(db, owner=owner, name=JOURNEYS_AGENCY_NAME)
+    db.add(AgencyMember(agency_id=agency.id, user_id=member.id, role="member"))
+    subscription = await get_or_create_subscription(db, agency.id)
+    subscription.plan = "scale"  # set directly, as for Harbor Lane above
+    # Live toasts for the owner's own invoicing and team events would cover
+    # the buttons the journeys click next.
+    db.add(UserNotificationSettings(user_id=owner.id, inapp_team=False, inapp_invoicing=False))
+    await db.commit()
+
+    account_id = _journeys_stripe_account_id()
+    if account_id and get_settings().stripe_secret_key:
+        billing_settings = await invoicing_service.get_or_create_billing_settings(db, agency)
+        billing_settings.stripe_connect_account_id = account_id
+        billing_settings.stripe_connect_created_by_user_id = owner.id
+        billing_settings.stripe_connect_created_at = datetime.now(UTC)
+        await db.commit()
+        # Reads the account's live status from Stripe (charges enabled or not).
+        settings_row = await invoicing_service.get_connect_status(db, agency, refresh=True)
+        logger.info(
+            "Journeys agency uses Stripe account %s (charges enabled: %s)",
+            account_id,
+            settings_row.stripe_connect_charges_enabled,
+        )
 
 
 def main() -> None:

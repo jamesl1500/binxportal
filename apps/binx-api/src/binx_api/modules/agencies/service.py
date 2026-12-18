@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from binx_api.core import storage
 from binx_api.core.config import get_settings
@@ -756,6 +757,47 @@ async def accept_invitation(db: AsyncSession, raw_token: str, *, accepting_user:
     if invitation.email.lower() != accepting_user.email.lower():
         raise HTTPException(status.HTTP_403_FORBIDDEN, "This invitation was sent to a different email address")
 
+    return await _accept(db, invitation, accepting_user=accepting_user)
+
+
+async def list_my_invitations(db: AsyncSession, user: User) -> list[tuple[AgencyInvitation, Agency, User]]:
+    """Pending invitations sent to this person's (verified) email, with each
+    agency and inviter, newest first. This is how someone who signed up
+    without going through the emailed link, or who verified their email and
+    then lost the link, still finds the team that invited them instead of
+    creating an agency of their own."""
+    if not user.is_verified:
+        return []
+    inviter = aliased(User)
+    result = await db.execute(
+        select(AgencyInvitation, Agency, inviter)
+        .join(Agency, Agency.id == AgencyInvitation.agency_id)
+        .join(inviter, inviter.id == AgencyInvitation.invited_by_id)
+        .where(
+            func.lower(AgencyInvitation.email) == user.email.lower(),
+            AgencyInvitation.status == INVITATION_PENDING,
+            AgencyInvitation.expires_at >= datetime.now(UTC),
+            Agency.deletion_scheduled_for.is_(None),
+        )
+        .order_by(AgencyInvitation.created_at.desc())
+    )
+    return [(invitation, agency, sender) for invitation, agency, sender in result.all()]
+
+
+async def accept_my_invitation(
+    db: AsyncSession, invitation_id: uuid.UUID, *, accepting_user: User
+) -> tuple[Agency, str]:
+    """Accepts one of ``list_my_invitations`` by id. No token is needed: a
+    verified account on the invited address proves the same thing the
+    emailed link does. Anything else reads as not found, as for tokens."""
+    for invitation, _agency, _inviter in await list_my_invitations(db, accepting_user):
+        if invitation.id == invitation_id:
+            return await _accept(db, invitation, accepting_user=accepting_user)
+    raise HTTPException(status.HTTP_404_NOT_FOUND, "This invitation is no longer available")
+
+
+async def _accept(db: AsyncSession, invitation: AgencyInvitation, *, accepting_user: User) -> tuple[Agency, str]:
+    """Consumes a validated invitation for its (matching) recipient."""
     if not await _is_already_member(db, invitation.agency_id, accepting_user.email):
         db.add(AgencyMember(agency_id=invitation.agency_id, user_id=accepting_user.id, role=invitation.role))
 

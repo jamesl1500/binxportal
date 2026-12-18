@@ -18,7 +18,7 @@
     "gen:api": "openapi-typescript ../binx-api/openapi.json -o src/lib/api-schema.d.ts",
     "screenshots": "node ../../scripts/check-code-integrity.mjs && cross-env PW_SCREENSHOTS=1 playwright test --grep @screenshots --project=desktop-chromium",
     "screenshots:build": "pnpm screenshots && node scripts/optimize-shots.mjs",
-    "stripe:webhook": "node ../../scripts/check-code-integrity.mjs && stripe listen --all-snapshot --forward-to localhost:8000/webhooks/stripe/platform --forward-connect-to localhost:8000/webhooks/stripe/connect"
+    "stripe:webhook": "node ../../scripts/check-code-integrity.mjs && node ../../scripts/stripe-listen.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

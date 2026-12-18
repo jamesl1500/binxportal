@@ -130,6 +130,9 @@ class InvoiceRead(BaseModel):
     total_cents: int
     amount_paid_cents: int
     amount_due_cents: int
+    # When the client submitted an online payment that hasn't cleared yet;
+    # null otherwise. They can't pay again until it settles or fails.
+    payment_processing_since: datetime | None = None
     created_at: datetime
 
 

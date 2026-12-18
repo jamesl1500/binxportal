@@ -30,6 +30,22 @@ beforeEach(() => {
 });
 
 describe("PayInvoiceButton", () => {
+  it("has no button to press while a payment is processing", () => {
+    render(
+      <PayInvoiceButton
+        invoiceId="i1"
+        invoiceNumber="INV-0007"
+        amountDueCents={100}
+        currency="USD"
+        agencyName="Acme"
+        stripeReady
+        processing
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(/payment processing/i);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("is off, with the reason, in a staff portal preview", async () => {
     render(
       <PortalPreviewProvider

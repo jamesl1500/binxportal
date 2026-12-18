@@ -41,4 +41,26 @@ describe("RecordPaymentDialog", () => {
       expect.objectContaining({ amountCents: 285000, method: "check", reference: "1042" }),
     );
   });
+
+  it("reopens prefilled with the new balance, not the last payment", async () => {
+    mockedAdd.mockResolvedValueOnce({ invoice });
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <RecordPaymentDialog agencyId="a1" invoice={invoice} open onOpenChange={vi.fn()} />,
+    );
+    await user.clear(screen.getByLabelText("Amount"));
+    await user.type(screen.getByLabelText("Amount"), "1000");
+    await user.selectOptions(screen.getByLabelText("Method"), "check");
+    await user.type(screen.getByLabelText("Reference (optional)"), "1042");
+    await user.click(screen.getByRole("button", { name: /record payment/i }));
+
+    // The page re-renders with the new balance; the dialog closes, then opens again.
+    const afterPayment = { ...invoice, amount_due_cents: 185000 };
+    rerender(<RecordPaymentDialog agencyId="a1" invoice={afterPayment} open={false} onOpenChange={vi.fn()} />);
+    rerender(<RecordPaymentDialog agencyId="a1" invoice={afterPayment} open onOpenChange={vi.fn()} />);
+
+    expect(screen.getByLabelText("Amount")).toHaveValue(1850);
+    expect(screen.getByLabelText("Method")).toHaveValue("bank_transfer");
+    expect(screen.getByLabelText("Reference (optional)")).toHaveValue("");
+  });
 });

@@ -254,12 +254,23 @@ async def send_client_invitation_email(
 
 
 async def send_invoice_issued_email(
-    *, to: str, agency_name: str, invoice_number: str, amount_due: str, due_date: str
+    *,
+    to: str,
+    agency_name: str,
+    invoice_number: str,
+    amount_due: str,
+    due_date: str,
+    portal_url: str | None = None,
 ) -> None:
-    # A plain notice that an invoice has been issued — no link, since a
-    # client without portal access yet has nowhere to click through to; a
-    # client-portal contact already gets a live, scoped invoice list at
-    # /portal/invoices instead of relying on this notice.
+    # ``portal_url`` is set when the recipient has a portal login for this
+    # client: the invoice is a click away there, with online payment when
+    # the agency takes it. Anyone else gets a plain notice: they have nowhere
+    # to click through to.
+    closing = (
+        f"View it in your client portal: {portal_url}"
+        if portal_url
+        else "Your account manager will follow up with payment details."
+    )
     await send_email(
         to=to,
         subject=f"Invoice {invoice_number} from {agency_name}",
@@ -267,7 +278,7 @@ async def send_invoice_issued_email(
             f"{agency_name} has issued invoice {invoice_number}.\n"
             f"Amount due: {amount_due}\n"
             f"Due date: {due_date}\n\n"
-            "Your account manager will follow up with payment details."
+            f"{closing}"
         ),
         html=render_html(
             heading=f"Invoice {invoice_number} from {agency_name}",
@@ -275,8 +286,30 @@ async def send_invoice_issued_email(
                 f"{agency_name} has issued invoice {invoice_number}.",
                 f"Amount due: {amount_due}",
                 f"Due date: {due_date}",
-                "Your account manager will follow up with payment details.",
+                *([] if portal_url else [closing]),
             ],
+            cta_label="View invoice" if portal_url else None,
+            cta_url=portal_url,
+        ),
+    )
+
+
+async def send_invoice_payment_failed_email(
+    *, to: str, agency_name: str, invoice_number: str, amount: str, pay_url: str | None
+) -> None:
+    """A payment that looked submitted (e.g. a bank debit) was turned down
+    later. ``pay_url`` is the page they paid from."""
+    failed = f"Your payment of {amount} to {agency_name} for invoice {invoice_number} didn't go through."
+    next_step = "The invoice is still unpaid. You can try again, or use a different payment method."
+    await send_email(
+        to=to,
+        subject=f"Your payment for invoice {invoice_number} didn't go through",
+        body=f"{failed}\n{next_step}" + (f"\n\nPay again: {pay_url}" if pay_url else ""),
+        html=render_html(
+            heading="Your payment didn't go through",
+            paragraphs=[failed, next_step],
+            cta_label="Pay again" if pay_url else None,
+            cta_url=pay_url,
         ),
     )
 

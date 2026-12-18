@@ -38,6 +38,7 @@ import type {
   ProposalInput,
   ProposalTemplateData,
 } from "@/lib/proposals";
+import { addDaysIso, localIsoDate } from "@/lib/dates";
 import { formatMoneyCents } from "@/lib/money";
 import {
   billingSuffix,
@@ -131,9 +132,7 @@ interface Seed {
 }
 
 function daysFromToday(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return date.toISOString().slice(0, 10);
+  return addDaysIso(localIsoDate(), days);
 }
 
 function seedFromProposal(proposal: ProposalDetail): Seed {

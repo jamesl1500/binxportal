@@ -212,6 +212,18 @@ class TestRateLimiting:
         assert 429 in codes
         assert codes[-1] == 429
 
+    async def test_a_429_uses_the_shared_error_shape(self, client) -> None:
+        # binx-web reads `detail`; slowapi's own `{"error": …}` body made
+        # every throttled form fall back to a generic "Unable to …".
+        payload = {"email": "nobody@example.com", "full_name": "N", "password": "long-enough-password"}
+        for _ in range(11):
+            response = await client.post("/auth/signup", json=payload)
+        assert response.status_code == 429
+        body = response.json()
+        assert body["detail"] == "Too many requests. Wait a moment and try again."
+        assert body["code"] == "rate_limited"
+        assert "error" not in body
+
 
 class TestRateLimitClientIp:
     """Calls binx-web makes for a visitor carry that visitor's IP — only

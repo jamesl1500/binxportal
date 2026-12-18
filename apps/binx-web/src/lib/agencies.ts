@@ -16,7 +16,12 @@ import { cache } from "react";
 
 import { api } from "@/lib/api";
 import type { Schemas } from "@/lib/api-types";
-import { AuthApiError, extractDetailMessage, getAccessToken } from "@/lib/auth";
+import {
+  apiErrorFrom,
+  AuthApiError,
+  extractDetailMessage,
+  getAccessToken,
+} from "@/lib/auth";
 import { agencyImageUrl, type AgencyImageKind } from "@/lib/agencies-client";
 import type { EducationEntry, ExperienceEntry } from "@/lib/users";
 
@@ -882,6 +887,55 @@ export async function previewAgencyInvitation(
       );
     }
     throw error;
+  }
+}
+
+/** A pending invitation to the signed-in person's own email. */
+export type MyAgencyInvitation = Schemas["MyAgencyInvitationRead"];
+
+/**
+ * getMyAgencyInvitations
+ *
+ * Pending invitations to the signed-in person's verified email, via
+ * `GET /agencies/invitations/mine`. Onboarding shows them, so someone who
+ * was invited never ends up creating an agency of their own by mistake.
+ *
+ * @function getMyAgencyInvitations
+ */
+export async function getMyAgencyInvitations(): Promise<MyAgencyInvitation[]> {
+  const headers = await authHeader();
+  try {
+    const { data } = await api.get<MyAgencyInvitation[]>(
+      "/agencies/invitations/mine",
+      { headers },
+    );
+    return data;
+  } catch (error) {
+    throw apiErrorFrom(error, "Unable to load your invitations");
+  }
+}
+
+/**
+ * acceptMyAgencyInvitation
+ *
+ * Accepts one of {@link getMyAgencyInvitations} by id, no emailed token
+ * needed, via `POST /agencies/invitations/mine/{id}/accept`.
+ *
+ * @function acceptMyAgencyInvitation
+ */
+export async function acceptMyAgencyInvitation(
+  invitationId: string,
+): Promise<AgencyRead> {
+  const headers = await authHeader();
+  try {
+    const { data } = await api.post<AgencyRead>(
+      `/agencies/invitations/mine/${invitationId}/accept`,
+      null,
+      { headers },
+    );
+    return data;
+  } catch (error) {
+    throw apiErrorFrom(error, "Unable to accept invitation");
   }
 }
 

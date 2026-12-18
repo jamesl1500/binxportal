@@ -34,7 +34,7 @@ const NewAgencyPaymentsPage = async ({
 
   const { stripe } = await searchParams;
   const justReturned = stripe === "return";
-  const status = await getStripeConnectStatus(currentAgency.id, justReturned);
+  const status = await getStripeConnectStatus(currentAgency.id, true);
 
   return (
     <div>

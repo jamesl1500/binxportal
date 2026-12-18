@@ -190,6 +190,7 @@ class ProposalDepositRead(BaseModel):
     - ``preparing``: the deposit invoice is being issued (seconds);
     - ``due``: issued and unpaid; ``pay_online`` when the agency takes
       payments through Stripe;
+    - ``processing``: paid by a method that takes days to clear;
     - ``paid``;
     - ``unavailable``: setting it up stopped, or the invoice was voided; the
       agency follows up.

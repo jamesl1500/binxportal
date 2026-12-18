@@ -133,7 +133,7 @@ const DepositPanel = ({
       <CreditCard className={styles.icon} aria-hidden="true" />
       <div className={styles.body}>
         <h2 className={styles.title}>Deposit: {amount}</h2>
-        {processing ? (
+        {processing || deposit.status === "processing" ? (
           <p className={styles.text}>
             Your payment is processing. We&apos;ll confirm it here as soon as
             it clears.

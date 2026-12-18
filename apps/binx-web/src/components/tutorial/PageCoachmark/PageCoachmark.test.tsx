@@ -5,11 +5,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockedDismissPopup = vi.fn();
 let dismissedPopups: string[] = [];
+let isTourOpen = false;
 
 vi.mock("@/components/tutorial/TutorialProvider/TutorialProvider", () => ({
   useTutorial: () => ({
     isPopupDismissed: (id: string) => dismissedPopups.includes(id),
     dismissPopup: mockedDismissPopup,
+    isTourOpen,
   }),
 }));
 
@@ -30,6 +32,7 @@ function Harness({ id = "test-popup" }: { id?: string }) {
 beforeEach(() => {
   vi.clearAllMocks();
   dismissedPopups = [];
+  isTourOpen = false;
 });
 
 describe("PageCoachmark", () => {
@@ -37,6 +40,15 @@ describe("PageCoachmark", () => {
     render(<Harness />);
     expect(await screen.findByText("Test title")).toBeInTheDocument();
     expect(screen.getByText("Test body")).toBeInTheDocument();
+  });
+
+  it("waits until the welcome tour is closed", async () => {
+    isTourOpen = true;
+    const { rerender } = render(<Harness />);
+    expect(screen.queryByText("Test title")).not.toBeInTheDocument();
+    isTourOpen = false;
+    rerender(<Harness />);
+    expect(await screen.findByText("Test title")).toBeInTheDocument();
   });
 
   it("renders nothing when already dismissed", () => {

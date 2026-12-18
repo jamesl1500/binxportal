@@ -258,6 +258,16 @@ class AgencyInvitationAccept(BaseModel):
     token: str
 
 
+class MyAgencyInvitationRead(BaseModel):
+    """A pending invitation to the signed-in person's own email."""
+
+    id: uuid.UUID
+    agency_name: str
+    role: str
+    invited_by_name: str
+    expires_at: datetime
+
+
 class AgencyInvitationPreview(BaseModel):
     """What an unauthenticated visitor sees before deciding to log in and accept."""
 

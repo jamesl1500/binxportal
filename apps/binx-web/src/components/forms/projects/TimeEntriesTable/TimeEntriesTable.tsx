@@ -42,6 +42,13 @@ interface TimeEntriesTableProps {
   tasks: TaskOption[];
 }
 
+/** Names a row for its controls. The date alone repeats for every entry
+ * logged that day, so screen readers couldn't tell them apart. */
+function entryLabel(entry: TimeEntry): string {
+  const label = `entry from ${formatDate(entry.started_at)}`;
+  return entry.description ? `${label}: ${entry.description}` : label;
+}
+
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, {
     month: "short",
@@ -285,7 +292,7 @@ const TimeEntriesTable = ({
                     <td className={styles.cell}>
                       <input
                         type="checkbox"
-                        aria-label={`Select entry from ${formatDate(entry.started_at)}`}
+                        aria-label={`Select ${entryLabel(entry)}`}
                         checked={selected.has(entry.id)}
                         onChange={() => toggleOne(entry.id)}
                         disabled={!selectable}
@@ -343,7 +350,7 @@ const TimeEntriesTable = ({
                           className={styles.iconButton}
                           onClick={() => openEdit(entry)}
                           disabled={!canEdit}
-                          aria-label={`Edit entry from ${formatDate(entry.started_at)}`}
+                          aria-label={`Edit ${entryLabel(entry)}`}
                           title={
                             !canEdit
                               ? entry.invoiced
@@ -359,7 +366,7 @@ const TimeEntriesTable = ({
                           className={styles.iconButton}
                           onClick={() => setDeletingEntry(entry)}
                           disabled={!canDelete}
-                          aria-label={`Delete entry from ${formatDate(entry.started_at)}`}
+                          aria-label={`Delete ${entryLabel(entry)}`}
                           title={
                             !canDelete
                               ? "Invoiced entries can't be deleted"

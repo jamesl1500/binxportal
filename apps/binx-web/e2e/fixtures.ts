@@ -60,6 +60,21 @@ export const DEMO = {
     clientName: "Pine & Co",
     buyer: { email: "e2e-buyer@pineandco.example.com", name: "Jordan Pike" },
   },
+  /**
+   * A third agency, on Scale (no plan limits), for the staff user journeys
+   * in e2e/journeys/. Starts with only an owner and one member; every
+   * journey builds its own clients, projects and invoices through the UI.
+   * People a journey invites get an address on `journeys.peopleDomain`
+   * (client contacts) or the agency's own domain (staff), and the seed
+   * removes them all on the next run.
+   */
+  journeys: {
+    agency: "Cedar Works",
+    owner: { email: "e2e-journeys@cedarworks.example.com", name: "Avery Stone" },
+    member: { email: "e2e-journeys-member@cedarworks.example.com", name: "Jamie Park" },
+    staffDomain: "cedarworks.example.com",
+    peopleDomain: "cedar-clients.example.com",
+  },
   agency: "Northlight Studio",
   clientName: "Fjord & Field",
   projectName: "Brand & Website Refresh",
@@ -70,6 +85,8 @@ type Fixtures = {
   clientPage: Page;
   salesPage: Page;
   buyerPage: Page;
+  journeysOwnerPage: Page;
+  journeysMemberPage: Page;
 };
 
 export const test = base.extend<Fixtures>({
@@ -95,6 +112,18 @@ export const test = base.extend<Fixtures>({
   },
   buyerPage: async ({ browser }, provide) => {
     const context = await browser.newContext({ storageState: path.join(AUTH_DIR, "buyer.json") });
+    const page = await context.newPage();
+    await provide(page);
+    await context.close();
+  },
+  journeysOwnerPage: async ({ browser }, provide) => {
+    const context = await browser.newContext({ storageState: path.join(AUTH_DIR, "journeys-owner.json") });
+    const page = await context.newPage();
+    await provide(page);
+    await context.close();
+  },
+  journeysMemberPage: async ({ browser }, provide) => {
+    const context = await browser.newContext({ storageState: path.join(AUTH_DIR, "journeys-member.json") });
     const page = await context.newPage();
     await provide(page);
     await context.close();

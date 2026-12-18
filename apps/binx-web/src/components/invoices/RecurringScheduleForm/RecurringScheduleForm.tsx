@@ -93,7 +93,10 @@ const RecurringScheduleForm = ({
 }: RecurringScheduleFormProps) => {
   const router = useRouter();
 
-  const [clientId, setClientId] = useState(clients[0]?.id ?? "");
+  // Only preselect when there's no choice to make (see InvoiceForm).
+  const [clientId, setClientId] = useState(
+    clients.length === 1 ? clients[0].id : "",
+  );
   const [projectId, setProjectId] = useState("");
   const [title, setTitle] = useState("");
   const [intervalType, setIntervalType] =

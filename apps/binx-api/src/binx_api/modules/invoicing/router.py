@@ -2,15 +2,18 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
+from sqlalchemy import func, select
 
+from binx_api.core.config import get_settings
 from binx_api.core.dependencies import CurrentUser, DbSession
 from binx_api.core.email import send_invoice_issued_email
 from binx_api.modules.agencies.dependencies import require_agency_role
 from binx_api.modules.agencies.models import ROLE_ADMIN, ROLE_MEMBER, ROLE_OWNER, Agency, AgencyClient
 from binx_api.modules.ai import service as ai_service
 from binx_api.modules.ai.schemas import AiDraftRead
+from binx_api.modules.client_portal.models import ClientContact
 from binx_api.modules.invoicing import fees, payouts, service
-from binx_api.modules.invoicing.models import STATUS_VOID, Invoice, InvoiceLineItem, InvoicePayment
+from binx_api.modules.invoicing.models import STATUS_SENT, STATUS_VOID, Invoice, InvoiceLineItem, InvoicePayment
 from binx_api.modules.invoicing.schemas import (
     BillingSettingsRead,
     BillingSettingsUpdate,
@@ -32,6 +35,9 @@ from binx_api.modules.invoicing.schemas import (
     StripePayoutsSessionRead,
 )
 from binx_api.modules.time_tracking import service as time_tracking_service
+from binx_api.modules.users.models import User
+
+settings = get_settings()
 
 router = APIRouter(prefix="/agencies/{agency_id}", tags=["invoicing"])
 
@@ -63,6 +69,7 @@ def _invoice_read(invoice: Invoice, client_name: str, project_name: str | None) 
         total_cents=invoice.total_cents,
         amount_paid_cents=invoice.amount_paid_cents,
         amount_due_cents=invoice.total_cents - invoice.amount_paid_cents,
+        payment_processing_since=invoice.payment_processing_since if invoice.status == STATUS_SENT else None,
         created_at=invoice.created_at,
     )
 
@@ -199,10 +206,9 @@ async def write_billing_settings(
 async def read_stripe_connect_status(
     db: DbSession, agency_and_role: AnyMember, stripe: str | None = Query(default=None)
 ) -> StripeConnectStatusRead:
-    """``?stripe=return`` (set by the onboarding return_url) triggers one live
-    reconciliation call if the row still looks pending — closes the race
-    between the redirect landing back and the v2.core.account.updated event
-    destination's webhook."""
+    """``?stripe=return`` triggers one live lookup if the row still looks
+    pending, so the pages about connecting Stripe don't depend on the account
+    webhook having arrived."""
     agency, _role = agency_and_role
     settings_row = await service.get_connect_status(db, agency, refresh=(stripe == "return"))
     return StripeConnectStatusRead(
@@ -312,6 +318,7 @@ async def create_invoice_from_time_entries(
 async def read_invoice(db: DbSession, agency_and_role: AnyMember, invoice_id: uuid.UUID) -> InvoiceDetailRead:
     agency, _role = agency_and_role
     invoice = await service.get_invoice_or_404(db, agency.id, invoice_id)
+    await service.resolve_pending_payment(db, invoice)
     return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
 
 
@@ -338,6 +345,17 @@ async def update_invoice(
     return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
 
 
+async def _is_portal_contact(db: DbSession, client_id: uuid.UUID, email: str) -> bool:
+    """Whether ``email`` belongs to someone with a portal login for this client."""
+    found = await db.execute(
+        select(ClientContact.id)
+        .join(User, User.id == ClientContact.user_id)
+        .where(ClientContact.client_id == client_id, func.lower(User.email) == email.strip().lower())
+        .limit(1)
+    )
+    return found.scalar_one_or_none() is not None
+
+
 @router.post("/invoices/{invoice_id}/issue", response_model=InvoiceDetailRead)
 async def issue_invoice(
     db: DbSession,
@@ -355,12 +373,18 @@ async def issue_invoice(
         assert client is not None
         recipient = data.recipient_email or client.billing_email or client.primary_contact_email
         if recipient:
+            due = invoice.due_date
             await send_invoice_issued_email(
                 to=recipient,
                 agency_name=agency.name,
                 invoice_number=invoice.number,
                 amount_due=_money(invoice.total_cents - invoice.amount_paid_cents, invoice.currency),
-                due_date=invoice.due_date.isoformat(),
+                due_date=f"{due:%B} {due.day}, {due.year}",
+                portal_url=(
+                    f"{settings.frontend_url}/portal/invoices/{invoice.id}"
+                    if await _is_portal_contact(db, invoice.client_id, recipient)
+                    else None
+                ),
             )
     return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
 
@@ -415,7 +439,7 @@ async def add_payment(
 ) -> InvoiceDetailRead:
     agency, _role = agency_and_role
     invoice = await service.get_invoice_or_404(db, agency.id, invoice_id)
-    await service.add_payment(
+    await service.add_manual_payment(
         db,
         invoice,
         recorded_by=current_user,

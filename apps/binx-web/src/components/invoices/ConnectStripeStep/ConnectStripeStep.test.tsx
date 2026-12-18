@@ -2,9 +2,10 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/invoices/StripeConnectPanel/StripeConnectPanel", () => ({
-  default: ({ agencyId, returnTo }: { agencyId: string; returnTo: string }) => (
+  default: ({ agencyId, returnTo, justReturned }: { agencyId: string; returnTo: string; justReturned: boolean }) => (
     <div>
       panel-{agencyId}-{returnTo}
+      {justReturned && "-returned"}
     </div>
   ),
 }));
@@ -35,9 +36,9 @@ describe("ConnectStripeStep", () => {
     expect(screen.getByRole("link", { name: "Skip for now" })).toHaveAttribute("href", "/dashboard");
   });
 
-  it("reassures someone back from Stripe while it's still reviewing", () => {
+  it("tells the panel when someone is just back from Stripe, so it waits for approval", () => {
     render(<ConnectStripeStep {...props} justReturned status={{ ...base, connected: true } as never} />);
-    expect(screen.getByRole("status")).toHaveTextContent(/still be reviewing/);
+    expect(screen.getByText("panel-a1-onboarding-returned")).toBeInTheDocument();
   });
 
   it("moves on to the dashboard once payments are live", () => {

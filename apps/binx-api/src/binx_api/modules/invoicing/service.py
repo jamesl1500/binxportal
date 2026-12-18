@@ -13,7 +13,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Literal
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import stripe
 from fastapi import HTTPException, status
@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from binx_api.core import stripe_client
 from binx_api.core.config import get_settings
 from binx_api.core.database import get_or_create
+from binx_api.core.email import send_invoice_payment_failed_email
 from binx_api.core.errors import UpstreamError
 from binx_api.modules.activity import service as activity_service
 from binx_api.modules.activity.models import CATEGORY_INVOICING as ACTIVITY_CATEGORY_INVOICING
@@ -44,7 +45,12 @@ from binx_api.modules.invoicing.models import (
 )
 from binx_api.modules.invoicing.schemas import CheckoutOutcome, LineItemInput
 from binx_api.modules.notifications import service as notifications_service
-from binx_api.modules.notifications.models import CATEGORY_INVOICING, EVENT_INVOICE_ISSUED, EVENT_INVOICE_PAID
+from binx_api.modules.notifications.models import (
+    CATEGORY_INVOICING,
+    EVENT_INVOICE_ISSUED,
+    EVENT_INVOICE_PAID,
+    EVENT_INVOICE_PAYMENT_FAILED,
+)
 from binx_api.modules.projects.models import Project
 from binx_api.modules.services import service as services_service
 from binx_api.modules.users.models import User
@@ -325,8 +331,8 @@ async def connect_created_by_name(db: AsyncSession, billing_settings: AgencyBill
 
 
 async def sync_connect_status(db: AsyncSession, account: stripe.v2.core.Account) -> AgencyBillingSettings | None:
-    """Applied from the Connect Account event destination's
-    ``v2.core.account.updated`` event. Returns ``None`` if the account id
+    """Stores what ``account`` (retrieved with its merchant configuration,
+    see ``refresh_connect_account``) says about taking payments. Returns ``None`` if the account id
     isn't recognised (shouldn't happen outside a misconfigured webhook, but a
     webhook handler must never 500 on an unexpected payload).
 
@@ -365,22 +371,27 @@ async def sync_connect_status(db: AsyncSession, account: stripe.v2.core.Account)
     return billing_settings
 
 
+async def refresh_connect_account(db: AsyncSession, account_id: str) -> AgencyBillingSettings | None:
+    """Reads the account from Stripe and stores its status. Stripe leaves
+    ``configuration`` null unless asked for it, which would read as "can't
+    take payments", so always fetch through here."""
+    account = await stripe_client.retrieve_connect_account(account_id, {"include": ["configuration.merchant"]})
+    return await sync_connect_status(db, account)
+
+
 async def get_connect_status(db: AsyncSession, agency: Agency, *, refresh: bool = False) -> AgencyBillingSettings:
     """A plain local read, unless ``refresh`` is set and the row still looks
-    pending — then one live lookup closes the race between the onboarding
-    redirect landing back and the ``account.updated`` webhook arriving."""
+    pending — then one live lookup, so the page is right even if the account
+    webhook is late or never arrives."""
     billing_settings = await get_or_create_billing_settings(db, agency)
     if refresh and billing_settings.stripe_connect_account_id and not billing_settings.stripe_connect_charges_enabled:
         try:
-            account = await stripe_client.retrieve_connect_account(
-                billing_settings.stripe_connect_account_id, {"include": ["configuration.merchant"]}
-            )
+            updated = await refresh_connect_account(db, billing_settings.stripe_connect_account_id)
         except stripe.StripeError:
             # The person just came back from Stripe: show the page with what
-            # we know. The account.updated webhook will catch it up.
+            # we know. The account webhook will catch it up.
             logger.warning("Couldn't refresh Connect status for agency %s", agency.id, exc_info=True)
             return billing_settings
-        updated = await sync_connect_status(db, account)
         if updated is not None:
             return updated
     return billing_settings
@@ -410,7 +421,13 @@ async def start_invoice_checkout(
 
     The return URLs default to the client portal's invoice page; a payer
     with no account yet (a proposal's signer paying its deposit, see
-    proposals/deposit.py) passes ``paid_by=None`` and its own pages."""
+    proposals/deposit.py) passes ``paid_by=None`` and its own pages.
+
+    Refused while an earlier payment is still processing, and closes any
+    payment page opened earlier, so nobody pays the same invoice twice."""
+    await hold_online_payment(db, invoice)
+    if invoice.status != STATUS_SENT:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This invoice isn't awaiting payment")
     balance = invoice.total_cents - invoice.amount_paid_cents
     fee_cents = fees.platform_fee_cents(balance)
 
@@ -448,7 +465,11 @@ async def start_invoice_checkout(
     session = await stripe_client.create_checkout_session(
         params, stripe_account=billing_settings.stripe_connect_account_id
     )
-    return stripe_client.require_url(session.url)
+    url = stripe_client.require_url(session.url)
+    invoice.pending_checkout_session_id = session.id
+    await db.commit()
+    await db.refresh(invoice)
+    return url
 
 
 # Checkout Session payment_status values that mean the money is actually in.
@@ -546,7 +567,9 @@ async def record_checkout_payment(db: AsyncSession, session: stripe.checkout.Ses
     existing = await db.execute(
         select(InvoicePayment.id).where(InvoicePayment.stripe_payment_intent_id == payment_intent_id)
     )
+    _clear_pending_payment(invoice, session.id)
     if existing.scalar_one_or_none() is not None:
+        await db.commit()
         return invoice  # already recorded — a redelivery, or the other path got here first
 
     paid_by_user_id = metadata.get("paid_by_user_id")
@@ -577,6 +600,235 @@ async def record_checkout_payment(db: AsyncSession, session: stripe.checkout.Ses
         await db.rollback()
         return await get_invoice_or_404(db, uuid.UUID(agency_id), uuid.UUID(invoice_id))
     return invoice
+
+
+PAYMENT_PROCESSING = (
+    "A payment for this invoice is already processing. Bank payments can take a few business days to clear."
+)
+
+
+def _clear_pending_payment(invoice: Invoice, session_id: str) -> None:
+    """Only for the session it was set by: an older one finishing says
+    nothing about a newer payment."""
+    if invoice.pending_checkout_session_id == session_id:
+        invoice.pending_checkout_session_id = None
+        invoice.payment_processing_since = None
+
+
+async def _is_still_processing(session: stripe.checkout.Session, stripe_account: str | None) -> bool:
+    """Whether a completed-but-unpaid session may still settle. The session
+    says "unpaid" both before the bank answers and after it refuses; the
+    PaymentIntent tells them apart. When it can't be read, assume it may:
+    blocking a second payment is the safer mistake, and it's checked again
+    the next time the invoice is opened."""
+    payment_intent_id = stripe_client.expandable_id(session.payment_intent)
+    if payment_intent_id is None or stripe_account is None or not settings.stripe_secret_key:
+        return True
+    try:
+        intent = await stripe_client.retrieve_payment_intent(payment_intent_id, stripe_account=stripe_account)
+    except stripe.StripeError:
+        logger.warning("Couldn't check payment intent %s", payment_intent_id, exc_info=True)
+        return True
+    # Not just "processing": a bank account verified by micro-deposits waits
+    # in "requires_action". These two are where a refused payment ends up.
+    return intent.status not in ("requires_payment_method", "canceled")
+
+
+async def _connected_account_id(db: AsyncSession, agency_id: uuid.UUID) -> str | None:
+    return await db.scalar(
+        select(AgencyBillingSettings.stripe_connect_account_id).where(AgencyBillingSettings.agency_id == agency_id)
+    )
+
+
+async def mark_payment_processing(db: AsyncSession, session: stripe.checkout.Session) -> bool:
+    """A client finished checkout with a method that clears later. Remembers
+    it on the invoice until the settled or failed event. Returns whether the
+    payment may still settle (False: the bank has already refused it)."""
+    metadata = session.metadata.to_dict() if session.metadata else {}
+    invoice_id = metadata.get("invoice_id")
+    agency_id = metadata.get("agency_id")
+    if session.mode != "payment" or invoice_id is None or agency_id is None:
+        return False
+    # Stripe doesn't promise event order, so this can arrive after the
+    # payment settled or failed: ask, rather than trust the event.
+    processing = await _is_still_processing(session, await _connected_account_id(db, uuid.UUID(agency_id)))
+    invoice = await db.get(Invoice, uuid.UUID(invoice_id))
+    if not processing or invoice is None or str(invoice.agency_id) != agency_id or invoice.status != STATUS_SENT:
+        return processing
+    if invoice.pending_checkout_session_id != session.id or invoice.payment_processing_since is None:
+        invoice.pending_checkout_session_id = session.id
+        invoice.payment_processing_since = datetime.now(UTC)
+    await db.commit()
+    await db.refresh(invoice)
+    return True
+
+
+def _is_out_of_reach(exc: stripe.StripeError) -> bool:
+    """The agency disconnected or replaced its Stripe account, so this
+    checkout can never be looked up again. Unlike an outage, retrying won't
+    help: carry on rather than lock the invoice for good."""
+    return isinstance(exc, stripe.PermissionError) or exc.code == "resource_missing"
+
+
+async def resolve_pending_payment(db: AsyncSession, invoice: Invoice) -> None:
+    """Re-checks a processing payment with Stripe, so a webhook that never
+    arrived can't leave an invoice unpayable. No-op when nothing is pending;
+    when Stripe can't be reached, the invoice is left as it was."""
+    session_id = invoice.pending_checkout_session_id
+    if session_id is None or invoice.payment_processing_since is None or not settings.stripe_secret_key:
+        return
+    account_id = await _connected_account_id(db, invoice.agency_id)
+    if account_id is None:
+        return
+    try:
+        session = await stripe_client.retrieve_checkout_session(session_id, stripe_account=account_id)
+    except stripe.StripeError as exc:
+        logger.warning("Couldn't check the pending payment on invoice %s", invoice.id, exc_info=True)
+        if _is_out_of_reach(exc):
+            _clear_pending_payment(invoice, session_id)
+            await db.commit()
+            await db.refresh(invoice)
+        return
+    if session.payment_status in _SETTLED_PAYMENT_STATUSES:
+        if invoice.status != STATUS_VOID:
+            await record_checkout_payment(db, session)
+    elif not await _is_still_processing(session, account_id):
+        _clear_pending_payment(invoice, session_id)
+        await db.commit()
+    await db.refresh(invoice)
+
+
+async def _close_open_checkout(db: AsyncSession, invoice: Invoice) -> None:
+    """Expires the invoice's open payment page. If it turns out the client
+    finished it first, records that instead."""
+    session_id = invoice.pending_checkout_session_id
+    account_id = await _connected_account_id(db, invoice.agency_id)
+    if session_id is None or account_id is None or not settings.stripe_secret_key:
+        return
+    try:
+        try:
+            await stripe_client.expire_checkout_session(session_id, stripe_account=account_id)
+        except stripe.InvalidRequestError:  # no longer open: completed, or expired by itself
+            session = await stripe_client.retrieve_checkout_session(session_id, stripe_account=account_id)
+            if session.status == "open":
+                raise
+            if session.status == "complete":
+                if session.payment_status in _SETTLED_PAYMENT_STATUSES:
+                    await record_checkout_payment(db, session)
+                    await db.refresh(invoice)
+                    return
+                if await mark_payment_processing(db, session):
+                    await db.refresh(invoice)
+                    return
+    except stripe.StripeError as exc:
+        logger.warning("Couldn't close checkout %s on invoice %s", session_id, invoice.id, exc_info=True)
+        if not _is_out_of_reach(exc):
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "We couldn't check with Stripe for an online payment on this invoice. Try again in a moment.",
+            ) from exc
+    _clear_pending_payment(invoice, session_id)
+
+
+async def hold_online_payment(db: AsyncSession, invoice: Invoice) -> None:
+    """Call before anything that changes what the client owes (a new
+    checkout, a payment recorded by hand, voiding). Makes sure no earlier
+    checkout can still take money: closes an open payment page, and refuses
+    (409) while a submitted payment is clearing.
+
+    Leaves the invoice row locked until the caller commits, so two requests
+    can't each start a checkout the other doesn't know about. ``invoice`` is
+    re-read: check its status after this, not before."""
+    await resolve_pending_payment(db, invoice)
+    await db.refresh(invoice, with_for_update=True)
+    if invoice.pending_checkout_session_id and invoice.payment_processing_since is None:
+        await _close_open_checkout(db, invoice)
+    if invoice.payment_processing_since:
+        raise HTTPException(status.HTTP_409_CONFLICT, PAYMENT_PROCESSING)
+
+
+async def _hold_for_staff(db: AsyncSession, invoice: Invoice) -> None:
+    """``hold_online_payment``, stopping if it found a payment the staff
+    member hadn't seen when they decided to act."""
+    paid_before = invoice.amount_paid_cents
+    await hold_online_payment(db, invoice)
+    if invoice.amount_paid_cents > paid_before:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "A payment on this invoice has just come in. Check the updated balance before you continue.",
+        )
+
+
+def _pay_again_url(session: stripe.checkout.Session) -> str | None:
+    """The page this checkout was started from (the portal invoice, or the
+    proposal for a deposit): its cancel URL, minus the part that would make
+    that page say the payment was cancelled."""
+    if not session.cancel_url:
+        return None
+    parts = urlsplit(session.cancel_url)
+    query = [(key, value) for key, value in parse_qsl(parts.query) if key not in ("checkout", "deposit")]
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
+async def handle_failed_checkout_payment(db: AsyncSession, session: stripe.checkout.Session) -> None:
+    """``checkout.session.async_payment_failed``: a bank debit or similar was
+    submitted, the client was told it was processing, and days later the bank
+    turned it down. Nothing was recorded, so the invoice is still open; this
+    is what tells the agency and the client."""
+    metadata = session.metadata.to_dict() if session.metadata else {}
+    invoice_id = metadata.get("invoice_id")
+    agency_id = metadata.get("agency_id")
+    if session.mode != "payment" or invoice_id is None or agency_id is None:
+        return
+    invoice = await db.get(Invoice, uuid.UUID(invoice_id))
+    if invoice is not None and str(invoice.agency_id) == agency_id:
+        _clear_pending_payment(invoice, session.id)
+        await db.commit()
+        await db.refresh(invoice)
+    # Deleted, voided or paid some other way since: nothing left to chase.
+    if invoice is None or str(invoice.agency_id) != agency_id or invoice.status != STATUS_SENT:
+        return
+    agency = await db.get(Agency, invoice.agency_id)
+    if agency is None:
+        return
+
+    paid_by_user_id = metadata.get("paid_by_user_id")
+    payer = await db.get(User, uuid.UUID(paid_by_user_id)) if paid_by_user_id else None
+    payer_name = payer.full_name if payer else "The client"
+    payer_email = payer.email if payer else (session.customer_details.email if session.customer_details else None)
+    balance = invoice.total_cents - invoice.amount_paid_cents
+    money = _format_money(session.amount_total if session.amount_total is not None else balance, invoice.currency)
+
+    await notifications_service.notify_many(
+        db,
+        user_ids={uid for uid in (invoice.created_by_id, invoice.issued_by_id) if uid is not None},
+        category=CATEGORY_INVOICING,
+        event_type=EVENT_INVOICE_PAYMENT_FAILED,
+        title=f"Payment failed for invoice {invoice.number}",
+        body=f"{payer_name}'s online payment of {money} didn't go through, so the invoice is still unpaid.",
+        link=f"/invoices/{invoice.id}",
+        agency_id=invoice.agency_id,
+        actor=payer,
+    )
+    await activity_service.log_agency_activity(
+        db,
+        invoice.agency_id,
+        category=ACTIVITY_CATEGORY_INVOICING,
+        event_type="invoice_payment_failed",
+        summary=f"{payer_name}'s {money} online payment on invoice {invoice.number} didn't go through",
+        actor=payer,
+        target_type="invoice",
+        target_id=invoice.id,
+        target_name=invoice.number,
+    )
+    if payer_email:
+        await send_invoice_payment_failed_email(
+            to=payer_email,
+            agency_name=agency.name,
+            invoice_number=invoice.number,
+            amount=money,
+            pay_url=_pay_again_url(session),
+        )
 
 
 _SESSION_NOT_FOUND = (
@@ -610,7 +862,7 @@ async def confirm_checkout_session(
         await record_checkout_payment(db, session)
         return "paid"
     if session.status == "complete":
-        return "processing"
+        return "processing" if await mark_payment_processing(db, session) else "failed"
     if session.status == "expired":
         return "failed"
     return "open"
@@ -956,6 +1208,9 @@ async def _line_count(db: AsyncSession, invoice_id: uuid.UUID) -> int:
 async def void_invoice(db: AsyncSession, invoice: Invoice, *, voided_by: User) -> Invoice:
     if invoice.status == STATUS_VOID:
         return invoice
+    await _hold_for_staff(db, invoice)
+    if invoice.status == STATUS_VOID:  # someone else got there first
+        return invoice
     invoice.status = STATUS_VOID
     invoice.voided_at = datetime.now(UTC)
     invoice.voided_by_id = voided_by.id
@@ -1122,6 +1377,30 @@ async def add_payment(
 
         await acceptance.on_invoice_paid(db, invoice)
     return payment
+
+
+async def add_manual_payment(
+    db: AsyncSession,
+    invoice: Invoice,
+    *,
+    recorded_by: User,
+    amount_cents: int,
+    paid_on: date,
+    method: str,
+    reference: str | None,
+) -> InvoicePayment:
+    """A payment staff record by hand. Any open payment page is for the old
+    balance, so it's closed first."""
+    await _hold_for_staff(db, invoice)
+    return await add_payment(
+        db,
+        invoice,
+        recorded_by=recorded_by,
+        amount_cents=amount_cents,
+        paid_on=paid_on,
+        method=method,
+        reference=reference,
+    )
 
 
 async def get_payment_or_404(db: AsyncSession, invoice_id: uuid.UUID, payment_id: uuid.UUID) -> InvoicePayment:

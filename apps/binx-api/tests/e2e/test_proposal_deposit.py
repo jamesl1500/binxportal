@@ -5,6 +5,8 @@ return page or the webhook) starts the work that was waiting on it."""
 
 from __future__ import annotations
 
+import uuid
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 
@@ -13,7 +15,7 @@ from sqlalchemy import select
 
 from binx_api.core import stripe_client
 from binx_api.modules.invoicing import service as invoicing_service
-from binx_api.modules.invoicing.models import InvoicePayment
+from binx_api.modules.invoicing.models import Invoice, InvoicePayment
 from binx_api.modules.proposals.models import ACCEPTANCE_BLOCKED, ProposalAcceptance
 from tests.conftest import auth_headers
 from tests.factories import make_agency, make_client, make_client_contact, make_user
@@ -208,7 +210,7 @@ class TestPaying:
 
         async def fake_create(params, *, stripe_account=None):
             captured.update(params=params, account=stripe_account)
-            return SimpleNamespace(url="https://checkout.stripe.test/deposit")
+            return SimpleNamespace(id="cs_new", url="https://checkout.stripe.test/deposit")
 
         monkeypatch.setattr(invoicing_service.stripe_client, "create_checkout_session", fake_create)
         token = _token(sent["share_url"])
@@ -332,6 +334,64 @@ class TestPaying:
         assert resp.status_code == 200
         assert (await _public(client, sent))["deposit"]["status"] == "paid"
         assert (await _acceptance(client, agency, owner, sent))["status"] == "done"
+
+    async def test_a_bank_payment_in_progress_cant_be_paid_twice(self, client, ctx, db_session, monkeypatch) -> None:
+        agency, owner = ctx
+        await _take_payments(db_session, agency)
+        sent = await _signed(client, agency, owner)
+        acceptance = await _acceptance(client, agency, owner, sent)
+        invoice = await db_session.get(Invoice, uuid.UUID(acceptance["deposit_invoice_id"]))
+        invoice.pending_checkout_session_id = "cs_bank"
+        invoice.payment_processing_since = datetime.now(UTC)
+        await db_session.commit()
+
+        assert (await _public(client, sent))["deposit"]["status"] == "processing"
+        token = _token(sent["share_url"])
+        resp = await client.post(f"/proposals/public/{token}/deposit/checkout")
+        assert resp.status_code == 409
+        assert "already processing" in resp.json()["detail"]
+
+    async def test_a_failed_bank_payment_emails_the_signer_a_way_back(
+        self, client, ctx, db_session, monkeypatch, email_outbox
+    ) -> None:
+        """The signer has no account, so the address is the one they gave
+        Stripe, and the link is the proposal they paid from."""
+        agency, owner = ctx
+        await _take_payments(db_session, agency)
+        sent = await _signed(client, agency, owner)
+        acceptance = await _acceptance(client, agency, owner, sent)
+        monkeypatch.setattr(stripe_client.settings, "stripe_connect_webhook_secret", "whsec_deposit")
+        payload = {
+            "id": "evt_deposit_failed",
+            "type": "checkout.session.async_payment_failed",
+            "account": "acct_deposit",
+            "data": {
+                "object": {
+                    "object": "checkout.session",
+                    "id": "cs_deposit",
+                    "mode": "payment",
+                    "status": "complete",
+                    "payment_status": "unpaid",
+                    "amount_total": DEPOSIT,
+                    "payment_intent": "pi_deposit_failed",
+                    "cancel_url": "http://frontend.test/proposals/public?token=tok_123&deposit=cancelled",
+                    "customer_details": {"email": "signer@example.com"},
+                    "metadata": {
+                        "invoice_id": acceptance["deposit_invoice_id"],
+                        "agency_id": str(agency.id),
+                        "proposal_id": sent["id"],
+                    },
+                }
+            },
+        }
+        email_outbox.clear()
+        body, signature = sign_stripe_payload(payload, "whsec_deposit")
+        resp = await client.post("/webhooks/stripe/connect", content=body, headers={"stripe-signature": signature})
+        assert resp.status_code == 200
+        [email] = email_outbox
+        assert email.to == "signer@example.com"
+        assert email.body.endswith("Pay again: http://frontend.test/proposals/public?token=tok_123")
+        assert (await _public(client, sent))["deposit"]["status"] == "due"
 
     async def test_the_email_code_guards_the_deposit_too(self, client, ctx, db_session) -> None:
         agency, owner = ctx

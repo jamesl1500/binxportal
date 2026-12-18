@@ -107,7 +107,7 @@ class TestCheckout:
         async def fake_create(params, *, stripe_account=None):
             captured["params"] = params
             captured["account"] = stripe_account
-            return SimpleNamespace(url="https://checkout.stripe.test/s")
+            return SimpleNamespace(id="cs_new", url="https://checkout.stripe.test/s")
 
         monkeypatch.setattr(invoicing_service.stripe_client, "create_checkout_session", fake_create)
         resp = await client.post(f"/portal/invoices/{s['invoice_id']}/pay", headers=auth_headers(contact))
@@ -136,7 +136,7 @@ class TestCheckout:
 
         async def fake_create(params, *, stripe_account=None):
             captured["params"] = params
-            return SimpleNamespace(url="https://checkout.stripe.test/s")
+            return SimpleNamespace(id="cs_new", url="https://checkout.stripe.test/s")
 
         monkeypatch.setattr(invoicing_service.stripe_client, "create_checkout_session", fake_create)
         await client.post(f"/portal/invoices/{s['invoice_id']}/pay", headers=auth_headers(contact))

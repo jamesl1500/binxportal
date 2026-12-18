@@ -135,4 +135,16 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     (page) => expect(page.getByText(`${DEMO.sales.clientName} · ${DEMO.sales.agency}`)).toBeVisible(),
     path.join(AUTH_DIR, "buyer.json"),
   );
+  for (const [person, file] of [
+    [DEMO.journeys.owner, "journeys-owner.json"],
+    [DEMO.journeys.member, "journeys-member.json"],
+  ] as const) {
+    await saveSignedInState(
+      baseURL,
+      person.email,
+      "/dashboard",
+      (page) => expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible(),
+      path.join(AUTH_DIR, file),
+    );
+  }
 }

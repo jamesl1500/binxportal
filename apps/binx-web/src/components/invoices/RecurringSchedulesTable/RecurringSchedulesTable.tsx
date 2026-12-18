@@ -11,6 +11,7 @@
  */
 "use client";
 
+import { formatIsoDate } from "@/lib/dates";
 import { formatMoneyCents } from "@/lib/money";
 import type { RecurringSchedule } from "@/lib/recurring-invoices";
 import {
@@ -69,14 +70,6 @@ export function cadenceLabel(schedule: RecurringSchedule): string {
   return recurringIntervalLabel(schedule.interval);
 }
 
-function formatDate(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 const RecurringSchedulesTable = ({
   agencyId,
   schedules,
@@ -115,7 +108,7 @@ const RecurringSchedulesTable = ({
               <td className={styles.cell}>{schedule.client_name}</td>
               <td className={styles.cell}>{cadenceLabel(schedule)}</td>
               <td className={`${styles.cell} ${styles.nowrap}`}>
-                {formatDate(schedule.next_run_date)}
+                {formatIsoDate(schedule.next_run_date)}
               </td>
               <td className={`${styles.cell} ${styles.amount}`}>
                 {formatMoneyCents(schedule.estimated_amount_cents, currency)}

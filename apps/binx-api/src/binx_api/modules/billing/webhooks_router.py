@@ -14,8 +14,7 @@ from binx_api.core.config import get_settings
 from binx_api.core.dependencies import DbSession
 from binx_api.core.stripe_events import event_object, verify_and_dedupe
 from binx_api.modules.billing import service
-from binx_api.modules.invoicing import service as invoicing_service
-from binx_api.modules.invoicing.webhooks_router import INVOICE_CHECKOUT_EVENTS
+from binx_api.modules.invoicing.webhooks_router import handle_invoice_checkout_event
 
 router = APIRouter(prefix="/webhooks/stripe", tags=["billing-webhooks"])
 settings = get_settings()
@@ -35,9 +34,7 @@ async def platform_webhook(request: Request, db: DbSession) -> Response:
     # sync below, find no subscription, and 200: Stripe took the money, the
     # invoice stayed unpaid, and Stripe never retried. Hand it to invoicing.
     if getattr(event, "account", None):
-        if event.type in INVOICE_CHECKOUT_EVENTS:
-            if session := event_object(event, stripe.checkout.Session):
-                await invoicing_service.record_checkout_payment(db, session)
+        await handle_invoice_checkout_event(db, event)
         await db.commit()  # keep the dedupe ledger row even when there was nothing to record
         return Response(status_code=200)
 

@@ -346,11 +346,21 @@ actually exercise the real integration once:
    ids.
 2. Developers → API keys → test **Secret key** → `STRIPE_SECRET_KEY`.
 3. Settings → Connect → confirm Express is enabled in test mode.
-4. `stripe listen --forward-to localhost:8000/webhooks/stripe/platform` →
-   copy the printed secret into `STRIPE_WEBHOOK_SECRET`. A second listener
-   (or a Dashboard endpoint with "Listen to events on Connected accounts")
-   pointed at `localhost:8000/webhooks/stripe/connect` →
-   `STRIPE_CONNECT_WEBHOOK_SECRET`.
+4. `pnpm stripe:webhook` forwards events to all three webhook routes, using
+   the key from `.env` (not the account the Stripe CLI is logged in to). If it
+   warns that secrets are out of date, paste the lines it prints into
+   `apps/binx-api/.env`.
+
+   For a deployed environment, the `/webhooks/stripe/connect` endpoint (events
+   on connected accounts) needs `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded`,
+   `checkout.session.async_payment_failed` and `checkout.session.expired`.
+
+   `/webhooks/stripe/connect-account` needs its
+   own event destination for v2 account events, above all
+   `v2.core.account[configuration.merchant].capability_status_updated`. Plain
+   `v2.core.account.updated` isn't sent when card payments go live. Its secret
+   is `STRIPE_CONNECT_ACCOUNT_WEBHOOK_SECRET`.
 5. Restart the API. Subscribe to a paid plan from Settings → Plan and
    connect Stripe from Settings → Invoicing, using card `4242 4242 4242 4242`
    (any future expiry, any CVC); use `4000 0000 0000 0002` to test a declined

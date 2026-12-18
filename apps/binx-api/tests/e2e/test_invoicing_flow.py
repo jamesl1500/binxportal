@@ -14,6 +14,7 @@ from datetime import date
 import pytest
 
 from binx_api.modules.agencies.models import ROLE_ADMIN, ROLE_MEMBER, AgencyMember
+from binx_api.modules.client_portal.models import ClientContact
 from tests.conftest import auth_headers
 from tests.factories import make_agency, make_client, make_user
 
@@ -128,6 +129,7 @@ class TestInvoiceLifecycle:
 
         async def fake_send(*, to, **kwargs):
             sent["to"] = to
+            sent["kwargs"] = kwargs
 
         monkeypatch.setattr("binx_api.modules.invoicing.router.send_invoice_issued_email", fake_send)
 
@@ -148,6 +150,44 @@ class TestInvoiceLifecycle:
         )
         assert issued.status_code == 200
         assert sent["to"] == "override@example.com"
+        # Not a portal contact: a plain notice, with a readable due date.
+        assert sent["kwargs"]["portal_url"] is None
+
+    async def test_issue_notice_links_a_portal_contact_to_the_invoice(
+        self, client, db_session, team, monkeypatch
+    ) -> None:
+        agency, agency_client, owner, _member, _admin = team
+        base = f"/agencies/{agency.id}"
+        contact = await make_user(db_session, email="Pat.Contact@example.com")
+        db_session.add(ClientContact(agency_id=agency.id, client_id=agency_client.id, user_id=contact.id))
+        await db_session.commit()
+
+        sent: dict = {}
+
+        async def fake_send(*, to, **kwargs):
+            sent["to"] = to
+            sent["kwargs"] = kwargs
+
+        monkeypatch.setattr("binx_api.modules.invoicing.router.send_invoice_issued_email", fake_send)
+        created = await client.post(
+            f"{base}/invoices",
+            json={
+                "client_id": str(agency_client.id),
+                "due_date": "2027-01-01",
+                "line_items": [{"description": "x", "quantity": "1", "unit_price_cents": 100}],
+            },
+            headers=auth_headers(owner),
+        )
+        invoice_id = created.json()["id"]
+        issued = await client.post(
+            f"{base}/invoices/{invoice_id}/issue",
+            # Matched case-insensitively, as people type addresses.
+            json={"send_notice": True, "recipient_email": "pat.contact@example.com"},
+            headers=auth_headers(owner),
+        )
+        assert issued.status_code == 200
+        assert sent["kwargs"]["portal_url"].endswith(f"/portal/invoices/{invoice_id}")
+        assert sent["kwargs"]["due_date"] == "January 1, 2027"
 
 
 class TestBillingSettings:

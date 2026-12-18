@@ -37,18 +37,12 @@ const ConnectStripeStep = ({
   justReturned,
 }: ConnectStripeStepProps) => (
   <div className={styles.step}>
-    {justReturned && status.connected && !status.charges_enabled && (
-      <p className={styles.notice} role="status">
-        Thanks! If you finished with Stripe, they may still be reviewing your
-        details. This updates on its own, so you can carry on.
-      </p>
-    )}
-
     <StripeConnectPanel
       agencyId={agencyId}
       status={status}
       canManage={canManage}
       returnTo={returnTo}
+      justReturned={justReturned}
     />
 
     <p className={styles.note}>

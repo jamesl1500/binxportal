@@ -556,6 +556,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies/invitations/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Invitations */
+        get: operations["list_my_invitations_agencies_invitations_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/invitations/mine/{invitation_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept My Invitation */
+        post: operations["accept_my_invitation_agencies_invitations_mine__invitation_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agencies/invitations/preview": {
         parameters: {
             query?: never;
@@ -928,10 +962,9 @@ export interface paths {
         };
         /**
          * Read Stripe Connect Status
-         * @description ``?stripe=return`` (set by the onboarding return_url) triggers one live
-         *     reconciliation call if the row still looks pending — closes the race
-         *     between the redirect landing back and the v2.core.account.updated event
-         *     destination's webhook.
+         * @description ``?stripe=return`` triggers one live lookup if the row still looks
+         *     pending, so the pages about connecting Stripe don't depend on the account
+         *     webhook having arrived.
          */
         get: operations["read_stripe_connect_status_agencies__agency_id__billing_settings_stripe_status_get"];
         put?: never;
@@ -9436,6 +9469,8 @@ export interface components {
             number: string;
             /** Payment Instructions */
             payment_instructions: string | null;
+            /** Payment Processing Since */
+            payment_processing_since?: string | null;
             /** Payments */
             payments: components["schemas"]["PaymentRead"][];
             /** Project Id */
@@ -9547,6 +9582,8 @@ export interface components {
             issue_date: string;
             /** Number */
             number: string;
+            /** Payment Processing Since */
+            payment_processing_since?: string | null;
             /** Project Id */
             project_id: string | null;
             /** Project Name */
@@ -10517,6 +10554,28 @@ export interface components {
         MessageUpdate: {
             /** Body */
             body: string;
+        };
+        /**
+         * MyAgencyInvitationRead
+         * @description A pending invitation to the signed-in person's own email.
+         */
+        MyAgencyInvitationRead: {
+            /** Agency Name */
+            agency_name: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invited By Name */
+            invited_by_name: string;
+            /** Role */
+            role: string;
         };
         /** MyTaskRead */
         MyTaskRead: {
@@ -11815,6 +11874,7 @@ export interface components {
          *     - ``preparing``: the deposit invoice is being issued (seconds);
          *     - ``due``: issued and unpaid; ``pay_online`` when the agency takes
          *       payments through Stripe;
+         *     - ``processing``: paid by a method that takes days to clear;
          *     - ``paid``;
          *     - ``unavailable``: setting it up stopped, or the invoice was voided; the
          *       agency follows up.
@@ -15113,6 +15173,57 @@ export interface operations {
                 "application/json": components["schemas"]["AgencyInvitationAccept"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_my_invitations_agencies_invitations_mine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAgencyInvitationRead"][];
+                };
+            };
+        };
+    };
+    accept_my_invitation_agencies_invitations_mine__invitation_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

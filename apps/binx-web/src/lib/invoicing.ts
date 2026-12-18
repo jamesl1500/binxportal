@@ -205,16 +205,16 @@ export async function updateBillingSettings(
  *
  * The agency's Connect onboarding status via
  * `GET /agencies/{agencyId}/billing-settings/stripe/status`. Pass
- * `afterReturn: true` right after the onboarding redirect lands back — it
- * asks binx-api to reconcile a still-pending row with one live Stripe call,
- * closing the race with the account.updated webhook.
+ * `checkWithStripe: true` on the pages about connecting Stripe: while the
+ * account is pending, binx-api then asks Stripe directly, so the page is
+ * right even if the account webhook hasn't arrived.
  *
  * @function getStripeConnectStatus
  * @throws {AuthApiError} - Thrown if not authenticated, or the caller isn't a member of this agency.
  */
 export async function getStripeConnectStatus(
   agencyId: string,
-  afterReturn = false,
+  checkWithStripe = false,
 ): Promise<StripeConnectStatus> {
   const headers = await authHeader();
   try {
@@ -222,7 +222,7 @@ export async function getStripeConnectStatus(
       `/agencies/${agencyId}/billing-settings/stripe/status`,
       {
         headers,
-        params: afterReturn ? { stripe: "return" } : undefined,
+        params: checkWithStripe ? { stripe: "return" } : undefined,
       },
     );
     return data;

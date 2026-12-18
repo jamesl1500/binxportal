@@ -71,6 +71,11 @@ const NewInvoicePage = async ({ searchParams }: NewInvoicePageProps) => {
           <InvoiceForm
             agencyId={currentAgency.id}
             services={services}
+            defaultClientId={
+              clients.some((client) => client.id === presetClientId)
+                ? presetClientId
+                : undefined
+            }
             clients={orderedClients.map((client) => ({
               id: client.id,
               name: client.name,

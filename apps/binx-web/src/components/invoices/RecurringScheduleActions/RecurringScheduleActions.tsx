@@ -2,8 +2,8 @@
  * RecurringScheduleActions.tsx
  *
  * Per-row actions for a recurring-invoice schedule: Pause/Resume (toggles
- * `is_active`), Run now (generates an invoice immediately, ignoring
- * `next_run_date`), and Delete. Run now and Delete go through a confirm
+ * `is_active`), Run now (bills the next period immediately; the invoice
+ * is dated for that period and the schedule advances), and Delete. Run now and Delete go through a confirm
  * dialog since both have side effects that can't be undone from here.
  * Owner/admin only — everyone else sees nothing.
  *
@@ -19,6 +19,7 @@ import { useState, useTransition } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { toast } from "sonner";
 
+import { formatIsoDate } from "@/lib/dates";
 import type { RecurringSchedule } from "@/lib/recurring-invoices";
 import {
   deleteRecurringScheduleAction,
@@ -126,8 +127,9 @@ const RecurringScheduleActions = ({
               Run &ldquo;{schedule.title}&rdquo; now?
             </Dialog.Title>
             <Dialog.Description className={styles.dialogDescription}>
-              This generates an invoice immediately, ignoring the next run date,
-              and advances the schedule.
+              This bills the next period, {formatIsoDate(schedule.next_run_date)},
+              right away: the invoice is dated for that period, and the
+              schedule moves on to the one after.
             </Dialog.Description>
             <div className={styles.dialogActions}>
               <button

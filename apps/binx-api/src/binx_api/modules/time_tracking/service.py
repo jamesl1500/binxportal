@@ -11,6 +11,7 @@ import uuid
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from math import ceil
+from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -21,6 +22,7 @@ from binx_api.modules.agencies.models import Agency
 from binx_api.modules.invoicing import service as invoicing_service
 from binx_api.modules.invoicing.models import Invoice
 from binx_api.modules.invoicing.schemas import LineItemInput
+from binx_api.modules.meetings import service as meetings_service
 from binx_api.modules.projects.models import Project, ProjectTask
 from binx_api.modules.time_tracking.models import TimeEntry
 from binx_api.modules.users.models import User
@@ -260,12 +262,15 @@ async def uninvoiced_summary(db: AsyncSession, agency_id: uuid.UUID, *, project_
     }
 
 
-def _entry_line_item(entry: TimeEntry, project_name: str) -> LineItemInput:
+def _entry_line_item(entry: TimeEntry, project_name: str, tz: ZoneInfo) -> LineItemInput:
     rate = entry.hourly_rate_cents
     if rate is None:  # the caller rejects unrated entries first; this narrows the type
         raise HTTPException(status.HTTP_409_CONFLICT, "An entry has no hourly rate")
     hours = (Decimal(entry.duration_minutes) / Decimal(60)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    date_label = entry.started_at.date().isoformat()
+    # The day the work happened where the agency is, written the way the
+    # client reads dates ("Dec 17, 2026"): this text lands on their invoice.
+    day = entry.started_at.astimezone(tz).date()
+    date_label = f"{day:%b} {day.day}, {day.year}"
     description = (
         f"{entry.description} ({project_name}, {date_label})"
         if entry.description
@@ -314,7 +319,8 @@ async def create_invoice_from_entries(
 
     # Stable order so the line items created below line up 1:1 with `entries`.
     entries.sort(key=lambda e: e.started_at)
-    line_items = [_entry_line_item(entry, project.name) for entry in entries]
+    tz = ZoneInfo((await meetings_service.get_or_create_meeting_settings(db, agency)).timezone)
+    line_items = [_entry_line_item(entry, project.name, tz) for entry in entries]
 
     invoice = await invoicing_service.create_invoice(
         db,
