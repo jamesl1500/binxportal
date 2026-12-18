@@ -5,7 +5,8 @@
  * Everything else (plan, imports, online payments) is offered there, when it's
  * useful — see components/dashboard/SetupChecklist. Someone who already has an
  * agency gets a way forward instead of the form, because submitting it again
- * would create a duplicate.
+ * would create a duplicate. Someone with a pending invitation sees it first,
+ * so a new teammate joins their team rather than opening an empty agency.
  *
  * @module apps/binx-web/src/app/(auth)/onboarding/two/page.tsx
  * @author Binx Portal
@@ -14,7 +15,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import AgencyForm from "@/components/forms/onboarding/AgencyForm/AgencyForm";
-import { getCurrentAgencyContext } from "@/lib/agencies";
+import PendingInvitations from "@/components/forms/onboarding/PendingInvitations/PendingInvitations";
+import {
+  getCurrentAgencyContext,
+  getMyAgencyInvitations,
+  type MyAgencyInvitation,
+} from "@/lib/agencies";
 
 import styles from "./page.module.scss";
 
@@ -42,6 +48,28 @@ const OnboardingPage = async () => {
             Create another agency
           </Link>
         </div>
+      </div>
+    );
+  }
+
+  // Never block onboarding on this: without the list, the form still works.
+  const invitations: MyAgencyInvitation[] = await getMyAgencyInvitations().catch(
+    () => [],
+  );
+
+  if (invitations.length > 0) {
+    return (
+      <div>
+        <PendingInvitations invitations={invitations} />
+        <header className={styles.header}>
+          <span className={styles.eyebrow}>Or start your own</span>
+          <h2 className={styles.title}>Name your agency</h2>
+          <p className={styles.subtitle}>
+            Only if you&apos;re setting up a separate workspace, not joining a
+            team.
+          </p>
+        </header>
+        <AgencyForm />
       </div>
     );
   }

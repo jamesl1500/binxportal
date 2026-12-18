@@ -42,9 +42,10 @@ const PageCoachmark = ({
   body,
   side = "bottom",
 }: PageCoachmarkProps) => {
-  const { isPopupDismissed, dismissPopup } = useTutorial();
+  const { isPopupDismissed, dismissPopup, isTourOpen } = useTutorial();
 
-  if (isPopupDismissed(id)) {
+  // One thing at a time: the tip waits until the welcome tour is closed.
+  if (isTourOpen || isPopupDismissed(id)) {
     return null;
   }
 

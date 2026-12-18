@@ -9692,6 +9692,18 @@
             ],
             "title": "Payment Instructions"
           },
+          "payment_processing_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Processing Since"
+          },
           "payments": {
             "items": {
               "$ref": "#/components/schemas/PaymentRead"
@@ -9986,6 +9998,18 @@
           "number": {
             "title": "Number",
             "type": "string"
+          },
+          "payment_processing_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Processing Since"
           },
           "project_id": {
             "anyOf": [
@@ -12987,6 +13011,42 @@
           "body"
         ],
         "title": "MessageUpdate",
+        "type": "object"
+      },
+      "MyAgencyInvitationRead": {
+        "description": "A pending invitation to the signed-in person's own email.",
+        "properties": {
+          "agency_name": {
+            "title": "Agency Name",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invited_by_name": {
+            "title": "Invited By Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agency_name",
+          "role",
+          "invited_by_name",
+          "expires_at"
+        ],
+        "title": "MyAgencyInvitationRead",
         "type": "object"
       },
       "MyTaskRead": {
@@ -16518,7 +16578,7 @@
         "type": "object"
       },
       "ProposalDepositRead": {
-        "description": "Where a signed proposal's deposit stands, for the signer (see\nproposals/deposit.py):\n\n- ``awaiting_countersign``: it's issued once the agency countersigns;\n- ``preparing``: the deposit invoice is being issued (seconds);\n- ``due``: issued and unpaid; ``pay_online`` when the agency takes\n  payments through Stripe;\n- ``paid``;\n- ``unavailable``: setting it up stopped, or the invoice was voided; the\n  agency follows up.",
+        "description": "Where a signed proposal's deposit stands, for the signer (see\nproposals/deposit.py):\n\n- ``awaiting_countersign``: it's issued once the agency countersigns;\n- ``preparing``: the deposit invoice is being issued (seconds);\n- ``due``: issued and unpaid; ``pay_online`` when the agency takes\n  payments through Stripe;\n- ``processing``: paid by a method that takes days to clear;\n- ``paid``;\n- ``unavailable``: setting it up stopped, or the invoice was voided; the\n  agency follows up.",
         "properties": {
           "amount_cents": {
             "title": "Amount Cents",
@@ -24930,6 +24990,84 @@
         ]
       }
     },
+    "/agencies/invitations/mine": {
+      "get": {
+        "operationId": "list_my_invitations_agencies_invitations_mine_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyAgencyInvitationRead"
+                  },
+                  "title": "Response List My Invitations Agencies Invitations Mine Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List My Invitations",
+        "tags": [
+          "agencies"
+        ]
+      }
+    },
+    "/agencies/invitations/mine/{invitation_id}/accept": {
+      "post": {
+        "operationId": "accept_my_invitation_agencies_invitations_mine__invitation_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invitation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invitation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgencyRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept My Invitation",
+        "tags": [
+          "agencies"
+        ]
+      }
+    },
     "/agencies/invitations/preview": {
       "get": {
         "operationId": "preview_invitation_agencies_invitations_preview_get",
@@ -26352,7 +26490,7 @@
     },
     "/agencies/{agency_id}/billing-settings/stripe/status": {
       "get": {
-        "description": "``?stripe=return`` (set by the onboarding return_url) triggers one live\nreconciliation call if the row still looks pending \u2014 closes the race\nbetween the redirect landing back and the v2.core.account.updated event\ndestination's webhook.",
+        "description": "``?stripe=return`` triggers one live lookup if the row still looks\npending, so the pages about connecting Stripe don't depend on the account\nwebhook having arrived.",
         "operationId": "read_stripe_connect_status_agencies__agency_id__billing_settings_stripe_status_get",
         "parameters": [
           {

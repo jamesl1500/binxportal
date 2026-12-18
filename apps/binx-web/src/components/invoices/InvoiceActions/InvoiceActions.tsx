@@ -26,6 +26,7 @@ import {
   issueInvoiceAction,
   voidInvoiceAction,
 } from "@/app/(app)/invoices/actions";
+import { useConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
 import RecordPaymentDialog from "@/components/invoices/RecordPaymentDialog/RecordPaymentDialog";
 
 import styles from "./InvoiceActions.module.scss";
@@ -46,6 +47,7 @@ const InvoiceActions = ({
   clientHasEmail,
 }: InvoiceActionsProps) => {
   const [isPending, startTransition] = useTransition();
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
   const [voidOpen, setVoidOpen] = useState(false);
@@ -91,7 +93,20 @@ const InvoiceActions = ({
             type="button"
             className={styles.ghostDanger}
             disabled={isPending}
-            onClick={() => run(() => deleteInvoiceAction(agencyId, invoice.id))}
+            onClick={async () => {
+              // Deleting a draft can't be undone, and the button sits right
+              // beside "Issue invoice", so ask first (as Void does).
+              const confirmed = await confirm({
+                title: `Delete ${invoice.number}?`,
+                description:
+                  "This draft and its line items are removed for good.",
+                confirmLabel: "Delete draft",
+                tone: "danger",
+              });
+              if (confirmed) {
+                run(() => deleteInvoiceAction(agencyId, invoice.id));
+              }
+            }}
           >
             Delete
           </button>
@@ -130,10 +145,18 @@ const InvoiceActions = ({
             An owner or admin issues invoices.
           </span>
         )}
+        {invoice.payment_processing_since && (
+          <span className={styles.hint} role="status">
+            The client&apos;s online payment is processing. Wait for it to clear
+            before recording another payment or voiding.
+          </span>
+        )}
         {isVoid && (
           <span className={styles.hint}>This invoice was voided.</span>
         )}
       </div>
+
+      {confirmDialog}
 
       <RecordPaymentDialog
         agencyId={agencyId}

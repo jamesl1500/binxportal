@@ -129,7 +129,7 @@ describe("TimeEntriesTable", () => {
       <TimeEntriesTable agencyId={agencyId} projectId={projectId} clientId={clientId} entries={[billableEntry]} tasks={tasks} />,
     );
 
-    await user.click(screen.getByRole("checkbox", { name: "Select entry from Jan 15, 2026" }));
+    await user.click(screen.getByRole("checkbox", { name: "Select entry from Jan 15, 2026: Client call" }));
     await user.click(screen.getByRole("button", { name: "Generate invoice from selected" }));
 
     expect(mockedCreateInvoice).toHaveBeenCalledWith(agencyId, clientId, projectId, ["entry-billable"]);
@@ -173,7 +173,7 @@ describe("TimeEntriesTable", () => {
       <TimeEntriesTable agencyId={agencyId} projectId={projectId} clientId={clientId} entries={[billableEntry]} tasks={tasks} />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Edit entry from Jan 15, 2026" }));
+    await user.click(screen.getByRole("button", { name: "Edit entry from Jan 15, 2026: Client call" }));
     expect(await screen.findByText("Edit time entry")).toBeInTheDocument();
 
     const description = screen.getByLabelText("Description") as HTMLInputElement;
@@ -198,7 +198,7 @@ describe("TimeEntriesTable", () => {
       <TimeEntriesTable agencyId={agencyId} projectId={projectId} clientId={clientId} entries={[billableEntry]} tasks={tasks} />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Delete entry from Jan 15, 2026" }));
+    await user.click(screen.getByRole("button", { name: "Delete entry from Jan 15, 2026: Client call" }));
     expect(await screen.findByText("Delete this time entry?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Delete entry" }));
 

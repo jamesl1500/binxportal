@@ -57,8 +57,9 @@ export async function confirmPaymentAction(
       invoiceId,
       sessionId,
     );
-    if (outcome === "paid") {
-      // The invoice page (and the sidebar's unpaid badge) should reflect it.
+    if (outcome === "paid" || outcome === "processing") {
+      // The invoice page (and the sidebar's unpaid badge) should reflect it:
+      // a processing payment takes the Pay button away.
       revalidatePath("/portal", "layout");
       refresh();
     }

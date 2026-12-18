@@ -32,7 +32,7 @@ from binx_api.modules.proposals.schemas import ProposalDepositRead
 
 settings = get_settings()
 
-DepositStatus = Literal["awaiting_countersign", "preparing", "unavailable", "due", "paid"]
+DepositStatus = Literal["awaiting_countersign", "preparing", "unavailable", "due", "processing", "paid"]
 
 # Invoice display statuses that can still be paid (as in the client portal).
 _PAYABLE = {"sent", "overdue", "partial"}
@@ -61,8 +61,9 @@ async def _state(db: AsyncSession, proposal: Proposal) -> tuple[DepositStatus, I
     invoice, blocked = await _deposit_invoice(db, proposal)
     if invoice is None:
         return ("unavailable" if blocked else "preparing"), None
+    await invoicing_service.resolve_pending_payment(db, invoice)
     if invoicing_service._display_status(invoice) in _PAYABLE:
-        return "due", invoice
+        return ("processing" if invoice.pending_checkout_session_id else "due"), invoice
     return ("paid" if invoice.amount_paid_cents >= invoice.total_cents else "unavailable"), invoice
 
 
@@ -97,6 +98,7 @@ async def _payable(db: AsyncSession, proposal: Proposal) -> tuple[Invoice, Agenc
     if current.status != "due":
         message = {
             "paid": "The deposit is already paid",
+            "processing": invoicing_service.PAYMENT_PROCESSING,
             "preparing": "Your deposit invoice is still being prepared. Try again in a moment.",
             "awaiting_countersign": "The deposit can be paid once the agency has countersigned",
         }.get(current.status, "The deposit can't be paid online. The agency will be in touch.")

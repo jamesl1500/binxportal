@@ -15,6 +15,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { toast } from "sonner";
 
 import type { InvoiceDetail } from "@/lib/invoicing";
+import { localIsoDate } from "@/lib/dates";
 import { formatMoneyCents, PAYMENT_METHOD_LABELS } from "@/lib/money";
 import { addInvoicePaymentAction } from "@/app/(app)/invoices/actions";
 
@@ -36,10 +37,25 @@ const RecordPaymentDialog = ({
   const balance = Math.max(0, invoice.amount_due_cents);
 
   const [amount, setAmount] = useState((balance / 100).toFixed(2));
-  const [paidOn, setPaidOn] = useState(new Date().toISOString().slice(0, 10));
+  const [paidOn, setPaidOn] = useState(() => localIsoDate());
   const [method, setMethod] = useState("bank_transfer");
   const [reference, setReference] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // Start every opening fresh: prefilled with the balance as it is *now*.
+  // The dialog stays mounted between openings, so without this a second
+  // payment reopened with the first one's amount (e.g. $1,000 against a
+  // $3,773.83 balance), method and reference.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setAmount((balance / 100).toFixed(2));
+      setPaidOn(localIsoDate());
+      setMethod("bank_transfer");
+      setReference("");
+    }
+  }
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -59,7 +75,6 @@ const RecordPaymentDialog = ({
         return;
       }
       onOpenChange(false);
-      setReference("");
     } finally {
       setSubmitting(false);
     }

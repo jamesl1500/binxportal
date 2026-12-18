@@ -46,6 +46,31 @@ beforeEach(() => {
 });
 
 describe("InvoiceForm", () => {
+  describe("which client starts selected", () => {
+    const several = [
+      { id: "c1", name: "Acme" },
+      { id: "c2", name: "Globex" },
+    ];
+
+    it("none when there's a choice to make", () => {
+      render(<InvoiceForm agencyId="a1" clients={several} projects={[]} billingSettings={settings} />);
+      expect(screen.getByRole("combobox", { name: "Client" })).toHaveValue("");
+      expect(screen.getByRole("button", { name: "Create draft" })).toBeDisabled();
+    });
+
+    it("the preset client, arriving from its page", () => {
+      render(
+        <InvoiceForm agencyId="a1" clients={several} projects={[]} billingSettings={settings} defaultClientId="c2" />,
+      );
+      expect(screen.getByRole("combobox", { name: "Client" })).toHaveValue("c2");
+    });
+
+    it("the only client, when there is just one", () => {
+      render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} />);
+      expect(screen.getByRole("combobox", { name: "Client" })).toHaveValue("c1");
+    });
+  });
+
   it("computes live totals matching the backend formula", async () => {
     const user = userEvent.setup();
     render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} />);

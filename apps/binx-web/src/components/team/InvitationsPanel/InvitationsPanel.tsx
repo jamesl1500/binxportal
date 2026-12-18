@@ -56,6 +56,14 @@ const InvitationsPanel = ({
   invitations: initialInvitations,
 }: InvitationsPanelProps) => {
   const [invitations, setInvitations] = useState(initialInvitations);
+  // Sending an invite refreshes the route, which hands this panel a new
+  // list. Take it, or the invite just sent never shows up until a reload.
+  const [receivedInvitations, setReceivedInvitations] =
+    useState(initialInvitations);
+  if (initialInvitations !== receivedInvitations) {
+    setReceivedInvitations(initialInvitations);
+    setInvitations(initialInvitations);
+  }
   // Accept links only exist right after a create/resend — keyed by invitation id.
   const [links, setLinks] = useState<Record<string, string>>(() =>
     Object.fromEntries(

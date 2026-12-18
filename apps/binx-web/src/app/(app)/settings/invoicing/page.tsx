@@ -43,7 +43,7 @@ const SettingsInvoicingPage = async ({
 
   const [settings, stripeStatus] = await Promise.all([
     getBillingSettings(currentAgency.id),
-    getStripeConnectStatus(currentAgency.id, stripe === "return"),
+    getStripeConnectStatus(currentAgency.id, true),
   ]);
 
   return (
@@ -59,6 +59,7 @@ const SettingsInvoicingPage = async ({
           agencyId={currentAgency.id}
           status={stripeStatus}
           canManage={canManage}
+          justReturned={stripe === "return"}
         />
       </section>
 

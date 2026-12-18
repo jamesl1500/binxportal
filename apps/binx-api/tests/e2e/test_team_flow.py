@@ -153,3 +153,67 @@ class TestInvitationResendAndHistory:
         history = (await client.get(f"/agencies/{agency_id}/invitations?status=all", headers=owner_headers)).json()
         assert [i["id"] for i in history] == [invitation_id]
         assert history[0]["status"] == "revoked"
+
+
+class TestMyInvitations:
+    """Someone who signs up without the emailed link (or loses it after
+    verifying) still finds the team that invited them, from onboarding."""
+
+    async def test_an_invitee_sees_and_accepts_their_invitation_without_the_link(
+        self, client, db_session, user, email_outbox
+    ) -> None:
+        owner_headers = auth_headers(user)
+        agency_id = (await client.post("/agencies", json={"name": "Cedar Co"}, headers=owner_headers)).json()["id"]
+        invitee = await make_user(db_session, email="Riley.Quinn@example.com", full_name="Riley Quinn")
+        await client.post(
+            f"/agencies/{agency_id}/invitations",
+            json={"email": "riley.quinn@example.com", "role": "admin"},  # matched case-insensitively
+            headers=owner_headers,
+        )
+
+        mine = await client.get("/agencies/invitations/mine", headers=auth_headers(invitee))
+        assert mine.status_code == 200
+        [invitation] = mine.json()
+        assert invitation["agency_name"] == "Cedar Co"
+        assert invitation["role"] == "admin"
+        assert invitation["invited_by_name"] == user.full_name
+
+        accepted = await client.post(
+            f"/agencies/invitations/mine/{invitation['id']}/accept", headers=auth_headers(invitee)
+        )
+        assert accepted.status_code == 200, accepted.text
+        assert accepted.json()["id"] == agency_id
+        assert accepted.json()["role"] == "admin"
+        # Used up: neither listed nor accepted twice.
+        assert (await client.get("/agencies/invitations/mine", headers=auth_headers(invitee))).json() == []
+        again = await client.post(
+            f"/agencies/invitations/mine/{invitation['id']}/accept", headers=auth_headers(invitee)
+        )
+        assert again.status_code == 404
+
+    async def test_someone_else_cannot_accept_it(self, client, db_session, user, other_user, email_outbox) -> None:
+        owner_headers = auth_headers(user)
+        agency_id = (await client.post("/agencies", json={"name": "Cedar Co"}, headers=owner_headers)).json()["id"]
+        invitation = (
+            await client.post(
+                f"/agencies/{agency_id}/invitations",
+                json={"email": "someone.else@example.com", "role": "member"},
+                headers=owner_headers,
+            )
+        ).json()
+        assert (await client.get("/agencies/invitations/mine", headers=auth_headers(other_user))).json() == []
+        stolen = await client.post(
+            f"/agencies/invitations/mine/{invitation['id']}/accept", headers=auth_headers(other_user)
+        )
+        assert stolen.status_code == 404
+
+    async def test_an_unverified_account_sees_nothing(self, client, db_session, user, email_outbox) -> None:
+        owner_headers = auth_headers(user)
+        agency_id = (await client.post("/agencies", json={"name": "Cedar Co"}, headers=owner_headers)).json()["id"]
+        unverified = await make_user(db_session, email="new.person@example.com", is_verified=False)
+        await client.post(
+            f"/agencies/{agency_id}/invitations",
+            json={"email": "new.person@example.com", "role": "member"},
+            headers=owner_headers,
+        )
+        assert (await client.get("/agencies/invitations/mine", headers=auth_headers(unverified))).json() == []

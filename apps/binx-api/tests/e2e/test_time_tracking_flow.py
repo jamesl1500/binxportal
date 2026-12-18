@@ -107,6 +107,35 @@ class TestManualEntryAndInvoicing:
         )
         assert patched.status_code == 409
 
+    async def test_invoice_lines_date_the_work_in_the_agency_time_zone(self, client, db_session, ctx) -> None:
+        agency, agency_client, project, owner = ctx
+        from binx_api.modules.meetings.service import get_or_create_meeting_settings
+
+        meeting_settings = await get_or_create_meeting_settings(db_session, agency)
+        meeting_settings.timezone = "America/New_York"
+        await db_session.commit()
+
+        # 10pm on Jan 1 in New York is already Jan 2 in UTC.
+        manual = await client.post(
+            f"/agencies/{agency.id}/time-entries",
+            json={
+                "project_id": str(project.id),
+                "description": "Late edits",
+                "started_at": "2026-01-02T03:00:00Z",
+                "ended_at": "2026-01-02T04:00:00Z",
+                "hourly_rate_cents": 10000,
+            },
+            headers=auth_headers(owner),
+        )
+        entry_id = manual.json()["id"]
+        invoice = await client.post(
+            f"/agencies/{agency.id}/invoices/from-time-entries",
+            json={"client_id": str(agency_client.id), "project_id": str(project.id), "entry_ids": [entry_id]},
+            headers=auth_headers(owner),
+        )
+        assert invoice.status_code == 201, invoice.text
+        assert invoice.json()["line_items"][0]["description"] == f"Late edits ({project.name}, Jan 1, 2026)"
+
     async def test_generate_invoice_without_rate_fails_clearly(self, client, ctx) -> None:
         agency, agency_client, project, owner = ctx
         manual = await client.post(

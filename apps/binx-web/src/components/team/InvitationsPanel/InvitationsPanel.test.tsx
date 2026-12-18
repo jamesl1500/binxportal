@@ -58,6 +58,15 @@ describe("InvitationsPanel", () => {
     expect(await screen.findByText("https://app.test/auth/accept-invite?token=fresh")).toBeInTheDocument();
   });
 
+  it("shows an invite sent from the form above once the page refreshes", () => {
+    const { rerender } = render(<InvitationsPanel agencyId="a-1" invitations={[]} />);
+    expect(screen.getByText("No pending invitations.")).toBeInTheDocument();
+    rerender(
+      <InvitationsPanel agencyId="a-1" invitations={[invite({ id: "i-new", email: "riley@example.com" })]} />,
+    );
+    expect(screen.getByText("riley@example.com")).toBeInTheDocument();
+  });
+
   it("removes the row when an invitation is revoked", async () => {
     mockedRevoke.mockResolvedValueOnce({});
     const user = userEvent.setup();

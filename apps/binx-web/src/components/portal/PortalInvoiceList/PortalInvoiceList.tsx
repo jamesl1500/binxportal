@@ -28,13 +28,17 @@ const PortalInvoiceList = ({ invoices }: { invoices: PortalInvoice[] }) => {
   const [filter, setFilter] = useState<Filter>("all");
   const now = new Date();
 
+  // "Paid" means paid: a voided invoice is neither owed nor paid, so it
+  // only shows under All.
+  const isPaid = (invoice: PortalInvoice) => invoice.display_status === "paid";
   const unpaidCount = invoices.filter(isUnpaid).length;
+  const paidCount = invoices.filter(isPaid).length;
   const visible = invoices.filter((invoice) =>
     filter === "all"
       ? true
       : filter === "unpaid"
         ? isUnpaid(invoice)
-        : !isUnpaid(invoice),
+        : isPaid(invoice),
   );
 
   return (
@@ -49,7 +53,7 @@ const PortalInvoiceList = ({ invoices }: { invoices: PortalInvoice[] }) => {
           {
             value: "paid",
             label: "Paid",
-            count: invoices.length - unpaidCount,
+            count: paidCount,
           },
         ]}
       />
@@ -64,7 +68,9 @@ const PortalInvoiceList = ({ invoices }: { invoices: PortalInvoice[] }) => {
         <ul className={styles.list}>
           {visible.map((invoice) => {
             const owed = isUnpaid(invoice);
-            const due = owed ? dueLabel(invoice.due_date, now) : null;
+            const processing = Boolean(invoice.payment_processing_since);
+            const due =
+              owed && !processing ? dueLabel(invoice.due_date, now) : null;
             return (
               <li key={invoice.id}>
                 <Link
@@ -98,7 +104,11 @@ const PortalInvoiceList = ({ invoices }: { invoices: PortalInvoice[] }) => {
                       className={styles.due}
                       data-tone={due?.tone ?? "done"}
                     >
-                      {due ? due.label : `Due ${formatDay(invoice.due_date)}`}
+                      {processing
+                        ? "Payment processing"
+                        : due
+                          ? due.label
+                          : `Due ${formatDay(invoice.due_date)}`}
                     </span>
                   </span>
                   <ChevronRight className={styles.chevron} aria-hidden="true" />

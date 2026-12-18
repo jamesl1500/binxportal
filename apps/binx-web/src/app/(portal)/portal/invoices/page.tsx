@@ -12,7 +12,7 @@ import type { Metadata } from "next";
 import { AlertTriangle, CheckCircle2, Wallet } from "lucide-react";
 
 import { formatMoneyCents } from "@/lib/money";
-import { getPortalInvoices } from "@/lib/portal";
+import { getPortalContext, getPortalInvoices } from "@/lib/portal";
 import { isUnpaid } from "@/lib/portal-insights";
 import PortalInvoiceList from "@/components/portal/PortalInvoiceList/PortalInvoiceList";
 import PortalPageHeader from "@/components/portal/PortalPageHeader/PortalPageHeader";
@@ -26,7 +26,15 @@ import styles from "../page.module.scss";
 export const metadata: Metadata = { title: "Invoices" };
 
 const PortalInvoicesPage = async () => {
-  const invoices = await getPortalInvoices();
+  const [invoices, context] = await Promise.all([
+    getPortalInvoices(),
+    getPortalContext(),
+  ]);
+  // Only promise card payment where the agency can take it; otherwise the
+  // invoice page itself explains who to contact.
+  const payHint = context?.agency.stripe_charges_enabled
+    ? " Open one to pay securely by card."
+    : "";
   const currency = invoices[0]?.currency ?? "USD";
   const unpaid = invoices.filter(isUnpaid);
   const overdue = unpaid.filter(
@@ -38,6 +46,10 @@ const PortalInvoicesPage = async () => {
   ) => list.reduce((total, invoice) => total + pick(invoice), 0);
 
   const outstanding = sum(unpaid, (invoice) => invoice.amount_due_cents);
+  // Invoices with money received (a voided one doesn't count).
+  const withPayments = invoices.filter(
+    (invoice) => invoice.amount_paid_cents > 0,
+  );
   const stats: PortalStat[] = [
     {
       label: "Outstanding",
@@ -62,7 +74,10 @@ const PortalInvoicesPage = async () => {
         sum(invoices, (invoice) => invoice.amount_paid_cents),
         currency,
       ),
-      hint: `Across ${invoices.length} invoice${invoices.length === 1 ? "" : "s"}`,
+      hint:
+        withPayments.length > 0
+          ? `Across ${withPayments.length} invoice${withPayments.length === 1 ? "" : "s"}`
+          : "Nothing paid yet",
       icon: CheckCircle2,
       tone: "positive",
     },
@@ -76,7 +91,7 @@ const PortalInvoicesPage = async () => {
           title="Invoices"
           subtitle={
             unpaid.length > 0
-              ? `${formatMoneyCents(outstanding, currency)} outstanding across ${unpaid.length} ${unpaid.length === 1 ? "invoice" : "invoices"}. Open one to pay securely by card.`
+              ? `${formatMoneyCents(outstanding, currency)} outstanding across ${unpaid.length} ${unpaid.length === 1 ? "invoice" : "invoices"}.${payHint}`
               : "You're all paid up — thank you!"
           }
         />

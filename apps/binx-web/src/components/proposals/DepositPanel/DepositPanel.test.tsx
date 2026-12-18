@@ -89,6 +89,10 @@ describe("DepositPanel", () => {
     rerender(<DepositPanel deposit={deposit({ status: "awaiting_countersign" })} agencyName="Northlight" token="tok" />);
     expect(screen.getByText(/once Northlight has countersigned/)).toBeInTheDocument();
 
+    rerender(<DepositPanel deposit={deposit({ status: "processing" })} agencyName="Northlight" token="tok" />);
+    expect(screen.getByText(/Your payment is processing/)).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+
     rerender(<DepositPanel deposit={deposit({ status: "unavailable" })} agencyName="Northlight" token="tok" />);
     expect(screen.getByText(/Northlight will be in touch/)).toBeInTheDocument();
   });

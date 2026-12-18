@@ -23,6 +23,7 @@ import type {
   InvoiceDetail,
   InvoiceInput,
 } from "@/lib/invoicing";
+import { addDaysIso, localIsoDate } from "@/lib/dates";
 import { formatMoneyCents } from "@/lib/money";
 import { lineValuesFromService, type Service } from "@/lib/services-client";
 import ServicePicker from "@/components/services/ServicePicker/ServicePicker";
@@ -57,6 +58,8 @@ interface InvoiceFormProps {
   invoice?: InvoiceDetail;
   /** Active catalog services for "Add from services". */
   services?: Service[];
+  /** Preselects this client (arriving from a client's own page). */
+  defaultClientId?: string;
 }
 
 interface LineRow {
@@ -91,14 +94,6 @@ function centsToInput(cents: number): string {
 function roundHalfUp(value: number): number {
   return Math.round(value);
 }
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-function addDays(iso: string, days: number): string {
-  const d = new Date(`${iso}T00:00:00`);
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-}
 
 const InvoiceForm = ({
   agencyId,
@@ -107,18 +102,23 @@ const InvoiceForm = ({
   billingSettings,
   invoice,
   services = [],
+  defaultClientId,
 }: InvoiceFormProps) => {
   const router = useRouter();
   const isEdit = Boolean(invoice);
   const currency = invoice?.currency ?? billingSettings.currency;
 
   const [clientId, setClientId] = useState(
-    invoice?.client_id ?? clients[0]?.id ?? "",
+    // Never guess between several clients: a silently preselected first
+    // client is how an invoice ends up drafted for the wrong one.
+    invoice?.client_id ??
+      defaultClientId ??
+      (clients.length === 1 ? clients[0].id : ""),
   );
   const [projectId, setProjectId] = useState(invoice?.project_id ?? "");
-  const [issueDate, setIssueDate] = useState(invoice?.issue_date ?? todayIso());
+  const [issueDate, setIssueDate] = useState(invoice?.issue_date ?? localIsoDate());
   const [dueDate, setDueDate] = useState(
-    invoice?.due_date ?? addDays(todayIso(), billingSettings.default_due_days),
+    invoice?.due_date ?? addDaysIso(localIsoDate(), billingSettings.default_due_days),
   );
   const [rows, setRows] = useState<LineRow[]>(
     invoice && invoice.line_items.length > 0

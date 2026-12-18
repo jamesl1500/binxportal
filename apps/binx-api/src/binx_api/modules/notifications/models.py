@@ -39,6 +39,7 @@ notification_categories: list[str] = [
 EVENT_INVITE_ACCEPTED = "invite_accepted"
 EVENT_INVOICE_ISSUED = "invoice_issued"
 EVENT_INVOICE_PAID = "invoice_paid"
+EVENT_INVOICE_PAYMENT_FAILED = "invoice_payment_failed"
 EVENT_PROJECT_ADDED = "project_added"
 EVENT_TASK_ASSIGNED = "task_assigned"
 EVENT_MENTION = "mention"

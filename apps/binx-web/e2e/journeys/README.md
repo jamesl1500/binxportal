@@ -1,0 +1,41 @@
+# Staff journeys
+
+End-to-end specs that follow one person through a whole job, across pages,
+emails and the client portal. The other specs in `e2e/` check single features.
+
+| Spec | Journey |
+| --- | --- |
+| `client-onboarding.spec.ts` | Create a client, brand the portal, invite the contact, who signs up and enters the portal. Edit, archive and restore the client. |
+| `invoicing.spec.ts` | Draft, edit, issue, part-pay and settle an invoice, checking the staff and portal sides. Void one, delete a draft. Run, pause and delete a monthly retainer. |
+| `project-lifecycle.spec.ts` | Start a project from the client page, work the board, log time, bill it, upload a file. The client sees progress but no rates. |
+| `team-and-permissions.spec.ts` | Invite a teammate, who joins from onboarding as an admin. A member does daily work but is not offered what the API refuses. |
+
+They run in their own seeded agency, **Cedar Works** (Scale plan; see
+`DEMO.journeys` in `../fixtures.ts`). Each run seeds it again, so data the
+specs create there is removed next time.
+
+## Running
+
+1. Start the API with `RATE_LIMIT_ENABLED=false` (the specs sign up several
+   people), `SES_FROM_EMAIL=` (so nothing is really emailed) and
+   `EMAIL_OUTBOX_DIR` set to a folder.
+2. Start the web app against that API.
+3. From `apps/binx-web`, with the same `EMAIL_OUTBOX_DIR`:
+
+   ```sh
+   npx playwright test e2e/journeys --project=desktop-chromium
+   ```
+
+For servers on other ports, set `E2E_BASE_URL` and `E2E_API_URL`, and point the
+API's `FRONTEND_URL` at the web app so emailed links work.
+
+## Paying by card
+
+The invoicing journey pays through Stripe Checkout only if Cedar Works has a
+Stripe test account that can take charges. Otherwise it records the payment by
+hand and adds an annotation to the test report.
+
+To turn card payment on, set `E2E_STRIPE_CONNECT_ACCOUNT_ID` (in the
+environment or `apps/binx-api/.env`) to a connected test account that has
+finished Stripe's hosted onboarding. A person has to complete that onboarding:
+it includes a CAPTCHA and accepting Stripe's terms. Use test mode only.

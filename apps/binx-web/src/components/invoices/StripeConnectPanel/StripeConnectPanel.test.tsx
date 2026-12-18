@@ -1,6 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const router = { refresh: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 vi.mock("@/app/(app)/invoices/actions", () => ({ startStripeConnectOnboardingAction: vi.fn() }));
@@ -54,6 +57,40 @@ describe("StripeConnectPanel", () => {
   ])("states the online payment fee when %s", (_label, status) => {
     render(<StripeConnectPanel agencyId="a1" status={status as never} canManage />);
     expect(screen.getByText(/1\.25% per paid invoice for Binx, plus Stripe's processing fee/)).toBeInTheDocument();
+  });
+
+  describe("just back from Stripe", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it("says it's waiting and keeps checking until Stripe approves", () => {
+      const { rerender } = render(<StripeConnectPanel agencyId="a1" status={pending as never} canManage justReturned />);
+      expect(screen.getByRole("status")).toHaveTextContent(/waiting for stripe to approve/i);
+      // Coming back doesn't prove they finished, so the way on stays.
+      expect(screen.getByRole("button", { name: "Continue onboarding" })).toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(15_000));
+      expect(router.refresh).toHaveBeenCalledTimes(3);
+
+      rerender(<StripeConnectPanel agencyId="a1" status={active as never} canManage justReturned />);
+      expect(screen.getByText(/clients can pay invoices online/i)).toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(60_000));
+      expect(router.refresh).toHaveBeenCalledTimes(3);
+    });
+
+    it("stops checking after five minutes", () => {
+      render(<StripeConnectPanel agencyId="a1" status={pending as never} canManage justReturned />);
+      act(() => void vi.advanceTimersByTime(20 * 60_000));
+      expect(router.refresh).toHaveBeenCalledTimes(60);
+      expect(screen.getByText(/onboarding incomplete/i)).toBeInTheDocument();
+    });
+  });
+
+  it("doesn't poll on an ordinary visit", () => {
+    vi.useFakeTimers();
+    render(<StripeConnectPanel agencyId="a1" status={pending as never} canManage />);
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(router.refresh).not.toHaveBeenCalled();
+    vi.useRealTimers();
   });
 
   it("hides the button and shows a note for a non-manager", () => {

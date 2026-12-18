@@ -288,7 +288,7 @@ class TestConnectWebhookRouter:
 class TestConnectAccountWebhookRouter:
     """The v2 Core Account event destination — a **thin** event, so unlike
     ``/connect`` above there's no embedded object to sign a fake payload
-    around; the handler calls ``fetch_related_object_async()`` to get the
+    around; the handler calls ``retrieve_connect_account`` to get the
     current Account, which is mocked at the ``stripe_client`` boundary (same
     "one monkeypatchable function per real network call" pattern as every
     other Stripe call in this module — see core/stripe_client.py)."""
@@ -307,8 +307,17 @@ class TestConnectAccountWebhookRouter:
         )
         assert resp.status_code == 503
 
-    async def test_account_updated_syncs_status_and_replay_is_a_no_op(
-        self, db_session, client, monkeypatch: pytest.MonkeyPatch
+    @pytest.mark.parametrize(
+        "event_type",
+        [
+            "v2.core.account.updated",
+            # What Stripe actually sends when card payments go live.
+            "v2.core.account[configuration.merchant].capability_status_updated",
+            "v2.core.account[requirements].updated",
+        ],
+    )
+    async def test_account_events_sync_status_and_replay_is_a_no_op(
+        self, db_session, client, monkeypatch: pytest.MonkeyPatch, event_type: str
     ) -> None:
         monkeypatch.setattr(stripe_client.settings, "stripe_connect_account_webhook_secret", "whsec_test_fake")
         owner = await make_user(db_session)
@@ -317,14 +326,17 @@ class TestConnectAccountWebhookRouter:
         settings_row.stripe_connect_account_id = "acct_123"
         await db_session.commit()
 
-        async def fake_fetch_related_object_async():
-            return make_v2_account("acct_123", card_payments_active=True, payouts_active=False)
+        async def fake_retrieve(account_id, params=None):
+            # Like Stripe: no configuration unless it's asked for.
+            included = "configuration.merchant" in (params or {}).get("include", [])
+            return make_v2_account(account_id, card_payments_active=True, payouts_active=False, has_merchant=included)
+
+        monkeypatch.setattr(stripe_client, "retrieve_connect_account", fake_retrieve)
 
         fake_notification = SimpleNamespace(
             id="evt_connect_1",
-            type="v2.core.account.updated",
+            type=event_type,
             related_object=SimpleNamespace(id="acct_123"),
-            fetch_related_object_async=fake_fetch_related_object_async,
         )
         # stripe_events.py does `from stripe_client import
         # parse_connect_account_event_notification`, binding its own name —
@@ -341,7 +353,7 @@ class TestConnectAccountWebhookRouter:
         assert settings_row.stripe_connect_charges_enabled is True
 
         # A redelivered event (same id) must not error — the ledger
-        # short-circuits before the handler (and fake_fetch, if it were
+        # short-circuits before the handler (and fake_retrieve, if it were
         # tracked) would re-run.
         second = await client.post(
             "/webhooks/stripe/connect-account", content=b"{}", headers={"stripe-signature": "t=1,v1=x"}

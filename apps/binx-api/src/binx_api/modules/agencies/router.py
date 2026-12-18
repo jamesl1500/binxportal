@@ -41,6 +41,7 @@ from binx_api.modules.agencies.schemas import (
     AgencyUpdate,
     ClientBrandingRead,
     ClientBrandingUpdate,
+    MyAgencyInvitationRead,
 )
 from binx_api.modules.client_portal import service as portal_service
 from binx_api.modules.client_portal.schemas import (
@@ -228,6 +229,28 @@ async def preview_invitation(db: DbSession, token: str) -> AgencyInvitationPrevi
     return AgencyInvitationPreview(
         agency_name=agency.name, role=invitation.role, invited_by_name=inviter.full_name, email=invitation.email
     )
+
+
+@router.get("/invitations/mine", response_model=list[MyAgencyInvitationRead])
+async def list_my_invitations(db: DbSession, current_user: CurrentUser) -> list[MyAgencyInvitationRead]:
+    rows = await service.list_my_invitations(db, current_user)
+    return [
+        MyAgencyInvitationRead(
+            id=invitation.id,
+            agency_name=agency.name,
+            role=invitation.role,
+            invited_by_name=inviter.full_name,
+            expires_at=invitation.expires_at,
+        )
+        for invitation, agency, inviter in rows
+    ]
+
+
+@router.post("/invitations/mine/{invitation_id}/accept", response_model=AgencyRead)
+async def accept_my_invitation(db: DbSession, current_user: CurrentUser, invitation_id: uuid.UUID) -> AgencyRead:
+    agency, role = await service.accept_my_invitation(db, invitation_id, accepting_user=current_user)
+    profile = await service.get_or_create_agency_profile(db, agency)
+    return _agency_read(agency, role, logo_storage_path=profile.logo_storage_path)
 
 
 @router.post("/invitations/accept", response_model=AgencyRead)

@@ -8,7 +8,8 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from binx_api.core.config import get_settings
-from binx_api.core.error_handling import init_sentry, install_error_handling
+from binx_api.core.error_handling import app_error_handler, init_sentry, install_error_handling
+from binx_api.core.errors import TooManyRequests
 from binx_api.core.rate_limit import limiter
 from binx_api.modules.activity.router import router as activity_router
 from binx_api.modules.admin.router import router as admin_router
@@ -62,13 +63,22 @@ from binx_api.modules.users.router import router as users_router
 logging.basicConfig(level=logging.INFO)
 
 
-def _on_rate_limited(request: Request, exc: Exception) -> Response:
-    """slowapi's 429 handler, typed the way Starlette's handler registry
-    expects (any ``Exception``). Only ever registered for
-    ``RateLimitExceeded``; anything else is re-raised untouched."""
+async def _on_rate_limited(request: Request, exc: Exception) -> Response:
+    """A 429 in the same shape as every other error (``detail`` + ``code``),
+    so binx-web shows "Too many requests…" instead of its generic fallback:
+    slowapi's own body is ``{"error": "Rate limit exceeded: …"}``, which no
+    caller reads. slowapi's handler still runs for its rate-limit headers
+    (``Retry-After`` and friends, when enabled). Typed the way Starlette's
+    handler registry expects (any ``Exception``); only ever registered for
+    ``RateLimitExceeded``, anything else is re-raised untouched."""
     if not isinstance(exc, RateLimitExceeded):
         raise exc
-    return _rate_limit_exceeded_handler(request, exc)
+    slowapi_response = _rate_limit_exceeded_handler(request, exc)
+    response = await app_error_handler(request, TooManyRequests())
+    for name, value in slowapi_response.headers.items():
+        if name.lower() == "retry-after" or name.lower().startswith("x-ratelimit"):
+            response.headers[name] = value
+    return response
 
 
 @asynccontextmanager

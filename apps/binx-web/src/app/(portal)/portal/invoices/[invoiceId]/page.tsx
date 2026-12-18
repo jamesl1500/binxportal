@@ -91,6 +91,7 @@ const PortalInvoiceDetailPage = async ({
           currency={invoice.currency}
           agencyName={context?.agency.name ?? "the agency"}
           stripeReady={context?.agency.stripe_charges_enabled ?? false}
+          processing={Boolean(invoice.payment_processing_since)}
         />
       )}
 

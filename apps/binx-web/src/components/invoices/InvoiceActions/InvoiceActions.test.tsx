@@ -31,6 +31,12 @@ beforeEach(() => {
 });
 
 describe("InvoiceActions", () => {
+  it("warns staff while the client's online payment is processing", () => {
+    const processing = { ...(invoice("sent") as object), payment_processing_since: "2026-12-18T00:00:00Z" } as never;
+    render(<InvoiceActions agencyId="a1" invoice={processing} canManage clientHasEmail />);
+    expect(screen.getByRole("status")).toHaveTextContent(/online payment is processing/i);
+  });
+
   it("draft + canManage shows Edit, Delete and Issue", () => {
     render(<InvoiceActions agencyId="a1" invoice={invoice("draft")} canManage clientHasEmail />);
     expect(screen.getByRole("link", { name: "Edit" })).toHaveAttribute("href", "/invoices/i1/edit");
@@ -44,10 +50,20 @@ describe("InvoiceActions", () => {
     expect(screen.getByText(/owner or admin issues invoices/i)).toBeInTheDocument();
   });
 
-  it("deletes a draft through the action", async () => {
+  it("deletes a draft only after confirming", async () => {
     render(<InvoiceActions agencyId="a1" invoice={invoice("draft")} canManage clientHasEmail />);
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("Delete INV-0001?")).toBeInTheDocument();
+    expect(del).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Delete draft" }));
     expect(del).toHaveBeenCalledWith("a1", "i1");
+  });
+
+  it("keeps the draft when the delete is cancelled", async () => {
+    render(<InvoiceActions agencyId="a1" invoice={invoice("draft")} canManage clientHasEmail />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(del).not.toHaveBeenCalled();
   });
 
   it("issues a draft via the confirm dialog", async () => {
@@ -114,6 +130,7 @@ describe("InvoiceActions", () => {
     del.mockResolvedValueOnce({ error: "Cannot delete an issued invoice" } as never);
     render(<InvoiceActions agencyId="a1" invoice={invoice("draft")} canManage clientHasEmail />);
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete draft" }));
     expect(toast.error).toHaveBeenCalledWith("Cannot delete an issued invoice");
   });
 });

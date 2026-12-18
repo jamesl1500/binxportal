@@ -797,6 +797,7 @@ async def _portal_invoice_or_404(db, agency_id: uuid.UUID, client_id: uuid.UUID,
 async def read_invoice(db: DbSession, membership: PortalContext, invoice_id: uuid.UUID) -> InvoiceDetailRead:
     agency, client, _contact = membership
     invoice = await _portal_invoice_or_404(db, agency.id, client.id, invoice_id)
+    await invoicing_service.resolve_pending_payment(db, invoice)
     return _detail_read(invoice, *(await invoicing_service.get_invoice_context(db, invoice)))
 
 
