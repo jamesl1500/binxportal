@@ -168,7 +168,11 @@ test("project lifecycle: start a project for a client, work the board, track tim
     // Billed entries are locked and no longer count as uninvoiced.
     await page.goto(`${projectUrl}/time`);
     await expect(page.getByText("Uninvoiced billable amount", { exact: true }).locator("xpath=following-sibling::p[1]")).toHaveText("$0.00");
-    await expect(page.getByRole("button", { name: /^Edit entry/ })).toHaveCount(0);
+    for (const action of [/^Edit entry/, /^Delete entry/]) {
+      const buttons = page.getByRole("button", { name: action });
+      await expect(buttons).toHaveCount(2);
+      for (const button of await buttons.all()) await expect(button).toBeDisabled();
+    }
   });
 
   await test.step("share a file on the project", async () => {

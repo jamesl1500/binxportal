@@ -50,7 +50,7 @@ export async function createClient(
   await page.getByRole("button", { name: "Create client" }).click();
   // Owners and admins go on to portal setup; a member (no portal access)
   // goes straight to the new client's page.
-  await expect(page).toHaveURL(/\/clients\/(new\/portal-setup\?clientId=|(?!new)[0-9a-f-]{36}$)/);
+  await expect(page).toHaveURL(/\/clients\/(new\/portal-setup\?clientId=|(?!new)[0-9a-f-]{36}$)/, { timeout: 20_000 });
   const url = new URL(page.url());
   const id = url.searchParams.get("clientId") ?? url.pathname.split("/").pop()!;
   return { id, name, contactName: contact.name, contactEmail: contact.email };

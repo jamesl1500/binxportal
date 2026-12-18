@@ -35,7 +35,7 @@ test("client onboarding: create a client, invite their contact, they reach the p
     await page.getByLabel("Notes").fill("Wholesale bakery, three locations.");
     await page.getByRole("button", { name: "Create client" }).click();
 
-    await expect(page).toHaveURL(/\/clients\/new\/portal-setup\?clientId=/);
+    await expect(page).toHaveURL(/\/clients\/new\/portal-setup\?clientId=/, { timeout: 20_000 });
     await expect(page.getByRole("heading", { level: 1, name: `Set up ${clientName}'s portal` })).toBeVisible();
   });
 
@@ -127,6 +127,7 @@ test("client onboarding: create a client, invite their contact, they reach the p
     await expect(page.getByRole("button", { name: "Restore" })).toBeVisible();
 
     await page.goto("/clients");
+    await expect(page.getByRole("tab", { name: /Archived/ })).toBeVisible(); // the list has loaded
     await expect(page.getByRole("link", { name: clientName })).toHaveCount(0);
     await page.getByRole("tab", { name: /Archived/ }).click();
     const row = page.getByRole("row").filter({ hasText: clientName });

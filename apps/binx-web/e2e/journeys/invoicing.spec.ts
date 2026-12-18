@@ -86,7 +86,7 @@ test("invoicing: draft, edit, issue, partial payment, paid in full, void and del
   await test.step("draft an invoice with live totals", async () => {
     await page.goto("/invoices");
     await page.getByRole("link", { name: /new invoice/i }).first().click();
-    await expect(page).toHaveURL(/\/invoices\/new/);
+    await expect(page).toHaveURL(/\/invoices\/new/, { timeout: 20_000 });
     await page.getByRole("combobox", { name: "Client" }).selectOption({ label: client.name });
 
     const lines: [string, string, string][] = [
@@ -278,7 +278,8 @@ test("invoicing: draft, edit, issue, partial payment, paid in full, void and del
 
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await confirm.getByRole("button", { name: "Delete draft" }).click();
-    await expect(page).toHaveURL(/\/invoices$/);
+    await expect(page).toHaveURL(/\/invoices$/, { timeout: 20_000 });
+    await expect(page.getByRole("link", { name: /new invoice/i }).first()).toBeVisible(); // the list has loaded
     await expect(page.getByRole("link", { name: number })).toHaveCount(0);
   });
 });

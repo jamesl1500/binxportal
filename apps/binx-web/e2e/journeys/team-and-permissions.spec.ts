@@ -82,6 +82,7 @@ test("team: invite a teammate by email; they join with the right role", async ({
     await page.goto("/team");
     await expect(page.getByRole("main").getByText(name)).toBeVisible();
     await page.goto("/team/invitations");
+    await expect(page.getByRole("button", { name: "Send invite" })).toBeVisible(); // the page has loaded
     await expect(page.getByRole("row").filter({ hasText: email }).filter({ hasText: /pending/i })).toHaveCount(0);
   });
 });
