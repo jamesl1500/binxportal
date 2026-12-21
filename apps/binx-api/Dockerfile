@@ -53,5 +53,11 @@ EXPOSE 8000
 # current) before exec'ing uvicorn — keeps migrations in lock-step with each
 # deploy without a separate one-off task. See main() in src/binx_api/__init__.py
 # for why this bypasses it: that hardcodes uvicorn's --reload for local dev.
+#
+# --timeout-keep-alive: binx-web's server (Node ≥ 19) keeps idle connections to
+# this API for 5s, and uvicorn's own default is also 5s. When both expire
+# together, Node reuses a socket uvicorn has just closed and the page fails
+# with ECONNRESET (a 500 for the visitor). The server must hold idle
+# connections longer than its client does.
 ENTRYPOINT ["docker-entrypoint.sh"]
-CMD ["uvicorn", "binx_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "binx_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-keep-alive", "75"]

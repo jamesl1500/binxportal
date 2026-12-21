@@ -226,6 +226,17 @@ describe("columns", () => {
     await waitFor(() => expect(actions.decideApproval).toHaveBeenCalledWith("col1", "approved"));
     await waitFor(() => expect(useBoardStore.getState().itemsById.b.approval_status).toBe("approved"));
   });
+
+  it("moves the minimap aside while a card is selected, so its toolbar is never under it", () => {
+    useBoardStore.getState().seed("b1", [item({ approval_status: "pending" })], "u2");
+    render(<BoardCanvas actions={makeActions()} imageUrl={img} {...client} />);
+    const slot = () => screen.getByLabelText(/^Canvas overview/).parentElement!;
+    expect(slot()).not.toHaveAttribute("data-hidden");
+
+    fireEvent.pointerDown(screen.getByText("seeded note"));
+    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    expect(slot()).toHaveAttribute("data-hidden");
+  });
 });
 
 describe("nested boards", () => {

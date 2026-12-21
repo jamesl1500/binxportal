@@ -65,6 +65,7 @@ export async function inviteAndSignInContact(
   page: Page,
   browser: Browser,
   client: JourneyClient,
+  { skipTour = true }: { skipTour?: boolean } = {},
 ): Promise<{ context: BrowserContext; portal: Page }> {
   if (!EMAIL_OUTBOX) throw new Error("Portal journeys need EMAIL_OUTBOX_DIR to read the invite email");
   const invite = page.getByRole("region", { name: "Invite them in" });
@@ -86,10 +87,37 @@ export async function inviteAndSignInContact(
   await portal.goto(linkIn(verifyMail.body, /./));
   await portal.getByRole("button", { name: `Enter ${client.name}'s portal` }).click({ timeout: 20_000 });
   await expect(portal).toHaveURL(/\/portal$/, { timeout: 20_000 });
-  const skipTour = portal.getByRole("button", { name: "Skip tour" });
-  await skipTour.click();
-  await expect(skipTour).toHaveCount(0);
+  if (skipTour) {
+    const skip = portal.getByRole("button", { name: "Skip tour" });
+    await skip.click();
+    await expect(skip).toHaveCount(0);
+  }
   return { context, portal };
+}
+
+/**
+ * Starts an active project for the client through the New project wizard,
+ * with Jamie Park on the team as Designer. Returns the project's id.
+ */
+export async function startProject(page: Page, client: JourneyClient, name: string): Promise<string> {
+  await page.goto(`/projects/new?clientId=${client.id}`);
+  await expect(page.getByRole("combobox", { name: "Client" })).toHaveValue(client.id);
+  await page.getByLabel("Project name").fill(name);
+  await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Active" });
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Task tags" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Member roles" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("combobox", { name: "Add a teammate" }).selectOption({ label: DEMO.journeys.member.name });
+  await page.getByRole("button", { name: "Add to team" }).click();
+  await page.getByRole("combobox", { name: `Role for ${DEMO.journeys.member.name}` }).selectOption({ label: "Designer" });
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page.getByRole("heading", { name: `${name} is ready` })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Skip" }).click();
+  await page.waitForURL(/\/projects\/[0-9a-f-]{36}$/);
+  return new URL(page.url()).pathname.split("/").pop()!;
 }
 
 /** A client in Cedar Works whose contact is signed in to the portal. */

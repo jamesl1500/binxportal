@@ -982,7 +982,10 @@ const BoardCanvas = ({
             />
           )}
 
-          <div className={styles.minimapSlot}>
+          {/* Stepped aside while a card is selected: it sits above every
+              card, and a card's toolbar (Approve, Request changes, Send)
+              often wraps down into this corner. */}
+          <div className={styles.minimapSlot} data-hidden={selectedId !== null || undefined}>
             <BoardMinimap
               items={measured}
               pan={pan}

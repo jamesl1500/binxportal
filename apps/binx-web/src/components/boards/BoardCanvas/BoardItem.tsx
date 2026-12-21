@@ -18,7 +18,7 @@
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   History,
@@ -111,6 +111,7 @@ const BoardItemView = ({ item, inColumn = false }: BoardItemProps) => {
   const resizeRef = useRef<Resize | null>(null);
   const textRef = useRef<HTMLTextAreaElement | null>(null);
   const cancelledRef = useRef(false);
+  const barRef = useRef<HTMLDivElement | null>(null);
 
   const autoEdit = autoEditId === item.id;
   const [editing, setEditing] = useState(autoEdit && item.type === "note");
@@ -166,6 +167,28 @@ const BoardItemView = ({ item, inColumn = false }: BoardItemProps) => {
     observer.observe(el);
     return () => observer.disconnect();
   }, [item.id, inColumn, setSize]);
+
+  // Keep the selected card's action bar inside the canvas: the bar is wider
+  // than the card and opens to its right, so on a card near the right edge
+  // the canvas clipped the end of it — which is where Approve sits for a
+  // client. Slide it left by however far it runs past the edge (never past
+  // the canvas's left edge). Runs after every render while selected, since
+  // the bar's contents (confirm rows, the changes note) change its width.
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    bar.style.translate = "";
+    const surface = bar.closest("[data-surface]");
+    if (!surface || !bar.offsetWidth) return;
+    const box = bar.getBoundingClientRect();
+    const edge = surface.getBoundingClientRect();
+    const gap = 8;
+    const overflow = Math.min(box.right - (edge.right - gap), box.left - (edge.left + gap));
+    if (overflow <= 0) return;
+    // The bar lives inside the zoomed layer: convert screen px to its own.
+    const scale = box.width / bar.offsetWidth;
+    bar.style.translate = `${-overflow / scale}px 0`;
+  });
 
   const versionSuffix =
     item.version_number != null ? ` (v${item.version_number})` : "";
@@ -626,6 +649,7 @@ const BoardItemView = ({ item, inColumn = false }: BoardItemProps) => {
       {selected && (
         <>
           <div
+            ref={barRef}
             className={styles.itemBar}
             onPointerDown={(e) => e.stopPropagation()}
           >
