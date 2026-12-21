@@ -26,6 +26,14 @@ const FIRST = { subtotal: 6046, discount: 604.6, tax: 448.92, total: 5890.32 };
 const EDITED = { subtotal: 4900, discount: 490, tax: 363.83, total: 4773.83 };
 const PARTIAL = 1000;
 
+// A new invoice is due the agency's default 14 days after today, counted in
+// the browser's local date (InvoiceForm's localIsoDate), which is this
+// machine's too.
+const DUE = new Date();
+DUE.setDate(DUE.getDate() + 14);
+const DUE_LONG = DUE.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+const DUE_SHORT = DUE.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+
 type Totals = typeof FIRST;
 
 /** The value (<dd>) next to an exact term (<dt>). */
@@ -141,7 +149,7 @@ test("invoicing: draft, edit, issue, partial payment, paid in full, void and del
 
     const mail = await readEmail(client.contactEmail, new RegExp(`Invoice ${invoiceNumber} from ${DEMO.journeys.agency}`));
     expect(mail.body).toContain("Amount due: 4,773.83 USD");
-    expect(mail.body).toContain("Due date: January 1, 2027");
+    expect(mail.body).toContain(`Due date: ${DUE_LONG}`);
     // The contact has a portal login, so the email links straight to the invoice.
     emailLink = linkIn(mail.body, /^\/portal\/invoices\/[0-9a-f-]{36}$/);
   });
@@ -151,7 +159,7 @@ test("invoicing: draft, edit, issue, partial payment, paid in full, void and del
     await expect(client.portal.getByText(`${usd(EDITED.total)} outstanding across 1 invoice`)).toBeVisible();
     await client.portal.goto(emailLink);
     await expect(client.portal.getByRole("heading", { level: 1, name: invoiceNumber }).first()).toBeVisible();
-    await expect(client.portal.getByText(`${usd(EDITED.total)} due Jan 1, 2027`)).toBeVisible();
+    await expect(client.portal.getByText(`${usd(EDITED.total)} due ${DUE_SHORT}`)).toBeVisible();
     await expectTotals(client.portal.getByRole("article"), EDITED);
     // Staff-only figures never reach the client.
     await expect(client.portal.getByText(/Binx fee|You keep|take-home/)).toHaveCount(0);
@@ -176,7 +184,7 @@ test("invoicing: draft, edit, issue, partial payment, paid in full, void and del
       await expect(termValue(invoice, "Balance due")).toHaveText(usd(EDITED.total - PARTIAL));
       await expect(invoice.getByRole("listitem").filter({ hasText: "Check #1042" })).toContainText(usd(PARTIAL));
     }
-    await expect(client.portal.getByText(`${usd(EDITED.total - PARTIAL)} due Jan 1, 2027`)).toBeVisible();
+    await expect(client.portal.getByText(`${usd(EDITED.total - PARTIAL)} due ${DUE_SHORT}`)).toBeVisible();
   });
 
   await test.step("the rest is paid: online by card when Stripe is ready, otherwise recorded by hand", async () => {

@@ -15,4 +15,6 @@ def main() -> None:
 
     import uvicorn
 
-    uvicorn.run("binx_api.main:app", host="0.0.0.0", port=8000, reload=True)
+    # Longer than binx-web's 5s idle keep-alive, or a reused socket can be
+    # reset mid-request (see the Dockerfile's CMD).
+    uvicorn.run("binx_api.main:app", host="0.0.0.0", port=8000, reload=True, timeout_keep_alive=75)

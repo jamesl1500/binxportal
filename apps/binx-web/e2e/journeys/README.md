@@ -1,7 +1,9 @@
-# Staff journeys
+# Journeys
 
 End-to-end specs that follow one person through a whole job, across pages,
 emails and the client portal. The other specs in `e2e/` check single features.
+
+## Staff journeys
 
 | Spec | Journey |
 | --- | --- |
@@ -9,6 +11,18 @@ emails and the client portal. The other specs in `e2e/` check single features.
 | `invoicing.spec.ts` | Draft, edit, issue, part-pay and settle an invoice, checking the staff and portal sides. Void one, delete a draft. Run, pause and delete a monthly retainer. |
 | `project-lifecycle.spec.ts` | Start a project from the client page, work the board, log time, bill it, upload a file. The client sees progress but no rates. |
 | `team-and-permissions.spec.ts` | Invite a teammate, who joins from onboarding as an admin. A member does daily work but is not offered what the API refuses. |
+
+## Client journeys
+
+These follow the client's contact through the portal. The agency's side
+appears only to set things up or to check what the client did.
+
+| Spec | Journey |
+| --- | --- |
+| `client-first-visit.spec.ts` | Take the portal tour and work through the getting-started checklist. Meet the team. Sign out, reset a forgotten password and sign back in. |
+| `client-proposals.spec.ts` | Review a proposal, sign it and get the signed record by email, on a certificate page and as a PDF. Decline a second proposal with a reason the agency sees. |
+| `client-project.spec.ts` | Answer a kickoff questionnaire. On the project canvas, request changes with a note, comment on a card, approve the revised card and add an idea. |
+| `client-keeping-in-touch.spec.ts` | Book a meeting and cancel it, then have the agency cancel one (the client is emailed). Reply to a message from the agency. Send feedback about the portal to Binx. |
 
 They run in their own seeded agency, **Cedar Works** (Scale plan; see
 `DEMO.journeys` in `../fixtures.ts`). Each run seeds it again, so data the

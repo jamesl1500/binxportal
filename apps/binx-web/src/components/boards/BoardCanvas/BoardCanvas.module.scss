@@ -292,6 +292,12 @@ $rail-width: 4.25rem;
   @media (min-width: 48rem) {
     display: block;
   }
+
+  &[data-hidden] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
 }
 
 // The "paste a link" prompt — floats top-centre of the board.
