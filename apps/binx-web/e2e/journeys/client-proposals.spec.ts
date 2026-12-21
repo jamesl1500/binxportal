@@ -86,7 +86,9 @@ test("client proposals: review and sign one, decline another with a reason", asy
   });
 
   await test.step("they read the scope and price, then sign it", async () => {
-    await expect(portal.getByRole("heading", { level: 1, name: signTitle }).first()).toBeVisible();
+    // One h1 (the page header); the document's own title sits below it.
+    await expect(portal.getByRole("heading", { level: 1 })).toHaveText(signTitle);
+    await expect(portal.getByRole("heading", { level: 2, name: signTitle })).toBeVisible();
     await expect(portal.getByText("Read it through, then sign or decline at the bottom.")).toBeVisible();
     await expect(portal.getByText("Logo, palette and a one-page brand guide.")).toBeVisible();
     await expect(portal.getByRole("row", { name: new RegExp(service) })).toContainText(usd(6400));

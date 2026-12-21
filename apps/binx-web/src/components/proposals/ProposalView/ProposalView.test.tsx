@@ -128,4 +128,14 @@ describe("ProposalView", () => {
     expect(screen.getByText("Decline reason")).toBeInTheDocument();
     expect(screen.getByText("Went with another agency")).toBeInTheDocument();
   });
+
+  it("titles the proposal with the page's h1, unless the page already has one", () => {
+    const { unmount } = render(<ProposalView proposal={makeProposal({})} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Website redesign" })).toBeInTheDocument();
+    unmount();
+
+    render(<ProposalView proposal={makeProposal({})} titleAs="h2" />);
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Website redesign" })).toBeInTheDocument();
+  });
 });

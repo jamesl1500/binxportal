@@ -38,6 +38,9 @@ interface ProposalViewProps {
   certificateHref?: string;
   /** Set while the recipient can still pick a package / add-ons. */
   choose?: ChooseTarget;
+  /** The title's heading level. A page that already has its own h1 (the
+   * portal's page header) passes "h2", so the page has one h1. */
+  titleAs?: "h1" | "h2";
 }
 
 function formatDate(iso: string): string {
@@ -58,6 +61,7 @@ const ProposalView = ({
   attachmentHrefBase,
   certificateHref,
   choose,
+  titleAs: Title = "h1",
 }: ProposalViewProps) => {
   const currency = proposal.currency;
 
@@ -65,7 +69,7 @@ const ProposalView = ({
     <article className={styles.proposal}>
       <header className={styles.header}>
         <div>
-          <h1 className={styles.title}>{proposal.title}</h1>
+          <Title className={styles.title}>{proposal.title}</Title>
           <span className={styles.status} data-status={proposal.display_status}>
             {proposalStatusLabel(proposal.display_status)}
           </span>

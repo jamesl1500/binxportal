@@ -70,6 +70,7 @@ const PortalProposalDetailPage = async ({
 
       <ProposalView
         proposal={proposal}
+        titleAs="h2"
         attachmentHrefBase={`/api/portal/proposals/${proposal.id}/attachments`}
         certificateHref={
           proposal.status === "signed"

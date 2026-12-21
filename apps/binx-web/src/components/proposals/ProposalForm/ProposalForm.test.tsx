@@ -22,6 +22,7 @@ vi.mock("@/app/(app)/proposals/templates/actions", () => ({
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 import { createProposalAction } from "@/app/(app)/proposals/actions";
+import { localIsoDate } from "@/lib/dates";
 import { createTemplateAction, updateTemplateAction } from "@/app/(app)/proposals/templates/actions";
 
 import ProposalForm from "./ProposalForm";
@@ -527,10 +528,11 @@ describe("ProposalForm", () => {
       expect(screen.getByLabelText("Line 3 package")).toHaveValue("c");
       expect(screen.getByLabelText("Line 4 type")).toHaveValue("add_on");
       expect(screen.getByLabelText("Deposit (% of the total)")).toHaveValue(25);
-      // Valid until: 30 days from today.
+      // Valid until: 30 days from today, in local time like the form (a
+      // UTC date is a day ahead in the evening west of UTC).
       const expected = new Date();
       expected.setDate(expected.getDate() + 30);
-      expect(screen.getByLabelText("Valid until")).toHaveValue(expected.toISOString().slice(0, 10));
+      expect(screen.getByLabelText("Valid until")).toHaveValue(localIsoDate(expected));
       // Discovery + Ten pages, + 10% tax.
       expect(screen.getByText("Total").nextSibling).toHaveTextContent("$8,800.00");
 
