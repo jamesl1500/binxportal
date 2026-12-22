@@ -67,7 +67,7 @@ const SNAPSHOT = [
   ...(ROUND.amount ? [{ label: "Raising", value: ROUND.amount }] : []),
   { label: "Product", value: "Live and self-serve" },
   { label: "Pricing", value: `Free, then $${lowestPaid}–$${highest}/mo` },
-  { label: "Payments", value: `${PLATFORM_FEE_LABEL} of invoices paid online` },
+  { label: "Payments", value: `${PLATFORM_FEE_LABEL} of online payments, Free plan only` },
 ];
 
 const PROBLEMS = [
@@ -325,9 +325,10 @@ const InvestorsPage = () => {
               <h3 className={styles.stepTitle}>Plus a share of payments</h3>
               <p className={styles.stepText}>
                 Clients pay their invoices in the portal through Stripe
-                Connect, and {SITE.name} keeps {PLATFORM_FEE_LABEL} of every
-                invoice paid that way. Revenue grows with the money agencies
-                bill, not just with seats.
+                Connect. On the Free plan, {SITE.name} keeps{" "}
+                {PLATFORM_FEE_LABEL} of every invoice paid that way. Paid plans
+                have no fee, which gives agencies a reason to upgrade as they
+                bill more.
               </p>
             </div>
           </div>

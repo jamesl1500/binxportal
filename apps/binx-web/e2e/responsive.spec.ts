@@ -51,6 +51,13 @@ const PUBLIC_PAGES = [
   "/for/branding-agencies",
   "/for/freelance-collectives",
   "/free-client-portal",
+  "/alternatives/approval-studio",
+  "/alternatives/filestage",
+  "/alternatives/manyrequests",
+  "/demo",
+  "/templates",
+  "/templates/design-approval-form",
+  "/founding-studios",
 ];
 
 for (const size of [PHONE, TABLET]) {

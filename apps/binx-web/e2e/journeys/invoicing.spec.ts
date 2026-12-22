@@ -58,7 +58,8 @@ async function payWithTestCard(portal: Page, email: string): Promise<void> {
   await form.getByLabel("Name on card").fill("Casey Morgan");
   await form.getByLabel(/zip|postal/i).fill("10001");
   // Ticked by default, and it asks for a phone number.
-  await form.getByRole("checkbox", { name: /save my information/i }).uncheck();
+  // Stripe's form can swallow a click while it settles, so try until it sticks.
+  await expect(() => form.getByRole("checkbox", { name: /save my information/i }).uncheck({ timeout: 2_000 })).toPass();
   await expect(form.getByLabel("Mobile number")).toHaveCount(0);
   // The frame shrinks as that field goes, which can swallow the first click.
   // Clicking again can't pay twice: a Checkout Session is only ever paid once.

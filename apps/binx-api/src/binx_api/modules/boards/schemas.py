@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # file cards are created via the /files upload endpoint (image via /images,
 # though "image" stays accepted here for back-compat).
@@ -189,3 +189,54 @@ class BoardTaskUpdate(BaseModel):
 
 class BoardTaskAttach(BaseModel):
     task_id: uuid.UUID
+
+
+class ApprovalLinkRead(BaseModel):
+    url: str
+    expires_at: datetime
+
+
+class PublicApprovalCard(BaseModel):
+    """One card on an approval link's page: the pinned version, not the live
+    card. Only the fields the page shows, so no internal ids beyond its own."""
+
+    id: uuid.UUID
+    type: str
+    version_number: int
+    text: str | None = None
+    url: str | None = None
+    file_name: str | None = None
+    color: str | None = None
+    status: str
+    decided_by_name: str | None = None
+    note: str | None = None
+
+
+class PublicApprovalRead(BaseModel):
+    agency_name: str
+    brand_color: str | None
+    has_logo: bool
+    project_name: str
+    title: str | None
+    requested_by_name: str | None
+    cards: list[PublicApprovalCard]
+
+
+class PublicApprovalCardRef(BaseModel):
+    id: uuid.UUID
+    version_number: int
+
+
+class PublicApprovalDecision(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    status: str = Field(pattern=_APPROVAL_DECISION_PATTERN)
+    note: str | None = Field(default=None, max_length=2000)
+    cards: list[PublicApprovalCardRef] = Field(min_length=1, max_length=500)
+
+    @field_validator("name")
+    @classmethod
+    def _name_not_blank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Enter your name")
+        return value

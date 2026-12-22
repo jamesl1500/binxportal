@@ -1,0 +1,322 @@
+@use "../../../styles/tokens" as t;
+@use "../../../styles/mixins" as m;
+
+.demo {
+  max-width: 64rem;
+  margin: t.$space-10 auto 0;
+  text-align: left;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: t.$space-2 t.$space-6;
+  margin: 0 0 t.$space-4;
+  padding: 0;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink-faint;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: t.$space-2;
+  }
+
+  span {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid t.$color-border-strong;
+    border-radius: 50%;
+    font-size: t.$font-size-xs;
+  }
+
+  svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  [data-state="current"] {
+    font-weight: 600;
+    color: t.$color-ink;
+
+    span {
+      border-color: t.$color-ink;
+      background: t.$color-ink;
+      color: t.$color-paper;
+    }
+  }
+}
+
+.window {
+  @include m.card-base;
+  overflow: hidden;
+  border-radius: t.$radius-lg;
+  box-shadow: 0 24px 60px -24px rgba(10, 10, 11, 0.25);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space-4;
+  margin: 0;
+  padding: t.$space-4 t.$space-6;
+  border-bottom: 1px solid t.$color-border;
+}
+
+.studio {
+  font-family: var(--font-heading);
+  font-size: t.$font-size-lg;
+  color: t.$color-ink;
+}
+
+.side {
+  font-size: t.$font-size-xs;
+  color: t.$color-ink-soft;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-4;
+  padding: t.$space-6;
+
+  @media (min-width: 640px) {
+    padding: t.$space-8;
+  }
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: t.$font-size-xl;
+  font-weight: 500;
+  color: t.$color-ink;
+
+  // Focused by script when the step changes; not a control.
+  &:focus {
+    outline: none;
+  }
+}
+
+.text {
+  margin: 0;
+  color: t.$color-ink-soft;
+}
+
+.logos {
+  display: grid;
+  gap: t.$space-4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 760px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.logo {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-md;
+  transition: border-color t.$duration-base t.$ease-standard;
+
+  &[data-status="approved"] {
+    border-color: #15803d;
+  }
+}
+
+.art {
+  padding: t.$space-4;
+
+  svg {
+    display: block;
+    width: 100%;
+    max-height: 10rem;
+  }
+}
+
+.logoFoot {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: t.$space-3;
+  padding: t.$space-4;
+
+  h3 {
+    margin: 0;
+    font-size: t.$font-size-sm;
+    font-weight: 600;
+    color: t.$color-ink;
+  }
+}
+
+.verdict {
+  margin: 0;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink-soft;
+
+  [data-status="approved"] & {
+    font-weight: 600;
+    color: #15803d;
+  }
+}
+
+.quote {
+  margin: 0;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: t.$space-2;
+}
+
+.primary,
+.secondary {
+  @include m.button-base;
+  min-height: 2.75rem;
+  padding: 0 t.$space-4;
+  font-size: t.$font-size-sm;
+  text-decoration: none;
+  cursor: pointer;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.primary {
+  border: 1px solid t.$color-ink;
+  background: t.$color-ink;
+  color: t.$color-paper;
+}
+
+.secondary {
+  border: 1px solid t.$color-border-strong;
+  background: t.$color-surface;
+  color: t.$color-ink;
+}
+
+.form,
+.sign {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: t.$space-3;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: t.$space-2;
+    width: 100%;
+    font-size: t.$font-size-sm;
+    color: t.$color-ink;
+  }
+
+  input {
+    @include m.input-base;
+  }
+}
+
+.sign {
+  max-width: 26rem;
+}
+
+.signature {
+  width: 100%;
+  min-height: 3.25rem;
+  margin: 0;
+  overflow: hidden;
+  border-bottom: 1px solid t.$color-ink;
+  font-family: "Segoe Script", "Snell Roundhand", "Brush Script MT", cursive;
+  font-size: 1.75rem;
+  line-height: 3.25rem;
+  color: t.$color-ink;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lines {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: t.$space-3 0;
+    border-bottom: 1px solid t.$color-border;
+    font-weight: 400;
+    text-align: left;
+    color: t.$color-ink;
+  }
+
+  td {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  tr:nth-child(3) > * {
+    font-weight: 600;
+  }
+}
+
+.fine {
+  margin: 0;
+  font-size: t.$font-size-xs;
+  color: t.$color-ink-faint;
+}
+
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space-4;
+}
+
+.feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: t.$space-4;
+    padding: t.$space-4 0;
+    border-bottom: 1px solid t.$color-border;
+  }
+
+  svg {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.125rem;
+    color: t.$color-ink-soft;
+  }
+
+  p {
+    margin: 0;
+    color: t.$color-ink;
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    font-size: t.$font-size-sm;
+    color: t.$color-ink-soft;
+  }
+}

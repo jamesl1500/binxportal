@@ -12,17 +12,17 @@ pytestmark = pytest.mark.unit
 class TestPlatformFee:
     def test_is_one_and_a_quarter_percent(self) -> None:
         assert fees.PLATFORM_FEE_BPS == 125
-        assert fees.platform_fee_cents(10_000) == 125  # $100.00 -> $1.25
-        assert fees.platform_fee_cents(123_456) == 1_543  # 1543.2 -> 1543
+        assert fees.platform_fee_cents(10_000, 125) == 125  # $100.00 -> $1.25
+        assert fees.platform_fee_cents(123_456, 125) == 1_543  # 1543.2 -> 1543
 
     def test_rounds_half_up_to_the_cent(self) -> None:
-        assert fees.platform_fee_cents(40) == 1  # 0.5 -> 1
-        assert fees.platform_fee_cents(39) == 0  # 0.4875 -> 0
-        assert fees.platform_fee_cents(120) == 2  # 1.5 -> 2
+        assert fees.platform_fee_cents(40, 125) == 1  # 0.5 -> 1
+        assert fees.platform_fee_cents(39, 125) == 0  # 0.4875 -> 0
+        assert fees.platform_fee_cents(120, 125) == 2  # 1.5 -> 2
 
     @pytest.mark.parametrize("amount", [0, -500])
     def test_nothing_on_nothing(self, amount: int) -> None:
-        assert fees.platform_fee_cents(amount) == 0
+        assert fees.platform_fee_cents(amount, 125) == 0
 
 
 class TestStripeEstimate:
@@ -38,7 +38,7 @@ class TestStripeEstimate:
 
 class TestBreakdowns:
     def test_estimate_nets_out_both_fees(self) -> None:
-        breakdown = fees.estimate(250_000)  # $2,500.00
+        breakdown = fees.estimate(250_000, 125)  # $2,500.00
         assert breakdown.platform_fee_cents == 3_125
         assert breakdown.stripe_fee_cents == 7_280
         assert breakdown.net_cents == 250_000 - 3_125 - 7_280
@@ -69,3 +69,10 @@ class TestBreakdowns:
         assert total.net_cents == 15_000 - 188 - 495
         assert total.stripe_fee_estimated is True
         assert (real + real).stripe_fee_estimated is False
+
+
+class TestRateByPlan:
+    def test_only_the_free_plan_pays(self) -> None:
+        assert fees.platform_fee_bps("free") == 125
+        assert [fees.platform_fee_bps(plan) for plan in ("starter", "pro", "scale")] == [0, 0, 0]
+        assert fees.estimate(250_000, 0).platform_fee_cents == 0

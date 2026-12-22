@@ -1,5 +1,5 @@
 /**
- * invoice-fees.spec.ts — the 1.25% fee on invoices clients pay online:
+ * invoice-fees.spec.ts — the Free plan's 1.25% fee on invoices clients pay online:
  * staff see what they'll keep (the invoice page and the editor), and the
  * client never sees the agency's fees.
  *
@@ -42,7 +42,8 @@ test.describe("invoice payment fees", () => {
 
   test("pricing states the fee next to every plan", async ({ page }) => {
     await page.goto("/pricing");
-    await expect(page.getByText("+ 1.25% per invoice paid online")).toHaveCount(4);
-    await expect(page.getByRole("heading", { name: "Plus 1.25% when clients pay online." })).toBeVisible();
+    await expect(page.getByText("+ 1.25% per invoice paid online")).toHaveCount(1);
+    await expect(page.getByText("No Binx fee on invoice payments", { exact: true })).not.toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /No Binx fee on payments, once you.re on a paid plan/ })).toBeVisible();
   });
 });

@@ -1,12 +1,11 @@
 /**
  * HeroStage.tsx
  *
- * The homepage's product shot: the real dashboard screenshot in a browser
+ * The homepage's product shot: a client reviewing logo options in a browser
  * frame, tilted back in perspective, that settles flat as the visitor
  * scrolls (a CSS scroll-driven animation), with three "it just happened"
- * toasts popping in around it and then gently floating — a proposal signed,
- * an invoice paid, a design approved. The whole lead-to-paid story in one
- * glance.
+ * toasts popping in around it and then gently floating: a design approved, a
+ * proposal signed, a deposit paid.
  *
  * Server component: all motion is CSS, so there's nothing to hydrate. Under
  * `prefers-reduced-motion` it renders as a flat, still composition.
@@ -20,21 +19,21 @@ import styles from "./HeroStage.module.scss";
 
 const TOASTS = [
   {
-    icon: FileSignature,
-    title: "Proposal signed",
-    detail: "Fjord & Field · Brand refresh",
+    icon: BadgeCheck,
+    title: "Direction C approved",
+    detail: "Logo directions · version 1",
     position: "topLeft",
   },
   {
     icon: CircleDollarSign,
-    title: "Invoice paid",
-    detail: "INV-0042 · $4,800.00",
+    title: "Deposit paid",
+    detail: "INV-0042 · $1,440.00",
     position: "right",
   },
   {
-    icon: BadgeCheck,
-    title: "Direction A approved",
-    detail: "Logo directions · v2",
+    icon: FileSignature,
+    title: "Proposal signed",
+    detail: "Fjord & Field · Brand refresh",
     position: "bottomLeft",
   },
 ] as const;
@@ -47,11 +46,11 @@ const HeroStage = () => (
           <span />
           <span />
           <span />
-          <span className={styles.address}>app.binxportal.com/dashboard</span>
+          <span className={styles.address}>app.binxportal.com/portal</span>
         </div>
         <Image
-          src="/marketing/dashboard.webp"
-          alt="The Binx dashboard: a welcome greeting, an AI briefing, key numbers and recent activity."
+          src="/marketing/approvals.webp"
+          alt="A client reviewing a column of logo directions in their portal, with Approve all and Request changes."
           width={1600}
           height={1138}
           // Partly in view on desktop, below the fold on phones: fetched right

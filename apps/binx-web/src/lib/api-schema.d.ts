@@ -2771,6 +2771,28 @@ export interface paths {
         patch: operations["update_item_agencies__agency_id__projects__project_id__canvas_items__item_id__patch"];
         trace?: never;
     };
+    "/agencies/{agency_id}/projects/{project_id}/canvas/items/{item_id}/approval/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Approval Link
+         * @description The link a client can approve this card from without an account,
+         *     sending the card for review first if needed.
+         */
+        post: operations["create_approval_link_agencies__agency_id__projects__project_id__canvas_items__item_id__approval_link_post"];
+        /** Delete Approval Link */
+        delete: operations["delete_approval_link_agencies__agency_id__projects__project_id__canvas_items__item_id__approval_link_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agencies/{agency_id}/projects/{project_id}/canvas/items/{item_id}/approval/request": {
         parameters: {
             query?: never;
@@ -4232,6 +4254,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/approvals/public/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Public Approval */
+        get: operations["read_public_approval_approvals_public__token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/public/{token}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Public Approval */
+        post: operations["decide_public_approval_approvals_public__token__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/public/{token}/files/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Approval File
+         * @description The image or file on one card, as it was when sent for review.
+         */
+        get: operations["public_approval_file_approvals_public__token__files__item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/approvals/public/{token}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Approval Logo */
+        get: operations["public_approval_logo_approvals_public__token__logo_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/change-email": {
         parameters: {
             query?: never;
@@ -4641,6 +4734,23 @@ export interface paths {
         get: operations["health_check_files_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/funnel/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Demo Event */
+        post: operations["record_demo_event_funnel_demo_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7285,6 +7395,16 @@ export interface components {
             /** Accent Color */
             accent_color?: string | null;
         };
+        /** ApprovalLinkRead */
+        ApprovalLinkRead: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Url */
+            url: string;
+        };
         /** AuditEntryRead */
         AuditEntryRead: {
             /** Action */
@@ -8794,6 +8914,16 @@ export interface components {
             /** Current Password */
             current_password: string;
         };
+        /** DemoEventCreate */
+        DemoEventCreate: {
+            /** Source */
+            source?: string | null;
+            /**
+             * Step
+             * @enum {string}
+             */
+            step: "started" | "finished";
+        };
         /** EducationEntry */
         EducationEntry: {
             /** Degree */
@@ -9275,6 +9405,10 @@ export interface components {
         FunnelReport: {
             /** Days */
             days: number;
+            /** Demo Finished */
+            demo_finished: number;
+            /** Demo Started */
+            demo_started: number;
             /** Sources */
             sources: components["schemas"]["FunnelSource"][];
             /** Steps */
@@ -12627,6 +12761,74 @@ export interface components {
             source: string;
             /** Website */
             website?: string | null;
+        };
+        /**
+         * PublicApprovalCard
+         * @description One card on an approval link's page: the pinned version, not the live
+         *     card. Only the fields the page shows, so no internal ids beyond its own.
+         */
+        PublicApprovalCard: {
+            /** Color */
+            color?: string | null;
+            /** Decided By Name */
+            decided_by_name?: string | null;
+            /** File Name */
+            file_name?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note?: string | null;
+            /** Status */
+            status: string;
+            /** Text */
+            text?: string | null;
+            /** Type */
+            type: string;
+            /** Url */
+            url?: string | null;
+            /** Version Number */
+            version_number: number;
+        };
+        /** PublicApprovalCardRef */
+        PublicApprovalCardRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version Number */
+            version_number: number;
+        };
+        /** PublicApprovalDecision */
+        PublicApprovalDecision: {
+            /** Cards */
+            cards: components["schemas"]["PublicApprovalCardRef"][];
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+            /** Status */
+            status: string;
+        };
+        /** PublicApprovalRead */
+        PublicApprovalRead: {
+            /** Agency Name */
+            agency_name: string;
+            /** Brand Color */
+            brand_color: string | null;
+            /** Cards */
+            cards: components["schemas"]["PublicApprovalCard"][];
+            /** Has Logo */
+            has_logo: boolean;
+            /** Project Name */
+            project_name: string;
+            /** Requested By Name */
+            requested_by_name: string | null;
+            /** Title */
+            title: string | null;
         };
         /** PublicLeadPortalMessageCreate */
         PublicLeadPortalMessageCreate: {
@@ -21115,6 +21317,70 @@ export interface operations {
             };
         };
     };
+    create_approval_link_agencies__agency_id__projects__project_id__canvas_items__item_id__approval_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                item_id: string;
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalLinkRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_approval_link_agencies__agency_id__projects__project_id__canvas_items__item_id__approval_link_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                item_id: string;
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     request_item_approval_agencies__agency_id__projects__project_id__canvas_items__item_id__approval_request_post: {
         parameters: {
             query?: never;
@@ -25063,6 +25329,135 @@ export interface operations {
             };
         };
     };
+    read_public_approval_approvals_public__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicApprovalRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_public_approval_approvals_public__token__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicApprovalDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicApprovalRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_approval_file_approvals_public__token__files__item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_approval_logo_approvals_public__token__logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     change_email_auth_change_email_post: {
         parameters: {
             query?: never;
@@ -25856,6 +26251,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    record_demo_event_funnel_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoEventCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

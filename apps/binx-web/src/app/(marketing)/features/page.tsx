@@ -188,7 +188,7 @@ const GROUPS: { eyebrow: string; heading: string; items: Feature[] }[] = [
       {
         icon: CheckCheck,
         title: "Client approvals, card or column",
-        text: "Send one card or a whole column of options for review. A guided review bar walks the client through it in their portal, and each sign-off is pinned to the version they saw.",
+        text: "Send one card or a whole column of options for review. Clients answer in their portal, or from a link with no account, and each sign-off is pinned to the version they saw.",
         isNew: true,
         href: "/client-approvals",
       },
@@ -236,7 +236,7 @@ const GROUPS: { eyebrow: string; heading: string; items: Feature[] }[] = [
       {
         icon: CreditCard,
         title: "Online payments with Stripe",
-        text: `Each agency connects its own Stripe account, and clients pay from the portal. The money goes to you, less ${PLATFORM_FEE_LABEL} for Binx and Stripe's processing fee.`,
+        text: `Each agency connects its own Stripe account, and clients pay from the portal. The money goes to you, less Stripe's processing fee. Binx takes nothing on paid plans, and ${PLATFORM_FEE_LABEL} on Free.`,
       },
       {
         icon: Repeat,

@@ -56,7 +56,7 @@ describe("StripeConnectPanel", () => {
     ["active", active],
   ])("states the online payment fee when %s", (_label, status) => {
     render(<StripeConnectPanel agencyId="a1" status={status as never} canManage />);
-    expect(screen.getByText(/1\.25% per paid invoice for Binx, plus Stripe's processing fee/)).toBeInTheDocument();
+    expect(screen.getByText(/Binx keeps 1\.25% on the Free plan and nothing on paid plans/)).toBeInTheDocument();
   });
 
   describe("just back from Stripe", () => {

@@ -8,6 +8,8 @@ import { AuthApiError, getAccessToken } from "@/lib/auth";
 
 export interface FunnelReport {
   days: number;
+  demo_started: number;
+  demo_finished: number;
   steps: { key: string; label: string; count: number }[];
   sources: { source: string; views: number; signups: number }[];
 }

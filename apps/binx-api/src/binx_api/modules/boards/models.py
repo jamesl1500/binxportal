@@ -242,3 +242,17 @@ class BoardItemComment(Base):
     author_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), default=None)
     author_name: Mapped[str] = mapped_column(String(255))
     body: Mapped[str] = mapped_column(String(2000))
+
+
+# A link that lets a client approve one card (or column) without a portal
+# account. At most one per card; deleting it turns the link off. See
+# boards/approval_links.py.
+class ApprovalLink(Base):
+    __tablename__ = "approval_links"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("board_items.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

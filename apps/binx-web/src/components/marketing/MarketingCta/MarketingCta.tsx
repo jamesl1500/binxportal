@@ -51,7 +51,7 @@ const CtaLink = ({
   );
 
 const MarketingCta = ({
-  heading = "Give your agency one place to run from.",
+  heading = "Get a clear yes from your next client.",
   sub = "Set up your workspace in a few minutes. No card required.",
   primary = { href: "/auth/signup", label: "Get started free" },
   secondary = { href: "/contact", label: "Talk to us" },

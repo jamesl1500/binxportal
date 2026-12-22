@@ -20,7 +20,7 @@ import styles from "../marketing.module.scss";
 
 const TITLE = "Terms of Service";
 const DESCRIPTION = `The terms that govern using ${SITE.name} — accounts, plans and billing, the client portal, and what each side is responsible for.`;
-const LAST_UPDATED = "Effective November 23, 2026";
+const LAST_UPDATED = "Effective December 22, 2026";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -89,11 +89,13 @@ const TermsPage = () => {
               Each agency connects its own Stripe account. Once an agency has
               connected one, its clients can pay invoices online through the
               portal. You are the merchant for those payments: the money settles
-              into that agency&apos;s Stripe account, under Stripe&apos;s terms. For each invoice payment made this
-              way, {SITE.name} keeps a platform fee of {PLATFORM_FEE_LABEL} of
-              the amount paid, and Stripe separately charges its own
-              processing fees to your Stripe account. Both are deducted from
-              the payment, not added to what your client pays. Payments you
+              into that agency&apos;s Stripe account, under Stripe&apos;s terms. While an agency is on the
+              Free plan, {SITE.name} keeps a platform fee of{" "}
+              {PLATFORM_FEE_LABEL} of each invoice payment made this way. There
+              is no platform fee while an agency is on a paid plan or a trial of
+              one. Stripe separately charges its own processing fees to your
+              Stripe account on every plan. Fees are deducted from the payment,
+              not added to what your client pays. Payments you
               record by hand, such as a bank transfer, check or cash, carry no
               platform fee. If you refund a payment, the platform fee on it is
               not refunded unless we agree otherwise.

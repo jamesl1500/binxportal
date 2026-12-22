@@ -2,7 +2,7 @@
  * page.tsx - Signup funnel (Binx team)
  *
  * Where people drop out between opening the signup page and inviting their
- * first client, and which sources they came from.
+ * first client, plus use of the public demo, and which sources they came from.
  *
  * @module apps/binx-web/src/app/(app)/admin/funnel/page.tsx
  */
@@ -51,6 +51,12 @@ const FunnelPage = async ({
           </Link>
         ))}
       </nav>
+
+      <p className={shared.subtitle}>
+        Live demo: {report.demo_started} started, {report.demo_finished} finished
+        ({percent(report.demo_finished, report.demo_started)}). Not part of the
+        steps below, because signing up doesn&apos;t need it.
+      </p>
 
       <div className={shared.body}>
         <table className={styles.table}>

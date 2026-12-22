@@ -52,6 +52,27 @@ describe("PaymentFeesCard", () => {
     expect(screen.queryByRole("link", { name: /connect stripe/i })).not.toBeInTheDocument();
   });
 
+  it("shows no Binx fee on a paid plan, except on payments taken while on Free", () => {
+    const { rerender } = render(
+      <PaymentFeesCard
+        invoice={invoiceWith({
+          ...baseFees,
+          platform_fee_bps: 0,
+          if_paid_online: { ...estimate, platform_fee_cents: 0, net_cents: 242_720 },
+        })}
+      />,
+    );
+    expect(screen.queryByText(/^Binx fee/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Your plan has no Binx fee/)).toBeInTheDocument();
+
+    rerender(
+      <PaymentFeesCard
+        invoice={invoiceWith({ ...baseFees, platform_fee_bps: 0, if_paid_online: null, collected_online: estimate })}
+      />,
+    );
+    expect(screen.getByText("Binx fee").nextSibling).toHaveTextContent("−$31.25");
+  });
+
   it("shows what Stripe actually charged on a paid invoice", () => {
     render(
       <PaymentFeesCard

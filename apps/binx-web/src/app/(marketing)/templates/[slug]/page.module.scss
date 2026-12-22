@@ -1,0 +1,52 @@
+@use "../../../../styles/tokens" as t;
+@use "../../../../styles/mixins" as m;
+
+// The template itself, set like a printed page.
+.sheet {
+  @include m.card-base;
+  max-width: 46rem;
+  margin: t.$space-12 auto 0;
+  padding: t.$space-6;
+  line-height: 1.6;
+  color: t.$color-ink;
+  text-align: left;
+
+  @media (min-width: 640px) {
+    padding: t.$space-12;
+  }
+
+  h2 {
+    margin: 0 0 t.$space-6;
+    font-family: var(--font-heading);
+    font-size: t.$font-size-2xl;
+    font-weight: 500;
+  }
+
+  h3 {
+    margin: t.$space-8 0 t.$space-2;
+    font-size: t.$font-size-base;
+    font-weight: 600;
+  }
+
+  p,
+  ul {
+    margin: 0 0 t.$space-3;
+  }
+
+  ul {
+    padding-left: t.$space-5;
+    list-style: disc;
+  }
+}
+
+.blank {
+  color: t.$color-ink-faint;
+}
+
+.caution {
+  max-width: 46rem;
+  margin: t.$space-4 auto 0;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink-soft;
+  text-align: center;
+}

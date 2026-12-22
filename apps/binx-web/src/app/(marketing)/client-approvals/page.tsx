@@ -30,7 +30,7 @@ import styles from "../marketing.module.scss";
 const PATH = "/client-approvals";
 const TITLE = "Client approval software for creative agencies";
 const DESCRIPTION =
-  "Send a card or a whole column of options to your client, let them approve or request changes in their portal, and keep every sign-off pinned to a version.";
+  "Send a card or a whole column of options to your client, who approves or asks for changes from a link, no account needed. Every yes stays tied to a version.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -61,7 +61,7 @@ const STEPS = [
   {
     index: "03",
     title: "The client decides",
-    text: "A review bar in their portal walks them through every card waiting on them. They approve, or request changes with a note.",
+    text: "They answer in their portal, or from a link you send that needs no account. They approve, or request changes with a note.",
   },
   {
     index: "04",
@@ -105,8 +105,12 @@ const FEATURES = [
 
 const FAQ = [
   {
+    q: "Does the client need an account to approve something?",
+    a: "No. Choose Share link on a card or column and send the link however you like. The page shows only that work. Your client types their name, then approves or requests changes. The link works for 30 days and you can turn it off at any time. Anyone with the link can answer, so use the portal when you need to be sure who did.",
+  },
+  {
     q: "What can a client approve?",
-    a: "Notes, images, links and files on the project canvas, one at a time or as a whole column. Approvals happen in the client's own portal, so they don't need a separate review tool or a new login for each project.",
+    a: "Notes, images, links and files on the project canvas, one at a time or as a whole column. They can answer in their own portal, or from a link that needs no account.",
   },
   {
     q: "What happens if we change a card after the client approved it?",
@@ -152,15 +156,15 @@ const ClientApprovalsPage = () => {
             </h1>
             <p className={styles.lead}>
               Send a card, or a whole column of options, to your client for
-              review. They approve or request changes from their portal, and
-              every sign-off stays pinned to the exact version they saw.
+              review. They approve or request changes from a link or their
+              portal, no account needed, and every sign-off stays pinned to the exact version they saw.
             </p>
             <div className={`${styles.btnRow} ${styles.heroActions}`}>
               <Link href="/auth/signup" className={styles.btnPrimary}>
                 Get started free
               </Link>
-              <Link href="/visual-canvas" className={styles.btnGhost}>
-                Explore the canvas
+              <Link href="/demo" className={styles.btnGhost}>
+                Try it as your client
               </Link>
             </div>
             <p className={styles.heroNote}>
@@ -279,6 +283,8 @@ const ClientApprovalsPage = () => {
           </div>
           <p className={styles.faqRelated}>
             Related: <Link href="/visual-canvas">the visual project canvas</Link>
+            {" · "}
+            <Link href="/templates/design-approval-form">Free design approval form</Link>
             {" · "}
             <Link href="/for/design-studios">Binx for design studios</Link>
             {" · "}

@@ -20,6 +20,7 @@ describe("MarketingHeader", () => {
     const nav = container.querySelector('nav[aria-label="Primary"]')!;
     expect([...nav.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual([
       "/features",
+      "/demo",
       "/how-it-works",
       "/pricing",
       "/about",

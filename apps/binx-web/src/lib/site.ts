@@ -32,13 +32,13 @@ export const SITE = {
   name: "Binx Portal",
   legalName: "Binx Portal, LLC",
   /** ~55 chars — used as the homepage <title>. */
-  title: "Binx Portal: client portal software for agencies",
-  tagline: "Run the whole agency from one place.",
+  title: "Binx Portal: client approvals and portal for studios",
+  tagline: "Get a clear yes from every client.",
   /** ~155 chars — default meta description. */
   description:
-    "AI lead prospecting, e-signed proposals, a visual project canvas, client approvals, invoicing and a branded client portal for creative agencies.",
+    "Client approvals without the email chain. A branded portal, e-signed proposals and invoicing in one place, for small design and branding studios.",
   url: SITE_URL,
-  ogImageAlt: "Binx Portal: client portal software for agencies",
+  ogImageAlt: "Binx Portal: get a clear yes from every client",
   twitter: "@binxhq",
   email: "hello@binxportal.com",
   /** Dedicated inbox for privacy/data-rights requests — used on the Privacy Policy only. */
@@ -47,6 +47,9 @@ export const SITE = {
    * parentOrganization in the Organization JSON-LD. */
   parent: { name: "Foundry Frame", url: "https://www.foundryframe.com" },
   keywords: [
+    "client approval software",
+    "design approval software",
+    "client portal for design studios",
     "agency management software",
     "creative agency operations",
     "client portal",
@@ -60,7 +63,6 @@ export const SITE = {
     "lead portal",
     "AI lead generation",
     "client approval workflow",
-    "client approval software",
     "creative approval software",
     "design feedback and sign-off",
     "visual project canvas",
@@ -80,7 +82,7 @@ export const SITE = {
  * `lastModified`. A per-request `new Date()` tells crawlers every page
  * changes on every fetch, which teaches them to ignore lastmod entirely.
  */
-export const MARKETING_LAST_UPDATED = new Date("2026-12-16");
+export const MARKETING_LAST_UPDATED = new Date("2026-12-22");
 
 /** Shared pricing tiers — rendered on /pricing and summarised in JSON-LD offers. */
 export const PLANS = [
@@ -94,7 +96,8 @@ export const PLANS = [
       "25 leads",
       "3 team members",
       "Client portal, proposals & invoicing",
-      "E-signatures & automatic client setup",
+      "Client approvals & e-signatures",
+      "Automatic client setup",
       "$10/mo of AI usage",
     ],
     cta: "Get started",
@@ -106,6 +109,7 @@ export const PLANS = [
     blurb: "For a small studio finding its rhythm.",
     features: [
       "Everything in Free",
+      "No Binx fee on invoice payments",
       "2 agency workspaces",
       "Custom portal subdomain",
       "Lead portals",
@@ -254,6 +258,7 @@ export function breadcrumbJsonLd(name: string, path: string, parent?: { name: st
 /** Primary marketing nav — also drives the sitemap. */
 export const MARKETING_NAV = [
   { href: "/features", label: "Features" },
+  { href: "/demo", label: "Live demo" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },
@@ -266,6 +271,9 @@ export const MARKETING_NAV = [
  * that belong in the sitemap and get linked from the footer and homepage.
  */
 export const SEO_LANDING_PAGES = [
+  { href: "/alternatives/approval-studio", label: "Approval Studio alternative" },
+  { href: "/alternatives/filestage", label: "Filestage alternative" },
+  { href: "/alternatives/manyrequests", label: "ManyRequests alternative" },
   { href: "/alternatives/dubsado", label: "Dubsado alternative" },
   { href: "/alternatives/honeybook", label: "HoneyBook alternative" },
   {

@@ -164,7 +164,8 @@ class AdminAgencyDetail(AdminAgencyRow):
 
 class TrialGrant(BaseModel):
     plan: str = Field(pattern=_PLAN_PATTERN)
-    days: int = Field(ge=1, le=90)
+    # Up to six months, for founding studios.
+    days: int = Field(ge=1, le=184)
     reason: str | None = Field(default=None, max_length=500)
 
 

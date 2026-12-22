@@ -10,6 +10,7 @@
 import type { MetadataRoute } from "next";
 
 import { GUIDES, HOW_IT_WORKS_PATH } from "@/lib/guides";
+import { FOUNDING, FOUNDING_PATH } from "@/lib/founding";
 import { INVESTORS_PATH } from "@/lib/investors";
 import { PLAN_PAGES } from "@/lib/plan-pages";
 import {
@@ -20,6 +21,7 @@ import {
   SITE_URL,
   USE_CASE_PAGES,
 } from "@/lib/site";
+import { TEMPLATES, TEMPLATES_PATH } from "@/lib/templates";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = MARKETING_LAST_UPDATED;
@@ -60,6 +62,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified,
       changeFrequency: "monthly" as const,
       priority: 0.6,
+    })),
+    ...[
+      TEMPLATES_PATH,
+      ...TEMPLATES.map((template) => `${TEMPLATES_PATH}/${template.slug}`),
+      ...(FOUNDING.open ? [FOUNDING_PATH] : []),
+    ].map((path) => ({
+      url: `${SITE_URL}${path}`,
+      lastModified,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
     })),
     {
       url: `${SITE_URL}${INVESTORS_PATH}`,

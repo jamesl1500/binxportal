@@ -72,6 +72,12 @@ export interface BoardCanvasActions {
   withdrawApproval?: (
     id: string,
   ) => Promise<{ item?: BoardItem; error?: string }>;
+  /** Agency side only — a link the client can answer from with no account.
+   * Sends the card (or column) for review if it isn't out yet. */
+  createApprovalLink?: (
+    id: string,
+  ) => Promise<{ link?: { url: string; expires_at: string }; error?: string }>;
+  deleteApprovalLink?: (id: string) => Promise<{ error?: string }>;
   /** Client-portal side only — approves or asks for changes on a pending card
    * (or on every pending card in a column). */
   decideApproval?: (

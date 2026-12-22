@@ -457,6 +457,15 @@ export async function recordSignupView(
   await api.post("/funnel/signup-view", { source }, { headers });
 }
 
+/** Counts one start or finish of the public demo, for the same report. */
+export async function recordDemoEvent(
+  step: "started" | "finished",
+  source: string | undefined,
+  headers: Record<string, string>,
+): Promise<void> {
+  await api.post("/funnel/demo", { step, source }, { headers });
+}
+
 /**
  * requestPasswordReset
  *

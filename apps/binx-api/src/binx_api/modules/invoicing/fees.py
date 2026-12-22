@@ -3,7 +3,8 @@
 Two fees come out of an online payment, and neither is added to what the
 client pays:
 
-- **Binx's platform fee**: ``PLATFORM_FEE_BPS`` of the amount, collected as
+- **Binx's platform fee**, on the Free plan only: ``PLATFORM_FEE_BPS`` of the
+  amount (paid plans and trials of them pay none, see ``platform_fee_bps``), as
   the Checkout Session's ``application_fee_amount``. Stripe moves it from the
   agency's connected account to the platform when the charge settles.
 - **Stripe's processing fee**: the connected account is set up with
@@ -25,7 +26,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
-# 1.25% of every invoice payment made online.
+from binx_api.modules.billing.models import PLAN_FREE
+
+# 1.25% of every invoice payment made online, on the Free plan.
 PLATFORM_FEE_BPS = 125
 
 # Stripe's standard US card rate (2.9% + 30¢), used only for estimates.
@@ -39,11 +42,16 @@ def _bps_of(amount_cents: int, bps: int) -> int:
     return int((Decimal(amount_cents) * Decimal(bps) / Decimal(10_000)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
-def platform_fee_cents(amount_cents: int) -> int:
+def platform_fee_bps(plan_key: str) -> int:
+    """The rate for an agency on ``plan_key`` (its effective plan)."""
+    return PLATFORM_FEE_BPS if plan_key == PLAN_FREE else 0
+
+
+def platform_fee_cents(amount_cents: int, bps: int) -> int:
     """Binx's cut of an online payment, rounded half-up to the cent."""
     if amount_cents <= 0:
         return 0
-    return _bps_of(amount_cents, PLATFORM_FEE_BPS)
+    return _bps_of(amount_cents, bps)
 
 
 def estimated_stripe_fee_cents(amount_cents: int) -> int:
@@ -76,12 +84,12 @@ class FeeBreakdown:
         )
 
 
-def estimate(amount_cents: int) -> FeeBreakdown:
+def estimate(amount_cents: int, bps: int) -> FeeBreakdown:
     """The breakdown for an amount that hasn't been paid yet."""
     return FeeBreakdown(
         gross_cents=amount_cents,
         stripe_fee_cents=estimated_stripe_fee_cents(amount_cents),
-        platform_fee_cents=platform_fee_cents(amount_cents),
+        platform_fee_cents=platform_fee_cents(amount_cents, bps),
         stripe_fee_estimated=True,
     )
 

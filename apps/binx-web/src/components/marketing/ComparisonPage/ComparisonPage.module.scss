@@ -1,0 +1,67 @@
+@use "../../../styles/tokens" as t;
+@use "../../../styles/mixins" as m;
+
+.scroll {
+  margin-top: t.$space-8;
+  overflow-x: auto;
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: t.$space-3 t.$space-2;
+    border-bottom: 1px solid t.$color-border;
+    font-size: t.$font-size-sm;
+    line-height: 1.5;
+    text-align: left;
+    vertical-align: top;
+    color: t.$color-ink;
+    // All three columns stay in view on a phone.
+    overflow-wrap: break-word;
+
+    @media (min-width: 640px) {
+      padding: t.$space-4;
+    }
+  }
+
+  thead th {
+    font-family: var(--font-heading);
+    font-size: t.$font-size-base;
+    font-weight: 500;
+
+    @media (min-width: 640px) {
+      font-size: t.$font-size-lg;
+    }
+  }
+
+  tbody th {
+    width: 34%;
+    padding-left: 0;
+    font-weight: 600;
+  }
+
+  tbody td:last-child {
+    color: t.$color-ink-soft;
+  }
+}
+
+.reasons {
+  align-items: start;
+}
+
+.source {
+  margin: t.$space-4 0 0;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink-soft;
+
+  a {
+    color: t.$color-ink;
+  }
+}

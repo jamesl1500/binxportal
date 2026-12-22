@@ -754,7 +754,25 @@ async def decide_approval(
         if item.approval_status != APPROVAL_PENDING:
             raise HTTPException(status.HTTP_409_CONFLICT, "This card isn't awaiting approval.")
         targets = [item]
+    return await apply_decision(
+        db, item, project, targets, decision=decision, note=note, decider=decider, decider_name=decider.full_name
+    )
 
+
+async def apply_decision(
+    db: AsyncSession,
+    item: BoardItem,
+    project: Project,
+    targets: list[BoardItem],
+    *,
+    decision: str,
+    note: str | None,
+    decider: User | None,
+    decider_name: str,
+) -> BoardItem:
+    """Writes a decision onto ``targets`` (``item`` itself, or cards in that
+    column), then tells the board and whoever asked. ``decider`` is None for
+    someone answering from an approval link (approval_links.py)."""
     decided_at = datetime.now(UTC)
     decided_note = note.strip() if note and note.strip() else None
 
@@ -769,11 +787,11 @@ async def decide_approval(
             ).scalar_one_or_none()
             if version is not None:
                 version.status = decision
-                version.decided_by_name = decider.full_name
+                version.decided_by_name = decider_name
                 version.decided_at = decided_at
                 version.note = decided_note
         target.approval_status = decision
-        target.approval_decided_by_name = decider.full_name
+        target.approval_decided_by_name = decider_name
         target.approval_decided_at = decided_at
         target.approval_note = decided_note
         if decision == APPROVAL_APPROVED:
@@ -789,7 +807,7 @@ async def decide_approval(
     verb = "approved" if decision == APPROVAL_APPROVED else "requested changes on"
     by_requester: dict[uuid.UUID, int] = {}
     for target in targets:
-        if target.approval_requested_by_id and target.approval_requested_by_id != decider.id:
+        if target.approval_requested_by_id and (decider is None or target.approval_requested_by_id != decider.id):
             by_requester[target.approval_requested_by_id] = by_requester.get(target.approval_requested_by_id, 0) + 1
     for requester_id, n in by_requester.items():
         is_member = await db.execute(
@@ -809,7 +827,7 @@ async def decide_approval(
             user_id=requester_id,
             category=CATEGORY_PROJECTS,
             event_type=EVENT_CANVAS_APPROVAL,
-            title=f"{decider.full_name} {verb} {what} in {project.name}",
+            title=f"{decider_name} {verb} {what} in {project.name}",
             body=decided_note[:280] if decided_note else None,
             link=canvas_link(project, board),
             agency_id=project.agency_id,
