@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, Uuid, text, true
+from sqlalchemy import DateTime, ForeignKey, String, Text, Uuid, false, text, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from binx_api.core.database import Base
@@ -55,6 +55,12 @@ class User(Base):
     # Account status
     is_active: Mapped[bool] = mapped_column(default=True)
     is_verified: Mapped[bool] = mapped_column(default=False)
+    # Carried in every access token as "sv". Raising it ends all of the
+    # account's sessions at once (auth/service.py::revoke_sessions).
+    session_version: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    # Has ever had client-portal access. Outlives the ClientContact row, so a
+    # contact who was removed isn't mistaken for a new agency owner.
+    was_portal_contact: Mapped[bool] = mapped_column(default=False, server_default=false())
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
 
     # Where they came from when they signed up (a referring site or campaign

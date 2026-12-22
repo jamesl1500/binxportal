@@ -140,6 +140,9 @@ export const REFRESH_TOKEN_COOKIE = "binx_refresh_token";
 const ACCESS_TOKEN_MAX_AGE_SECONDS = 30 * 60;
 const REFRESH_TOKEN_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
+/** How long signing out waits for binx-api before just clearing the cookies. */
+const LOGOUT_TIMEOUT_MS = 5_000;
+
 /**
  * baseCookieOptions
  *
@@ -498,11 +501,13 @@ export async function requestPasswordReset(email: string): Promise<string> {
 export async function resendVerification(
   email: string,
   portalInviteToken?: string,
+  /** Asked from the client portal: the link then leads back to their invite. */
+  portal?: boolean,
 ): Promise<string> {
   try {
     const { data } = await api.post<{ message: string }>(
       "/auth/resend-verification",
-      { email, portal_invite_token: portalInviteToken },
+      { email, portal_invite_token: portalInviteToken, portal },
     );
     return data.message;
   } catch (error) {
@@ -554,13 +559,24 @@ export async function resetPassword(
 /**
  * logout
  *
- * Logs out the current user by clearing the session cookies. This effectively
- * ends the user's session on the client side.
+ * Ends the session: revokes its refresh token in binx-api, so a copy of the
+ * cookie can't be used to get back in, and clears the cookies. Signing out
+ * always works on this device, even if binx-api can't be reached.
  *
  * @function logout
  * @returns {Promise<void>} - A promise that resolves when the cookies have been cleared.
  */
 export async function logout(): Promise<void> {
+  const refreshToken = await getRefreshToken();
+  if (refreshToken) {
+    await api
+      .post(
+        "/auth/logout",
+        { refresh_token: refreshToken },
+        { timeout: LOGOUT_TIMEOUT_MS },
+      )
+      .catch(() => undefined);
+  }
   await clearAuthCookies();
 }
 

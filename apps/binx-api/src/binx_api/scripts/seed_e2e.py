@@ -77,6 +77,8 @@ JOURNEYS_MEMBER_EMAIL = "e2e-journeys-member@cedarworks.example.com"
 JOURNEYS_MEMBER_USER_NAME = "e2e_journeys_member"
 JOURNEYS_MEMBER_NAME = "Jamie Park"
 JOURNEYS_EMAIL_DOMAINS = ("@cedarworks.example.com", "@cedar-clients.example.com")
+# Agencies the staff auth journeys open by signing up (journeys/helpers.ts).
+JOURNEYS_SIGNUP_AGENCY_PREFIX = "Larkspur Studio "
 # Optional: a Stripe *test-mode* connected account that has finished
 # onboarding, so the invoicing journey can pay through real Stripe Checkout.
 # Read from the environment or binx-api's .env; without it (or without
@@ -204,7 +206,10 @@ async def _run() -> None:
         agencies = (
             (
                 await db.execute(
-                    select(Agency).where(Agency.name.in_([AGENCY_NAME, SALES_AGENCY_NAME, JOURNEYS_AGENCY_NAME]))
+                    select(Agency).where(
+                        Agency.name.in_([AGENCY_NAME, SALES_AGENCY_NAME, JOURNEYS_AGENCY_NAME])
+                        | Agency.name.startswith(JOURNEYS_SIGNUP_AGENCY_PREFIX)
+                    )
                 )
             )
             .scalars()
@@ -273,6 +278,7 @@ async def _run() -> None:
             notes=None,
         )
         db.add(ClientContact(agency_id=agency.id, client_id=client.id, user_id=client_contact_user.id, is_primary=True))
+        client_contact_user.was_portal_contact = True
         await db.commit()
 
         # --- Project + board of tasks -----------------------------------
@@ -574,6 +580,7 @@ async def _run() -> None:
             notes=None,
         )
         db.add(ClientContact(agency_id=sales_agency.id, client_id=sales_client.id, user_id=buyer.id, is_primary=True))
+        buyer.was_portal_contact = True
         await db.commit()
 
         await _seed_showcase(

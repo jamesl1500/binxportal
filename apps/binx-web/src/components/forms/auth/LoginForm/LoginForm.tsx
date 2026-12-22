@@ -10,7 +10,7 @@
  */
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -85,6 +85,8 @@ const LoginForm = ({ variant = "default", portalInviteToken }: LoginFormProps) =
   const {
     register,
     handleSubmit,
+    getValues,
+    setValue,
     formState: { errors },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -94,6 +96,15 @@ const LoginForm = ({ variant = "default", portalInviteToken }: LoginFormProps) =
       rememberMe: Boolean(rememberedEmail),
     },
   });
+
+  // The server can't see the remembered email, so the page arrives without it
+  // and the form keeps those first (empty) defaults. Fill it in once here.
+  useEffect(() => {
+    const remembered = useLoginPreferencesStore.getState().rememberedEmail;
+    if (!remembered || getValues("email")) return;
+    setValue("email", remembered);
+    setValue("rememberMe", true);
+  }, [getValues, setValue]);
 
   const onSubmit = (values: LoginValues) => {
     setFormError(null);
@@ -119,7 +130,11 @@ const LoginForm = ({ variant = "default", portalInviteToken }: LoginFormProps) =
     setResendMessage(null);
 
     startResendTransition(async () => {
-      const result = await resendVerificationAction(unverifiedEmail);
+      const result = await resendVerificationAction(
+        unverifiedEmail,
+        portalInviteToken,
+        isPortal,
+      );
       setResendMessage(result.message ?? result.error ?? null);
     });
   };

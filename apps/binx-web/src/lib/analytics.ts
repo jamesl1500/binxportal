@@ -30,6 +30,7 @@ export const EVENT_COOKIE = "binx_events";
 const UNTRACKED_PREFIXES = [
   "/portal",
   "/portal-unavailable",
+  "/portal-access-ended",
   "/auth/portal-invite",
   "/lead-portal",
   "/proposals/public",

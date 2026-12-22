@@ -36,6 +36,7 @@ import {
   getPortalMeetings,
   getPortalPendingKickoffs,
   getPortalProposals,
+  hasPortalAccessEnded,
 } from "@/lib/portal";
 import { buildBadges, firstName, PORTAL_TOUR_ID } from "@/lib/portal-insights";
 import { getTutorialProgress } from "@/lib/users";
@@ -113,7 +114,7 @@ const PortalLayout = async ({ children }: { children: React.ReactNode }) => {
 
   const context = await portalContext;
   if (!context) {
-    redirect("/dashboard");
+    redirect((await hasPortalAccessEnded()) ? "/portal-access-ended" : "/dashboard");
   }
 
   const [

@@ -45,7 +45,7 @@ describe("ChangePasswordForm", () => {
     await user.type(screen.getByLabelText("Confirm new password"), "short");
     await user.click(screen.getByRole("button", { name: /update password/i }));
 
-    expect(await screen.findByText("Password must be at least 8 characters")).toBeInTheDocument();
+    expect(await screen.findByText("Use at least 12 characters")).toBeInTheDocument();
     expect(mockedChangePasswordAction).not.toHaveBeenCalled();
   });
 
@@ -57,7 +57,7 @@ describe("ChangePasswordForm", () => {
     await fillValidForm(user);
     await user.click(screen.getByRole("button", { name: /update password/i }));
 
-    expect(await screen.findByText("Password updated.")).toBeInTheDocument();
+    expect(await screen.findByText("Password updated. Your other devices have been signed out.")).toBeInTheDocument();
     expect(mockedChangePasswordAction).toHaveBeenCalledWith({
       currentPassword: "old-password",
       newPassword: "new-password-123",

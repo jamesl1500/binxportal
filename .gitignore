@@ -24,6 +24,7 @@ build/
 /.agents/
 /.claude/skills/
 /skills-lock.json
+/.aider-desk
 
 .venv/
 __pycache__/

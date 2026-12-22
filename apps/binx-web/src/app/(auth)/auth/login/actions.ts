@@ -89,13 +89,14 @@ export interface ResendVerificationActionResult {
 export async function resendVerificationAction(
   email: string,
   portalInviteToken?: string,
+  portal?: boolean,
 ): Promise<ResendVerificationActionResult> {
   const baseUrl = await getInternalBaseUrl();
 
   try {
     const response = await axios.post(
       `${baseUrl}/api/auth/resend-verification`,
-      { email, portalInviteToken },
+      { email, portalInviteToken, portal },
       { headers: await clientIpHeaders() },
     );
     return {

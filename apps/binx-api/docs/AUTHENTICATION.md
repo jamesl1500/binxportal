@@ -10,7 +10,8 @@ are JSON.
 
 - **Access token** — short-lived JWT (default 30 min, `access_token_expire_minutes`
   in `core/config.py`). Sent as `Authorization: Bearer <token>` on every
-  authenticated request. Stateless — verified via signature, not a DB lookup.
+  authenticated request. Verified by signature, then its `sv` claim against the
+  account's `session_version`, so revoking sessions takes effect at once.
 - **Refresh token** — opaque random string (not a JWT), default 30 days
   (`refresh_token_expire_days`). Stored hashed (SHA-256) in the `auth_tokens`
   table so it can be looked up, expired, and **rotated on every use** (each
@@ -65,6 +66,12 @@ email is unverified.
 Returns a new `TokenPair`. The old refresh token is invalidated (rotation) —
 store the new one immediately.
 
+### `POST /auth/logout`
+```json
+{ "refresh_token": "..." }
+```
+Revokes that one session. Always succeeds, even for an unknown token.
+
 ### `POST /auth/forgot-password`
 ```json
 { "email": "j@example.com" }
@@ -76,6 +83,15 @@ Always returns a generic success message. Sends a password-reset link
 ```json
 { "token": "<token from email link>", "new_password": "..." }
 ```
+Signs the account out everywhere, and cancels its other reset links and any
+pending email change.
+
+### `PATCH /users/me/password` (authenticated)
+```json
+{ "current_password": "...", "new_password": "..." }
+```
+Same clean-up as a reset, but returns a new `TokenPair` so the device that
+made the change stays signed in. Store it: the old refresh token is dead.
 
 ### `GET /users/me` (authenticated)
 Requires `Authorization: Bearer <access_token>`. Returns the current user.

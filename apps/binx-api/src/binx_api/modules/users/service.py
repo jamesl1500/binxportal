@@ -2,7 +2,7 @@ import json
 import uuid
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from binx_api.core import storage
@@ -37,8 +37,15 @@ async def get_user_by_id(db: AsyncSession, user_id: uuid.UUID) -> User | None:
 
 # Get user by email
 async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
-    result = await db.execute(select(User).where(User.email == email))
-    return result.scalar_one_or_none()
+    """Ignores case: people type their address however their keyboard
+    capitalises it. The unique constraint doesn't, so older accounts may differ
+    only by case; the exact match wins, and each can still sign in."""
+    return await db.scalar(
+        select(User)
+        .where(func.lower(User.email) == email.lower())
+        .order_by((User.email == email).desc(), User.created_at)
+        .limit(1)
+    )
 
 
 # Get user by user name
@@ -401,11 +408,13 @@ async def delete_account(db: AsyncSession, user: User, *, current_password: str)
     # activity feed, which import this module's models.
     from binx_api.modules.activity.models import CATEGORY_TEAM, VISIBILITY_ADMIN
     from binx_api.modules.agencies import deletion as agency_deletion
+    from binx_api.modules.messaging import realtime
 
     held = await agency_deletion.hold_sole_owned_agencies(db, user)
     user_id, user_name = user.id, user.full_name
     await db.delete(user)
     await db.commit()
+    await realtime.manager.close_all(user_id)
     await storage.delete_prefix("agencies", f"users/{user_id}")
     for agency in held:
         await activity_service.log_agency_activity(

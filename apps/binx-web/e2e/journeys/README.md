@@ -24,6 +24,22 @@ appears only to set things up or to check what the client did.
 | `client-project.spec.ts` | Answer a kickoff questionnaire. On the project canvas, request changes with a note, comment on a card, approve the revised card and add an idea. |
 | `client-keeping-in-touch.spec.ts` | Book a meeting and cancel it, then have the agency cancel one (the client is emailed). Reply to a message from the agency. Send feedback about the portal to Binx. |
 
+## Auth journeys
+
+Getting in, staying in, getting back in and being kept out, for each side.
+Unlike the others these change passwords and end sessions, so every test uses
+a new account of its own and never signs out a shared seeded login.
+`lapseAccessToken` in `helpers.ts` drops the 30-minute access token, so the
+next page load shows whether the session behind it is still alive.
+
+| Spec | Journeys |
+| --- | --- |
+| `staff-auth.spec.ts` | Sign up, verify (with a resend) and open an agency. "Remember me", silent renewal and sign-out. Reset a forgotten password. Change password and email, then delete the account. Join a second agency by invite. |
+| `client-auth.spec.ts` | Sign up from an invite after losing the verification email. Switch accounts on someone else's invite. Sessions, sign-out and resets across devices. Change their password and email from the portal. Be removed by the agency and invited back. |
+
+Staff sign-ups open agencies named "Larkspur Studio …", which the seed removes
+on the next run.
+
 They run in their own seeded agency, **Cedar Works** (Scale plan; see
 `DEMO.journeys` in `../fixtures.ts`). Each run seeds it again, so data the
 specs create there is removed next time.

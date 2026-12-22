@@ -4301,6 +4301,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/refresh": {
         parameters: {
             query?: never;
@@ -10325,6 +10342,11 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** LogoutRequest */
+        LogoutRequest: {
+            /** Refresh Token */
+            refresh_token: string;
+        };
         /** ManualEntryCreate */
         ManualEntryCreate: {
             /** Description */
@@ -10741,6 +10763,24 @@ export interface components {
             user_id: string;
             /** User Name */
             user_name: string;
+        };
+        /**
+         * PasswordChangedResponse
+         * @description Changing the password signs out every device; these tokens keep the
+         *     one that asked signed in.
+         */
+        PasswordChangedResponse: {
+            /** Access Token */
+            access_token: string;
+            /** Message */
+            message: string;
+            /** Refresh Token */
+            refresh_token: string;
+            /**
+             * Token Type
+             * @default bearer
+             */
+            token_type: string;
         };
         /** PaymentCreate */
         PaymentCreate: {
@@ -12885,6 +12925,11 @@ export interface components {
              * Format: email
              */
             email: string;
+            /**
+             * Portal
+             * @default false
+             */
+            portal: boolean;
             /** Portal Invite Token */
             portal_invite_token?: string | null;
         };
@@ -25181,6 +25226,39 @@ export interface operations {
             };
         };
     };
+    logout_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogoutRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     refresh_token_auth_refresh_post: {
         parameters: {
             query?: never;
@@ -28708,7 +28786,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageResponse"];
+                    "application/json": components["schemas"]["PasswordChangedResponse"];
                 };
             };
             /** @description Validation Error */

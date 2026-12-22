@@ -15,6 +15,15 @@ item lands or a new one is found.
 - **Refresh rotation** with a short reuse-grace window, and **reuse
   detection → family kill**: replaying a spent refresh token past the grace
   window revokes every refresh token for that account.
+- **Credential changes end sessions** — a password reset or change revokes
+  every session, reset link and pending email change on the account, at once:
+  access tokens carry the account's `session_version` (`sv`), which
+  `auth/service.py::revoke_sessions` raises, and open websockets are closed. A
+  change made while signed in returns a fresh pair, so that one device stays
+  in. Support's "sign out everywhere" and refresh-token replay do the same.
+- **Sign-out** revokes that one session's refresh token (`POST /auth/logout`).
+  A stolen *copy* of its access token still lasts out its 30 minutes (see the
+  `jti` item below).
 - **`auth_tokens` hygiene** — rows expired > 1 day are swept opportunistically
   on each token issue (indexed on `expires_at`).
 - **Session checks every request** — `get_current_user` re-loads the user and
@@ -36,6 +45,6 @@ item lands or a new one is found.
 | Medium | **Per-account login throttle / lockout** | IP rate limiting doesn't stop a botnet spraying one account. Add an attempt counter keyed by email (needs a store). |
 | Medium | **CORS + security headers** | No CORS config (fine while the web app proxies server-side) and no HSTS / `X-Content-Type-Options` / `X-Frame-Options` / CSP. Add a middleware; set `Strict-Transport-Security` at the edge. |
 | Low | **Argon2id** for password hashing | passlib is unmaintained and pins `bcrypt<4.1`. Migrate the `CryptContext` to `argon2`, rehash on next login. |
-| Low | **JWT `iss` / `aud` / `jti`** | Access tokens carry only `sub` / `exp` / `type` / `role`. Add issuer+audience; a `jti` + denylist would allow pre-expiry revocation (currently a compromised access token is valid for its full 30 min). |
+| Low | **JWT `iss` / `aud` / `jti`** | Access tokens carry only `sub` / `exp` / `type` / `role`. Add issuer+audience; a `jti` + denylist would allow revoking a single access token before it expires (today `session_version` can only revoke all of an account's at once). |
 | Low | **CAPTCHA / proof-of-work on signup** | Nothing stops scripted account creation beyond the 10/hr IP limit. |
 | Low | **2FA (TOTP)** | Not started. |

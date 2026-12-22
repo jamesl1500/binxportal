@@ -9,7 +9,7 @@
  */
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 
-import { DEMO, EMAIL_OUTBOX, expect, readEmail } from "../fixtures";
+import { DEMO, EMAIL_OUTBOX, expect, readEmail, type OutboxEmail } from "../fixtures";
 
 export const CONTACT_PASSWORD = "cedar-works-portal-2026";
 
@@ -133,4 +133,101 @@ export async function clientWithPortalContact(
   });
   const signedIn = await inviteAndSignInContact(page, browser, client);
   return { ...client, ...signedIn };
+}
+
+// ---- Auth journeys ----
+
+/** Which sign-in page: the agency team's, or the client portal's. */
+export type SignInPage = "/auth/login" | "/portal/login";
+
+/** Fills in and submits the sign-in form, without waiting for an outcome. */
+export async function submitSignIn(page: Page, path: SignInPage, email: string, password: string): Promise<void> {
+  await page.goto(path);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** Signs in and waits to land in the app (staff) or the portal (clients). */
+export async function signIn(page: Page, path: SignInPage, email: string, password: string): Promise<void> {
+  await submitSignIn(page, path, email, password);
+  await expect(page).toHaveURL(path === "/portal/login" ? /\/portal$/ : /\/dashboard/, { timeout: 20_000 });
+}
+
+/**
+ * Skips ahead to when the 30-minute access token has lapsed. From here only
+ * the refresh token can keep this browser signed in, so the next page load
+ * shows whether the session is really still alive.
+ */
+export async function lapseAccessToken(context: BrowserContext): Promise<void> {
+  const had = (await context.cookies()).some((cookie) => cookie.name === "binx_refresh_token");
+  expect(had, "a refresh token to fall back on").toBe(true);
+  await context.clearCookies({ name: "binx_access_token" });
+}
+
+/** The next email to arrive after `previous`, to the same person. */
+export async function emailAfter(previous: OutboxEmail, subject: RegExp): Promise<OutboxEmail> {
+  let next = previous;
+  await expect(async () => {
+    next = await readEmail(previous.to, subject);
+    expect(next.body, "a newer email").not.toBe(previous.body);
+  }).toPass({ timeout: 15_000 });
+  return next;
+}
+
+export interface StaffAccount {
+  name: string;
+  email: string;
+  password: string;
+  agency: string;
+}
+
+/**
+ * A brand-new person who has signed up, verified and opened their own agency.
+ * The auth journeys change passwords and end sessions, so each uses one of
+ * these rather than the shared seeded logins. The seed removes agencies
+ * called "Larkspur Studio …" (JOURNEYS_SIGNUP_AGENCY_PREFIX) on the next run.
+ */
+export async function newStaffAccount(browser: Browser): Promise<{ account: StaffAccount; context: BrowserContext; page: Page }> {
+  const stamp = uniqueStamp();
+  const account: StaffAccount = {
+    name: "Noor Haddad",
+    email: `noor+${stamp}@${DEMO.journeys.staffDomain}`,
+    password: "larkspur-first-password-2026",
+    agency: `Larkspur Studio ${stamp}`,
+  };
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await submitSignUp(page, account);
+  await expect(page.getByRole("main").getByRole("status")).toContainText("Check your email", { timeout: 20_000 });
+  const mail = await readEmail(account.email, /verify/i);
+  await page.goto(linkIn(mail.body, /\/auth\/verify-email/));
+  await nameAgency(page, account.agency);
+  return { account, context, page };
+}
+
+export async function submitSignUp(page: Page, person: { name: string; email: string; password: string }): Promise<void> {
+  await page.goto("/auth/signup");
+  await page.getByLabel("Full name").fill(person.name);
+  await page.getByLabel("Email").fill(person.email);
+  await page.getByLabel("Password").fill(person.password);
+  await page.getByRole("button", { name: "Create account" }).click();
+}
+
+/** Onboarding's one step, then past the first-visit welcome tour. */
+export async function nameAgency(page: Page, agency: string): Promise<void> {
+  await page.waitForURL(/\/onboarding\/two/, { timeout: 20_000 });
+  await page.getByLabel("Agency name").fill(agency);
+  await page.getByRole("button", { name: "Create agency" }).click();
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 });
+  const tour = page.getByRole("dialog", { name: "Welcome to Binx" });
+  await tour.getByRole("button", { name: "Skip" }).click();
+  await expect(tour).toHaveCount(0);
+}
+
+/** Signs staff out from the account menu in the header. */
+export async function signOutStaff(page: Page, name: string): Promise<void> {
+  await page.getByRole("button", { name: `${name} account menu` }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/auth\/login/, { timeout: 20_000 });
 }

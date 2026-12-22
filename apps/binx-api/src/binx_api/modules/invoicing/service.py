@@ -563,7 +563,14 @@ async def record_checkout_payment(db: AsyncSession, session: stripe.checkout.Ses
         )
         return None
 
-    invoice = await get_invoice_or_404(db, uuid.UUID(agency_id), uuid.UUID(invoice_id))
+    # Not here: deleted since, or a session from another environment that
+    # shares this Stripe account (test mode's webhook goes to staging, local
+    # E2E runs pay through it too). Nothing to record, and a 404 would only
+    # make Stripe retry for days and eventually disable the endpoint.
+    invoice = await db.get(Invoice, uuid.UUID(invoice_id))
+    if invoice is None or str(invoice.agency_id) != agency_id:
+        logger.warning("Checkout session %s is for unknown invoice %s; not recorded", session.id, invoice_id)
+        return None
     existing = await db.execute(
         select(InvoicePayment.id).where(InvoicePayment.stripe_payment_intent_id == payment_intent_id)
     )

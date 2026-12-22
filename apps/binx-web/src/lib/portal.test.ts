@@ -107,6 +107,12 @@ describe("getPortalContext", () => {
 });
 
 describe("resolveHome", () => {
+  // Read twice here; in a server render React's cache() makes it one request.
+  const contextFails = (status: number) =>
+    mockedApi.get
+      .mockRejectedValueOnce(axiosError(status, "no"))
+      .mockRejectedValueOnce(axiosError(status, "no"));
+
   it("sends a user with an agency to the dashboard", async () => {
     mockedGetMyAgencies.mockResolvedValueOnce([{ id: "a1" }] as never);
     expect(await portal.resolveHome()).toBe("/dashboard");
@@ -120,13 +126,19 @@ describe("resolveHome", () => {
 
   it("sends everyone else to onboarding", async () => {
     mockedGetMyAgencies.mockResolvedValueOnce([]);
-    mockedApi.get.mockRejectedValueOnce(axiosError(403, "no"));
+    contextFails(403);
     expect(await portal.resolveHome()).toBe("/onboarding/two");
+  });
+
+  it("tells a former client contact their access ended, not to name an agency", async () => {
+    mockedGetMyAgencies.mockResolvedValueOnce([]);
+    contextFails(410);
+    expect(await portal.resolveHome()).toBe("/portal-access-ended");
   });
 
   it("treats a getMyAgencies failure as no agencies", async () => {
     mockedGetMyAgencies.mockRejectedValueOnce(new Error("down"));
-    mockedApi.get.mockRejectedValueOnce(axiosError(401, "no"));
+    contextFails(401);
     expect(await portal.resolveHome()).toBe("/onboarding/two");
   });
 });

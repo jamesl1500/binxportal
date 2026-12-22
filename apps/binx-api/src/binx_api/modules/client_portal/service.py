@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import NoReturn
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
@@ -144,13 +145,19 @@ async def get_portal_memberships(db: AsyncSession, user: User) -> list[tuple[Age
     return [(agency, client, contact) for agency, client, contact in result.all()]
 
 
-async def raise_if_portal_is_on_hold(db: AsyncSession, user: User) -> None:
-    """For someone with no active portal: 423 if that's only because their
-    agency is on its deletion hold. They're still a client contact, so the
-    web app shows them a notice instead of sending them to staff onboarding."""
+async def raise_no_portal_access(db: AsyncSession, user: User) -> NoReturn:
+    """Why someone has no active portal. 423: their agency is on its deletion
+    hold. 410: they had access and it ended (unless they've since joined an
+    agency's team). The web app shows both a notice instead of sending them
+    to staff onboarding. 403: they were never a client contact."""
     held = await db.scalar(select(ClientContact.id).where(ClientContact.user_id == user.id).limit(1))
     if held is not None:
         raise HTTPException(status.HTTP_423_LOCKED, "This client portal is currently unavailable")
+    if user.was_portal_contact:
+        is_staff = await db.scalar(select(AgencyMember.id).where(AgencyMember.user_id == user.id).limit(1))
+        if is_staff is None:
+            raise HTTPException(status.HTTP_410_GONE, "You no longer have access to this client portal")
+    raise HTTPException(status.HTTP_403_FORBIDDEN, "This account has no client portal access")
 
 
 async def get_contact_or_404(db: AsyncSession, client_id: uuid.UUID, contact_id: uuid.UUID) -> ClientContact:
@@ -316,6 +323,31 @@ async def reissue_active_invitations(
     return reissued
 
 
+async def reissue_latest_invitation(db: AsyncSession, email: str) -> str | None:
+    """A fresh token for the newest active invitation to ``email``, or None.
+    For a verification email that has to lead back to the invite. As in
+    ``reissue_active_invitations``, the expiry stays put and the old link
+    stops working."""
+    invitation = await db.scalar(
+        select(ClientInvitation)
+        .join(Agency, Agency.id == ClientInvitation.agency_id)
+        .where(
+            Agency.deletion_scheduled_for.is_(None),
+            func.lower(ClientInvitation.email) == email.lower(),
+            ClientInvitation.status == CONTACT_INVITATION_PENDING,
+            ClientInvitation.expires_at > datetime.now(UTC),
+        )
+        .order_by(ClientInvitation.created_at.desc())
+        .limit(1)
+    )
+    if invitation is None:
+        return None
+    raw_token = generate_opaque_token()
+    invitation.token_hash = hash_token(raw_token)
+    await db.commit()
+    return raw_token
+
+
 async def revoke_client_invitation(db: AsyncSession, invitation: ClientInvitation) -> None:
     invitation.status = CONTACT_INVITATION_REVOKED
     await db.commit()
@@ -400,6 +432,7 @@ async def accept_client_invitation(
         )
         db.add(contact)
 
+    accepting_user.was_portal_contact = True
     invitation.status = CONTACT_INVITATION_ACCEPTED
     invitation.accepted_at = datetime.now(UTC)
     await db.commit()

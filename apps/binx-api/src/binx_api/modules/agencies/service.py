@@ -589,7 +589,8 @@ async def _is_already_member(db: AsyncSession, agency_id: uuid.UUID, email: str)
     result = await db.execute(
         select(AgencyMember.id)
         .join(User, User.id == AgencyMember.user_id)
-        .where(AgencyMember.agency_id == agency_id, User.email == email)
+        .where(AgencyMember.agency_id == agency_id, func.lower(User.email) == email.lower())
+        .limit(1)
     )
     return result.scalar_one_or_none() is not None
 

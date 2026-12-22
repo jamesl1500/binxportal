@@ -98,11 +98,12 @@ const ChangeEmailForm = ({ currentEmail }: ChangeEmailFormProps) => {
       </div>
 
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="currentPassword">
+        <label className={styles.label} htmlFor="changeEmailCurrentPassword">
           Current password
         </label>
         <input
-          id="currentPassword"
+          // Not "currentPassword": ChangePasswordForm is on the same page.
+          id="changeEmailCurrentPassword"
           type="password"
           autoComplete="current-password"
           className={styles.input}

@@ -175,6 +175,20 @@ const PortalSidebar = ({
     </span>
   );
 
+  const identity = (
+    <>
+      <span className={styles.avatar} aria-hidden="true">
+        {initials(contactName)}
+      </span>
+      <span className={styles.accountText}>
+        <span className={styles.contact}>{contactName}</span>
+        {contactDetail && (
+          <span className={styles.contactDetail}>{contactDetail}</span>
+        )}
+      </span>
+    </>
+  );
+
   return (
     <>
       <div className={styles.mobileBar}>
@@ -281,15 +295,19 @@ const PortalSidebar = ({
           </div>
 
           <div className={styles.account}>
-            <span className={styles.avatar} aria-hidden="true">
-              {initials(contactName)}
-            </span>
-            <div className={styles.accountText}>
-              <span className={styles.contact}>{contactName}</span>
-              {contactDetail && (
-                <span className={styles.contactDetail}>{contactDetail}</span>
-              )}
-            </div>
+            {isPreview ? (
+              identity
+            ) : (
+              <Link
+                href="/portal/account"
+                className={styles.accountLink}
+                aria-label={`Your account, ${contactName}`}
+                aria-current={isActive("/portal/account") ? "page" : undefined}
+                title="Your account"
+              >
+                {identity}
+              </Link>
+            )}
             {isPreview ? (
               <a
                 className={styles.signOut}
