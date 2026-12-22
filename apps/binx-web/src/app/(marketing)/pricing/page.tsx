@@ -23,6 +23,7 @@ import {
 } from "@/lib/site";
 import { formatMoneyCents } from "@/lib/money";
 import {
+  PLATFORM_FEE_BPS,
   PLATFORM_FEE_LABEL,
   STRIPE_ESTIMATE_LABEL,
   estimateOnlinePayment,
@@ -36,11 +37,11 @@ const TITLE = "Pricing";
 // short breadcrumb name). Kept to 60 characters with the " · Binx Portal" suffix.
 const SEO_TITLE = "Agency software pricing, free plan included";
 const DESCRIPTION =
-  "Start free, then Starter, Pro or Scale with a 14-day free trial, no card needed. Plus 1.25% on invoices clients pay online. Portal, invoicing and AI included.";
+  "Start free, then Starter, Pro or Scale with a 14-day free trial, no card needed. No Binx fee on invoice payments on paid plans. Portal and invoicing included.";
 
 // The worked example under the plans: a typical project invoice.
 const EXAMPLE_INVOICE_CENTS = 250_000;
-const example = estimateOnlinePayment(EXAMPLE_INVOICE_CENTS);
+const example = estimateOnlinePayment(EXAMPLE_INVOICE_CENTS, PLATFORM_FEE_BPS);
 
 export const metadata: Metadata = {
   title: SEO_TITLE,
@@ -62,7 +63,7 @@ const FAQ = [
   },
   {
     q: "Are there fees on invoice payments?",
-    a: `Only when a client pays an invoice online through the portal, into the Stripe account you connect for your agency. Binx keeps ${PLATFORM_FEE_LABEL} of the payment, and Stripe takes its standard processing fee (${STRIPE_ESTIMATE_LABEL} for US cards). Both come out of the payment, so your client pays exactly the invoice amount. Invoices paid by bank transfer, check or cash and recorded by hand have no fee, and every invoice shows you what you'll keep before you send it.`,
+    a: `On paid plans and their trials, Binx takes nothing. On the Free plan, Binx keeps ${PLATFORM_FEE_LABEL} when a client pays an invoice online through the portal. On every plan, Stripe takes its standard processing fee (${STRIPE_ESTIMATE_LABEL} for US cards). Fees come out of the payment, so your client pays exactly the invoice amount. Invoices paid by bank transfer, check or cash and recorded by hand have no fee, and every invoice shows you what you'll keep before you send it.`,
   },
   {
     q: "Do you charge per seat?",
@@ -153,7 +154,9 @@ const PricingPage = () => {
                   {plan.price === 0 ? "forever" : "per month"}
                 </p>
                 <p className={styles.priceFee}>
-                  + {PLATFORM_FEE_LABEL} per invoice paid online
+                  {plan.price === 0
+                    ? `+ ${PLATFORM_FEE_LABEL} per invoice paid online`
+                    : "No Binx fee on invoice payments"}
                 </p>
                 <p className={styles.priceBlurb}>{plan.blurb}</p>
                 {plan.price > 0 && (
@@ -185,22 +188,22 @@ const PricingPage = () => {
           <div className={styles.feeNote}>
             <div className={styles.feeNoteBody}>
               <h2 className={styles.h3}>
-                Plus {PLATFORM_FEE_LABEL} when clients pay online.
+                No Binx fee on payments, once you&apos;re on a paid plan.
               </h2>
               <p className={styles.cardText}>
-                When a client pays an invoice from their portal, Binx keeps{" "}
-                {PLATFORM_FEE_LABEL} and Stripe takes its processing fee. Both
-                come out of the payment, so your client pays the invoice
-                amount and nothing more. Bank transfers, checks and cash you
+                On the Free plan, Binx keeps {PLATFORM_FEE_LABEL} when a client
+                pays an invoice from their portal. Stripe takes its processing
+                fee on every plan. Fees come out of the payment, so your client
+                pays the invoice amount and nothing more. Bank transfers, checks and cash you
                 record by hand are free.
               </p>
             </div>
             <dl
               className={styles.feeExample}
-              aria-label={`Example: a ${formatMoneyCents(EXAMPLE_INVOICE_CENTS)} invoice paid online`}
+              aria-label={`Example: a ${formatMoneyCents(EXAMPLE_INVOICE_CENTS)} invoice paid online on the Free plan`}
             >
               <div>
-                <dt>Invoice paid online</dt>
+                <dt>Invoice paid online, Free plan</dt>
                 <dd>{formatMoneyCents(example.grossCents)}</dd>
               </div>
               <div>

@@ -16,6 +16,8 @@ import { getCurrentAgencyContext } from "@/lib/agencies";
 import { getAgencyClients } from "@/lib/clients";
 import { getBillingSettings, getInvoice } from "@/lib/invoicing";
 import { getAgencyProjects } from "@/lib/projects";
+import { getSubscription } from "@/lib/billing";
+import { platformFeeBps } from "@/lib/payment-fees";
 import { getServices } from "@/lib/services";
 import InvoiceForm from "@/components/invoices/InvoiceForm/InvoiceForm";
 
@@ -49,11 +51,12 @@ const EditInvoicePage = async ({ params }: EditInvoicePageProps) => {
     redirect(`/invoices/${invoiceId}`);
   }
 
-  const [clients, projects, settings, services] = await Promise.all([
+  const [clients, projects, settings, services, subscription] = await Promise.all([
     getAgencyClients(currentAgency.id),
     getAgencyProjects(currentAgency.id),
     getBillingSettings(currentAgency.id),
     getServices(currentAgency.id),
+    getSubscription(currentAgency.id),
   ]);
 
   return (
@@ -82,6 +85,7 @@ const EditInvoicePage = async ({ params }: EditInvoicePageProps) => {
             client_id: project.client_id,
           }))}
           billingSettings={settings}
+          platformFeeBps={platformFeeBps(subscription.limits.key)}
           invoice={invoice}
         />
       </div>

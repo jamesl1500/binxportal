@@ -16,7 +16,9 @@ import {
   SITE,
   USE_CASE_PAGES,
 } from "@/lib/site";
+import { FOUNDING, FOUNDING_PATH } from "@/lib/founding";
 import { INVESTORS_PATH } from "@/lib/investors";
+import { TEMPLATES_PATH } from "@/lib/templates";
 import BinxMark from "@/components/BinxMark/BinxMark";
 import { CookieSettingsButton } from "@/components/marketing/CookieConsent/CookieConsent";
 
@@ -28,6 +30,7 @@ const COLUMNS: { heading: string; links: { href: string; label: string }[] }[] =
       heading: "Product",
       links: [
         { href: "/features", label: "Features" },
+        { href: "/demo", label: "Live demo" },
         ...FEATURE_PAGES,
         { href: "/how-it-works", label: "How it works" },
         { href: "/pricing", label: "Pricing" },
@@ -53,6 +56,8 @@ const COLUMNS: { heading: string; links: { href: string; label: string }[] }[] =
       links: [
         { href: "/about", label: "About" },
         { href: "/contact", label: "Contact" },
+        { href: TEMPLATES_PATH, label: "Free templates" },
+        ...(FOUNDING.open ? [{ href: FOUNDING_PATH, label: "Founding studios" }] : []),
         { href: INVESTORS_PATH, label: "Investors" },
       ],
     },

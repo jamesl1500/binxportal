@@ -1,0 +1,76 @@
+@use "../../../styles/tokens" as t;
+@use "../../../styles/mixins" as m;
+
+.page {
+  --brand: #{t.$color-accent};
+  display: flex;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: t.$space-6 t.$space-4;
+  background: t.$color-paper;
+
+  @media (min-width: 640px) {
+    padding: t.$space-12 t.$space-6;
+  }
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-6;
+  width: 100%;
+  max-width: 60rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  min-height: 2.5rem;
+}
+
+.logo {
+  max-width: 12rem;
+  max-height: 2.5rem;
+  object-fit: contain;
+}
+
+.agency {
+  font-family: var(--font-heading);
+  font-size: t.$font-size-xl;
+  color: t.$color-ink;
+}
+
+.eyebrow {
+  @include m.mono-label;
+  color: t.$color-ink-soft;
+}
+
+.title {
+  @include m.display-heading;
+  margin: t.$space-2 0;
+  font-size: t.$font-size-2xl;
+}
+
+.muted {
+  margin: 0;
+  font-size: t.$font-size-sm;
+  line-height: 1.6;
+  color: t.$color-ink-soft;
+}
+
+.notice {
+  @include m.card-base;
+  align-self: center;
+  max-width: 30rem;
+  padding: t.$space-8;
+}
+
+.footer {
+  font-size: t.$font-size-xs;
+  color: t.$color-ink-faint;
+  text-align: center;
+
+  a {
+    color: inherit;
+  }
+}

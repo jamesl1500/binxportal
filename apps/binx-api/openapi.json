@@ -3050,6 +3050,25 @@
         "title": "AppearanceSettingsUpdate",
         "type": "object"
       },
+      "ApprovalLinkRead": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "ApprovalLinkRead",
+        "type": "object"
+      },
       "AuditEntryRead": {
         "properties": {
           "action": {
@@ -7451,6 +7470,35 @@
         "title": "DeleteAccountRequest",
         "type": "object"
       },
+      "DemoEventCreate": {
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "step": {
+            "enum": [
+              "started",
+              "finished"
+            ],
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step"
+        ],
+        "title": "DemoEventCreate",
+        "type": "object"
+      },
       "EducationEntry": {
         "properties": {
           "degree": {
@@ -9080,6 +9128,14 @@
             "title": "Days",
             "type": "integer"
           },
+          "demo_finished": {
+            "title": "Demo Finished",
+            "type": "integer"
+          },
+          "demo_started": {
+            "title": "Demo Started",
+            "type": "integer"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/FunnelSource"
@@ -9097,6 +9153,8 @@
         },
         "required": [
           "days",
+          "demo_started",
+          "demo_finished",
           "steps",
           "sources"
         ],
@@ -18681,6 +18739,231 @@
         "title": "ProspectRead",
         "type": "object"
       },
+      "PublicApprovalCard": {
+        "description": "One card on an approval link's page: the pinned version, not the live\ncard. Only the fields the page shows, so no internal ids beyond its own.",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Color"
+          },
+          "decided_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Name"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "version_number",
+          "status"
+        ],
+        "title": "PublicApprovalCard",
+        "type": "object"
+      },
+      "PublicApprovalCardRef": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version_number"
+        ],
+        "title": "PublicApprovalCardRef",
+        "type": "object"
+      },
+      "PublicApprovalDecision": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/PublicApprovalCardRef"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Cards",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "pattern": "^(approved|changes_requested)$",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "cards"
+        ],
+        "title": "PublicApprovalDecision",
+        "type": "object"
+      },
+      "PublicApprovalRead": {
+        "properties": {
+          "agency_name": {
+            "title": "Agency Name",
+            "type": "string"
+          },
+          "brand_color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand Color"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/PublicApprovalCard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "has_logo": {
+            "title": "Has Logo",
+            "type": "boolean"
+          },
+          "project_name": {
+            "title": "Project Name",
+            "type": "string"
+          },
+          "requested_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By Name"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "agency_name",
+          "brand_color",
+          "has_logo",
+          "project_name",
+          "title",
+          "requested_by_name",
+          "cards"
+        ],
+        "title": "PublicApprovalRead",
+        "type": "object"
+      },
       "PublicLeadPortalMessageCreate": {
         "properties": {
           "author_name": {
@@ -22330,7 +22613,7 @@
       "TrialGrant": {
         "properties": {
           "days": {
-            "maximum": 90.0,
+            "maximum": 184.0,
             "minimum": 1.0,
             "title": "Days",
             "type": "integer"
@@ -35871,6 +36154,134 @@
         ]
       }
     },
+    "/agencies/{agency_id}/projects/{project_id}/canvas/items/{item_id}/approval/link": {
+      "delete": {
+        "operationId": "delete_approval_link_agencies__agency_id__projects__project_id__canvas_items__item_id__approval_link_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agency_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agency Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Approval Link",
+        "tags": [
+          "boards"
+        ]
+      },
+      "post": {
+        "description": "The link a client can approve this card from without an account,\nsending the card for review first if needed.",
+        "operationId": "create_approval_link_agencies__agency_id__projects__project_id__canvas_items__item_id__approval_link_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "agency_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Agency Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalLinkRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Approval Link",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
     "/agencies/{agency_id}/projects/{project_id}/canvas/items/{item_id}/approval/request": {
       "post": {
         "operationId": "request_item_approval_agencies__agency_id__projects__project_id__canvas_items__item_id__approval_request_post",
@@ -43490,6 +43901,191 @@
         ]
       }
     },
+    "/approvals/public/{token}": {
+      "get": {
+        "operationId": "read_public_approval_approvals_public__token__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApprovalRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Public Approval",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
+    "/approvals/public/{token}/decide": {
+      "post": {
+        "operationId": "decide_public_approval_approvals_public__token__decide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicApprovalDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicApprovalRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Public Approval",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
+    "/approvals/public/{token}/files/{item_id}": {
+      "get": {
+        "description": "The image or file on one card, as it was when sent for review.",
+        "operationId": "public_approval_file_approvals_public__token__files__item_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Approval File",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
+    "/approvals/public/{token}/logo": {
+      "get": {
+        "operationId": "public_approval_logo_approvals_public__token__logo_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Public Approval Logo",
+        "tags": [
+          "boards"
+        ]
+      }
+    },
     "/auth/change-email": {
       "post": {
         "operationId": "change_email_auth_change_email_post",
@@ -44553,6 +45149,40 @@
         "summary": "Health Check",
         "tags": [
           "files"
+        ]
+      }
+    },
+    "/funnel/demo": {
+      "post": {
+        "operationId": "record_demo_event_funnel_demo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoEventCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Demo Event",
+        "tags": [
+          "funnel"
         ]
       }
     },

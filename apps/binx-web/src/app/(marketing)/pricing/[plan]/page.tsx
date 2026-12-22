@@ -21,7 +21,6 @@ import {
   planProductJsonLd,
 } from "@/lib/site";
 import { LIMIT_LABELS, PLAN_LIMITS, PLAN_PAGES, findPlanPage } from "@/lib/plan-pages";
-import { PLATFORM_FEE_LABEL } from "@/lib/payment-fees";
 import MarketingCta from "@/components/marketing/MarketingCta/MarketingCta";
 
 import styles from "../../marketing.module.scss";
@@ -79,7 +78,7 @@ const PlanPage = async ({ params }: PlanPageProps) => {
             <h1 className={styles.h1}>{page.heading}</h1>
             <p className={styles.lead}>{page.intro}</p>
             <p className={styles.lead}>
-              ${plan.price} per month, plus {PLATFORM_FEE_LABEL} on invoices your clients pay online.{" "}
+              ${plan.price} per month, with no Binx fee on the invoices your clients pay online.{" "}
               {TRIAL_DAYS} days free, no card needed.
               {LAUNCH_DISCOUNT_ENABLED &&
                 ` Convert during the trial or shortly after and take ${TRIAL_DISCOUNT_PERCENT_OFF}% off your first 3 months.`}

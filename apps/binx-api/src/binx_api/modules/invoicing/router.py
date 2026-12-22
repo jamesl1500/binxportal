@@ -124,16 +124,24 @@ def _payment_read(payment: InvoicePayment, recorded_by_name: str | None, *, incl
     return read
 
 
-def _fees_read(invoice: Invoice, settings, payments: list[tuple[InvoicePayment, str | None]]) -> InvoiceFeesRead:
+async def _fee_bps(db: DbSession, invoice: Invoice) -> int:
+    return await service.platform_fee_bps(db, invoice.agency_id)
+
+
+def _fees_read(
+    invoice: Invoice, settings, payments: list[tuple[InvoicePayment, str | None]], fee_bps: int
+) -> InvoiceFeesRead:
     amount_due = invoice.total_cents - invoice.amount_paid_cents
     online = [_online_breakdown(payment) for payment, _name in payments if payment.method == "stripe"]
     return InvoiceFeesRead(
-        platform_fee_bps=fees.PLATFORM_FEE_BPS,
+        platform_fee_bps=fee_bps,
         stripe_estimate_bps=fees.STRIPE_ESTIMATE_BPS,
         stripe_estimate_fixed_cents=fees.STRIPE_ESTIMATE_FIXED_CENTS,
         online_payments_enabled=bool(settings.stripe_connect_charges_enabled),
         if_paid_online=(
-            _breakdown_read(fees.estimate(amount_due)) if amount_due > 0 and invoice.status != STATUS_VOID else None
+            _breakdown_read(fees.estimate(amount_due, fee_bps))
+            if amount_due > 0 and invoice.status != STATUS_VOID
+            else None
         ),
         collected_online=_breakdown_read(sum(online[1:], online[0])) if online else None,
     )
@@ -148,9 +156,9 @@ def _detail_read(
     line_items: list[InvoiceLineItem],
     payments: list[tuple[InvoicePayment, str | None]],
     *,
-    include_fees: bool = False,
+    fee_bps: int | None = None,
 ) -> InvoiceDetailRead:
-    """``include_fees`` is for staff routes only. The client portal shares
+    """``fee_bps`` (which adds the fees) is for staff routes only. The client portal shares
     this function and must never see what the agency pays in fees."""
     base = _invoice_read(invoice, client.name, project_name)
     return InvoiceDetailRead(
@@ -175,8 +183,8 @@ def _detail_read(
             email=client.billing_email or client.primary_contact_email,
         ),
         line_items=[_line_item_read(item) for item in line_items],
-        payments=[_payment_read(payment, name, include_fees=include_fees) for payment, name in payments],
-        fees=_fees_read(invoice, settings, payments) if include_fees else None,
+        payments=[_payment_read(payment, name, include_fees=fee_bps is not None) for payment, name in payments],
+        fees=_fees_read(invoice, settings, payments, fee_bps) if fee_bps is not None else None,
     )
 
 
@@ -295,7 +303,7 @@ async def create_invoice(
         payment_instructions=data.payment_instructions,
         line_items=data.line_items,
     )
-    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
+    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), fee_bps=await _fee_bps(db, invoice))
 
 
 @router.post("/invoices/from-time-entries", response_model=InvoiceDetailRead, status_code=status.HTTP_201_CREATED)
@@ -311,7 +319,7 @@ async def create_invoice_from_time_entries(
         project_id=data.project_id,
         entry_ids=data.entry_ids,
     )
-    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
+    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), fee_bps=await _fee_bps(db, invoice))
 
 
 @router.get("/invoices/{invoice_id}", response_model=InvoiceDetailRead)
@@ -319,7 +327,7 @@ async def read_invoice(db: DbSession, agency_and_role: AnyMember, invoice_id: uu
     agency, _role = agency_and_role
     invoice = await service.get_invoice_or_404(db, agency.id, invoice_id)
     await service.resolve_pending_payment(db, invoice)
-    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
+    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), fee_bps=await _fee_bps(db, invoice))
 
 
 @router.patch("/invoices/{invoice_id}", response_model=InvoiceDetailRead)
@@ -342,7 +350,7 @@ async def update_invoice(
         payment_instructions=data.payment_instructions,
         line_items=data.line_items,
     )
-    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
+    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), fee_bps=await _fee_bps(db, invoice))
 
 
 async def _is_portal_contact(db: DbSession, client_id: uuid.UUID, email: str) -> bool:
@@ -386,7 +394,7 @@ async def issue_invoice(
                     else None
                 ),
             )
-    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
+    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), fee_bps=await _fee_bps(db, invoice))
 
 
 @router.post("/invoices/{invoice_id}/void", response_model=InvoiceDetailRead)
@@ -396,7 +404,7 @@ async def void_invoice(
     agency, _role = agency_and_role
     invoice = await service.get_invoice_or_404(db, agency.id, invoice_id)
     invoice = await service.void_invoice(db, invoice, voided_by=current_user)
-    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
+    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), fee_bps=await _fee_bps(db, invoice))
 
 
 @router.delete("/invoices/{invoice_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -449,7 +457,7 @@ async def add_payment(
         reference=data.reference,
     )
     await db.refresh(invoice)
-    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
+    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), fee_bps=await _fee_bps(db, invoice))
 
 
 @router.delete("/invoices/{invoice_id}/payments/{payment_id}", response_model=InvoiceDetailRead)
@@ -465,4 +473,4 @@ async def delete_payment(
     payment = await service.get_payment_or_404(db, invoice_id, payment_id)
     await service.delete_payment(db, invoice, payment, actor=current_user)
     await db.refresh(invoice)
-    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), include_fees=True)
+    return _detail_read(invoice, *(await service.get_invoice_context(db, invoice)), fee_bps=await _fee_bps(db, invoice))

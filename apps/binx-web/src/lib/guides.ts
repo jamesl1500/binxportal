@@ -187,7 +187,7 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         title: "Ask for approval",
-        text: "Choose Request approval on a card, or send a whole column of options for review at once.",
+        text: "Choose Request approval on a card, or send a whole column of options for review at once. Clients answer in their portal, or choose Share link to send a page that needs no account.",
       },
       {
         title: "Act on the answer",
@@ -212,7 +212,7 @@ export const GUIDES: readonly Guide[] = [
     steps: [
       {
         title: "Connect Stripe",
-        text: `In Settings → Invoicing, connect your agency's Stripe account to take payments online. Binx keeps ${PLATFORM_FEE_LABEL} of each online payment and Stripe charges its processing fee.`,
+        text: `In Settings → Invoicing, connect your agency's Stripe account to take payments online. Stripe charges its processing fee, and Binx keeps ${PLATFORM_FEE_LABEL} on the Free plan only.`,
       },
       {
         title: "Create an invoice",

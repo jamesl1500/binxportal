@@ -1,13 +1,13 @@
 /**
  * marketing.spec.ts — the public site: no auth, no backend data.
  */
-import { test, expect } from "./fixtures";
+import { clickUntilVisible, test, expect } from "./fixtures";
 
 test.describe("marketing site", () => {
   test("home renders the hero and primary CTAs", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "Run the whole agency",
+      "Get a clear yes from every client.",
     );
     await expect(page).toHaveTitle(/Binx/);
 
@@ -15,8 +15,8 @@ test.describe("marketing site", () => {
       page.getByRole("link", { name: /get started free/i }).first(),
     ).toHaveAttribute("href", "/auth/signup");
     await expect(
-      page.getByRole("link", { name: /see everything it does/i }),
-    ).toHaveAttribute("href", "/features");
+      page.getByRole("link", { name: "Try it as your client" }),
+    ).toHaveAttribute("href", "/demo");
   });
 
   const pages = [
@@ -54,6 +54,15 @@ test.describe("marketing site", () => {
     { path: "/for/branding-agencies", heading: "brand engagement deserves" },
     { path: "/for/freelance-collectives", heading: "Shared clients" },
     { path: "/free-client-portal", heading: "Actually free" },
+    { path: "/alternatives/approval-studio", heading: "Approval Studio alternative" },
+    { path: "/alternatives/filestage", heading: "Filestage alternative" },
+    { path: "/alternatives/manyrequests", heading: "ManyRequests alternative" },
+    { path: "/demo", heading: "Be the client" },
+    { path: "/templates", heading: "Paperwork for studios" },
+    { path: "/templates/design-approval-form", heading: "design approval form" },
+    { path: "/templates/revision-policy", heading: "revision policy" },
+    { path: "/templates/creative-brief", heading: "creative brief" },
+    { path: "/founding-studios", heading: "Six months free" },
   ];
 
   for (const { path, heading } of pages) {
@@ -100,6 +109,33 @@ test.describe("marketing site", () => {
         await shots.nth(i).evaluate((el: HTMLImageElement) => el.naturalWidth),
       ).toBeGreaterThan(0);
     }
+  });
+
+  test("the demo runs from review to the studio's side", async ({ page }) => {
+    await page.goto("/demo");
+    await clickUntilVisible(
+      page.getByRole("button", { name: "Approve Direction A, Sprig" }),
+      page.getByText("Approved · version 1"),
+    );
+    await page.getByRole("button", { name: "Request changes to Direction B, Stamp" }).click();
+    await page.getByLabel("What should change?").fill("Too heavy at small sizes");
+    await page.getByRole("button", { name: "Send" }).click();
+    await page.getByRole("button", { name: /Next: the proposal/ }).click();
+    await page.getByLabel("Type any name to sign").fill("Robin Fennel");
+    await page.getByRole("button", { name: "Sign the proposal" }).click();
+    await expect(page.getByText("Robin Fennel approved Direction A, Sprig")).toBeVisible();
+    await expect(page.getByText("“Too heavy at small sizes”")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Use it with a real client/ })).toHaveAttribute("href", "/auth/signup");
+  });
+
+  test("a template downloads as a Word document", async ({ page }) => {
+    await page.goto("/templates/revision-policy");
+    // Retried because the button does nothing until the page has hydrated.
+    await expect(async () => {
+      const download = page.waitForEvent("download", { timeout: 2_000 });
+      await page.getByRole("button", { name: "Download for Word" }).click();
+      expect((await download).suggestedFilename()).toBe("revision-policy.doc");
+    }).toPass();
   });
 
   test("robots.txt and sitemap.xml are served", async ({ page }) => {

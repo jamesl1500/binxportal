@@ -53,27 +53,27 @@ describe("InvoiceForm", () => {
     ];
 
     it("none when there's a choice to make", () => {
-      render(<InvoiceForm agencyId="a1" clients={several} projects={[]} billingSettings={settings} />);
+      render(<InvoiceForm agencyId="a1" clients={several} projects={[]} billingSettings={settings} platformFeeBps={125} />);
       expect(screen.getByRole("combobox", { name: "Client" })).toHaveValue("");
       expect(screen.getByRole("button", { name: "Create draft" })).toBeDisabled();
     });
 
     it("the preset client, arriving from its page", () => {
       render(
-        <InvoiceForm agencyId="a1" clients={several} projects={[]} billingSettings={settings} defaultClientId="c2" />,
+        <InvoiceForm agencyId="a1" clients={several} projects={[]} billingSettings={settings} platformFeeBps={125} defaultClientId="c2" />,
       );
       expect(screen.getByRole("combobox", { name: "Client" })).toHaveValue("c2");
     });
 
     it("the only client, when there is just one", () => {
-      render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} />);
+      render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} platformFeeBps={125} />);
       expect(screen.getByRole("combobox", { name: "Client" })).toHaveValue("c1");
     });
   });
 
   it("computes live totals matching the backend formula", async () => {
     const user = userEvent.setup();
-    render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} />);
+    render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} platformFeeBps={125} />);
 
     await user.type(screen.getByLabelText("Line 1 description"), "Design");
     await user.clear(screen.getByLabelText("Line 1 quantity"));
@@ -92,7 +92,7 @@ describe("InvoiceForm", () => {
 
   it("previews what the agency keeps if the client pays online", async () => {
     const user = userEvent.setup();
-    render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} />);
+    render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} platformFeeBps={125} />);
     // Nothing to preview on an empty invoice.
     expect(screen.queryByLabelText("If your client pays online")).not.toBeInTheDocument();
 
@@ -106,10 +106,23 @@ describe("InvoiceForm", () => {
     expect(payout).toHaveTextContent("You keep≈ $2,395.95");
   });
 
+  it("leaves the Binx fee out on a paid plan", async () => {
+    const user = userEvent.setup();
+    render(
+      <InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} platformFeeBps={0} />,
+    );
+    await user.type(screen.getByLabelText("Line 1 description"), "Brand identity");
+    await user.type(screen.getByLabelText("Line 1 unit price"), "2500");
+
+    const payout = screen.getByLabelText("If your client pays online");
+    expect(payout).not.toHaveTextContent("Binx fee");
+    expect(payout).toHaveTextContent("You keep≈ $2,427.20");
+  });
+
   it("submits the line items and totals inputs", async () => {
     mockedCreate.mockResolvedValueOnce({ invoice: { id: "inv-1" } as never });
     const user = userEvent.setup();
-    render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} />);
+    render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} platformFeeBps={125} />);
 
     await user.type(screen.getByLabelText("Line 1 description"), "Retainer");
     await user.type(screen.getByLabelText("Line 1 unit price"), "2000");
@@ -127,7 +140,7 @@ describe("InvoiceForm", () => {
 
   it("won't submit with no described line", async () => {
     const user = userEvent.setup();
-    render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} />);
+    render(<InvoiceForm agencyId="a1" clients={clients} projects={[]} billingSettings={settings} platformFeeBps={125} />);
 
     expect(screen.getByRole("button", { name: /create draft/i })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: /create draft/i }));
@@ -156,7 +169,7 @@ describe("InvoiceForm", () => {
         agencyId="a1"
         clients={[{ id: "c1", name: "Acme" }]}
         projects={[]}
-        billingSettings={settings}
+        billingSettings={settings} platformFeeBps={125}
         services={services}
       />,
     );

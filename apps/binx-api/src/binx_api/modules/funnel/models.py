@@ -14,6 +14,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from binx_api.core.database import Base
 
 EVENT_SIGNUP_VIEWED = "signup_viewed"
+EVENT_DEMO_STARTED = "demo_started"
+EVENT_DEMO_FINISHED = "demo_finished"
 # Used when there's no referrer or campaign tag.
 SOURCE_DIRECT = "direct"
 SOURCE_MAX = 100

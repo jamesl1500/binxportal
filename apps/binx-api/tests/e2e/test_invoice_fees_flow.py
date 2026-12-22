@@ -9,12 +9,14 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
 import stripe
 
 from binx_api.core import stripe_client
+from binx_api.modules.billing import service as billing_service
 from binx_api.modules.invoicing import service as invoicing_service
 from binx_api.modules.invoicing.service import issue_invoice
 from tests.conftest import auth_headers
@@ -119,6 +121,38 @@ class TestCheckout:
         assert params["line_items"][0]["price_data"]["unit_amount"] == TOTAL
         assert params["payment_intent_data"] == {"application_fee_amount": PLATFORM_FEE}
         assert params["metadata"]["platform_fee_cents"] == str(PLATFORM_FEE)
+
+    @pytest.mark.parametrize("on_trial", [False, True], ids=["paid plan", "trial"])
+    async def test_paid_plans_and_trials_pay_no_platform_fee(
+        self, client, db_session, email_outbox, fee_setup, monkeypatch: pytest.MonkeyPatch, on_trial: bool
+    ) -> None:
+        s = fee_setup
+        subscription = await billing_service.get_or_create_subscription(db_session, s["agency"].id)
+        if on_trial:
+            subscription.trial_plan, subscription.trial_ends_at = "starter", datetime.now(UTC) + timedelta(days=3)
+        else:
+            subscription.plan = "starter"
+        await db_session.commit()
+        contact = await _contact(client, db_session, email_outbox, s, "pay@northwind.example")
+        captured: dict = {}
+
+        async def fake_create(params, *, stripe_account=None):
+            captured.update(params)
+            return SimpleNamespace(id="cs_new", url="https://checkout.stripe.test/s")
+
+        monkeypatch.setattr(stripe_client, "create_checkout_session", fake_create)
+        resp = await client.post(f"/portal/invoices/{s['invoice_id']}/pay", headers=auth_headers(contact))
+        assert resp.status_code == 200, resp.text
+        assert "payment_intent_data" not in captured
+        assert captured["metadata"]["platform_fee_cents"] == "0"
+
+        # Staff are quoted the same.
+        invoice = await client.get(
+            f"/agencies/{s['agency_id']}/invoices/{s['invoice_id']}", headers=auth_headers(s["owner"])
+        )
+        quoted = invoice.json()["fees"]
+        assert quoted["platform_fee_bps"] == 0
+        assert quoted["if_paid_online"]["net_cents"] == TOTAL - STRIPE_ESTIMATE
 
     async def test_the_fee_follows_a_partly_paid_balance(
         self, client, db_session, email_outbox, fee_setup, monkeypatch: pytest.MonkeyPatch

@@ -21,7 +21,7 @@ import styles from "../marketing.module.scss";
 
 const TITLE = "Privacy Policy";
 const DESCRIPTION = `How ${SITE.name} collects, uses, and protects your information, and your agency's and clients' data.`;
-const LAST_UPDATED = "Effective November 23, 2026";
+const LAST_UPDATED = "Effective December 22, 2026";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -72,8 +72,9 @@ const PrivacyPage = () => {
             </p>
             <p>
               We also record which website or campaign link led you to sign
-              up, and keep a daily count of visits to the signup page by that
-              source. The count holds no names, IP addresses or identifiers,
+              up, and keep a daily count of visits to the signup page, and of
+              starts and finishes of the live demo, by that source. What you
+              type in the demo stays in your browser. The count holds no names, IP addresses or identifiers,
               and sets no cookie.
             </p>
             <h3>Agency and workspace data</h3>
@@ -90,6 +91,12 @@ const PrivacyPage = () => {
               invoices, and messages their agency has shared with them. A portal
               contact never sees another client&apos;s data, and never counts as
               a billed seat.
+            </p>
+            <p>
+              An agency can also share work for approval through a link that
+              needs no account. If you answer one, we store the name you type,
+              your decision, any note, and when you made it, and show them to
+              that agency.
             </p>
             <h3>Payment information</h3>
             <p>
@@ -125,7 +132,8 @@ const PrivacyPage = () => {
               site, and approximate location and device type. We remove record
               ids and email addresses from page addresses before they are sent,
               and we don&apos;t send names or anything you type. It does not run
-              in the client portal, lead portal or public signing pages.
+              in the client portal, lead portal, public signing pages or shared
+              approval pages.
               Advertising storage and ad personalization are turned off.
             </p>
             <p>

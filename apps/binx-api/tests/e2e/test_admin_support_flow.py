@@ -202,7 +202,7 @@ class TestTrials:
         assert upgrade.status_code == 200
 
     @pytest.mark.parametrize(
-        "body", [{"plan": "free", "days": 7}, {"plan": "pro", "days": 0}, {"plan": "pro", "days": 91}]
+        "body", [{"plan": "free", "days": 7}, {"plan": "pro", "days": 0}, {"plan": "pro", "days": 185}]
     )
     async def test_validation(self, client, ctx, body) -> None:
         res = await client.post(f"/admin/agencies/{ctx['pixel'].id}/trial", json=body, headers=ctx["h"])

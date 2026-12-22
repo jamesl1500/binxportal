@@ -54,6 +54,7 @@ import {
 import ColumnCard, {
   useColumnChildren,
 } from "@/components/boards/BoardCanvas/cards/ColumnCard";
+import ApprovalLinkDialog from "@/components/boards/BoardCanvas/ApprovalLinkDialog";
 import TodoCard from "@/components/boards/BoardCanvas/cards/TodoCard";
 import {
   BoardCard,
@@ -133,6 +134,7 @@ const BoardItemView = ({ item, inColumn = false }: BoardItemProps) => {
   }
 
   const [versionsOpen, setVersionsOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [requestingChanges, setRequestingChanges] = useState(false);
   const [changesNote, setChangesNote] = useState("");
@@ -901,6 +903,13 @@ const BoardItemView = ({ item, inColumn = false }: BoardItemProps) => {
                     )}
                   </>
                 )}
+                {(approvable || (isColumn && summary.total > 0)) &&
+                  viewerKind === "agency" &&
+                  actions.createApprovalLink && (
+                    <button type="button" className={styles.approvalButton} onClick={() => setLinkOpen(true)}>
+                      Share link
+                    </button>
+                  )}
                 {isColumn &&
                   viewerKind === "client" &&
                   actions.decideApproval &&
@@ -984,6 +993,7 @@ const BoardItemView = ({ item, inColumn = false }: BoardItemProps) => {
           onError={onError}
         />
       )}
+      {linkOpen && <ApprovalLinkDialog itemId={item.id} actions={actions} onClose={() => setLinkOpen(false)} />}
     </div>
   );
 };
