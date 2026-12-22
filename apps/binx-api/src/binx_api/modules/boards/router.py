@@ -13,15 +13,24 @@ its card on whichever of the project's boards it lives on.
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 
 from binx_api.core import storage
 from binx_api.core.dependencies import CurrentUser, DbSession
+from binx_api.core.rate_limit import limiter
 from binx_api.modules.agencies.dependencies import require_agency_role
 from binx_api.modules.agencies.models import ROLE_ADMIN, ROLE_MEMBER, ROLE_OWNER, Agency
-from binx_api.modules.boards import service
-from binx_api.modules.boards.models import AUTHOR_AGENCY, DEFAULT_NOTE_WIDTH, ITEM_FILE, ITEM_IMAGE
+from binx_api.modules.boards import approval_links, service
+from binx_api.modules.boards.models import (
+    AUTHOR_AGENCY,
+    DEFAULT_NOTE_WIDTH,
+    ITEM_COLUMN,
+    ITEM_FILE,
+    ITEM_IMAGE,
+    BoardItem,
+)
 from binx_api.modules.boards.schemas import (
+    ApprovalLinkRead,
     BoardCommentCreate,
     BoardCommentRead,
     BoardItemCreate,
@@ -35,8 +44,13 @@ from binx_api.modules.boards.schemas import (
     BoardTaskCreate,
     BoardTaskRead,
     BoardTaskUpdate,
+    PublicApprovalCard,
+    PublicApprovalDecision,
+    PublicApprovalRead,
 )
+from binx_api.modules.lead_portal import service as lead_portal_service
 from binx_api.modules.projects import service as projects_service
+from binx_api.modules.projects.models import Project
 
 # NB: ".../board" (singular, no items) is the Kanban board in projects/router.py.
 # The freeform collaboration canvas lives under ".../canvas".
@@ -347,6 +361,31 @@ async def withdraw_item_approval(
     return BoardItemRead(**await service.item_read(db, item, current_user.id))
 
 
+@router.post("/items/{item_id}/approval/link", response_model=ApprovalLinkRead)
+async def create_approval_link(
+    db: DbSession,
+    project_id: uuid.UUID,
+    item_id: uuid.UUID,
+    current_user: CurrentUser,
+    agency_and_role: AnyMember,
+) -> ApprovalLinkRead:
+    """The link a client can approve this card from without an account,
+    sending the card for review first if needed."""
+    agency, _role = agency_and_role
+    project, item = await _item(db, agency.id, project_id, item_id)
+    link = await approval_links.create_link(db, item, project, actor=current_user)
+    return ApprovalLinkRead(url=approval_links.link_url(link), expires_at=link.expires_at)
+
+
+@router.delete("/items/{item_id}/approval/link", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_approval_link(
+    db: DbSession, project_id: uuid.UUID, item_id: uuid.UUID, agency_and_role: AnyMember
+) -> None:
+    agency, _role = agency_and_role
+    _project, item = await _item(db, agency.id, project_id, item_id)
+    await approval_links.delete_link(db, item)
+
+
 @router.get("/items/{item_id}/versions", response_model=list[BoardItemVersionRead])
 async def list_item_versions(
     db: DbSession, project_id: uuid.UUID, item_id: uuid.UUID, agency_and_role: AnyMember
@@ -434,3 +473,86 @@ async def remove_todo_task(
     project, item = await _item(db, agency.id, project_id, item_id)
     task = await service.get_todo_task_or_404(db, item, task_id)
     await service.remove_todo_task(db, item, project, task, delete_task=delete_task)
+
+
+# --- Approval links (public) ---
+# No session: the token alone scopes the request. See approval_links.py.
+
+public_router = APIRouter(prefix="/approvals/public", tags=["boards"])
+
+
+async def _public_read(db: DbSession, item: BoardItem, project: Project, agency: Agency) -> PublicApprovalRead:
+    profile = await lead_portal_service.agency_branding(db, agency)
+    cards = await approval_links.public_cards(db, item)
+    title = service.item_payload(item)["content"].get("title") if item.type == ITEM_COLUMN else None
+    read: list[PublicApprovalCard] = []
+    for card, version in cards:
+        content = service.version_payload(version)["content"]
+        read.append(
+            PublicApprovalCard(
+                id=card.id,
+                type=card.type,
+                version_number=version.version_number,
+                text=content.get("text") or content.get("title"),
+                url=content.get("url"),
+                file_name=content.get("file_name"),
+                color=version.color,
+                status=version.status,
+                decided_by_name=version.decided_by_name,
+                note=version.note,
+            )
+        )
+    return PublicApprovalRead(
+        agency_name=agency.name,
+        brand_color=profile.brand_color if profile else None,
+        has_logo=bool(profile and profile.logo_storage_path),
+        project_name=project.name,
+        title=title or None,
+        requested_by_name=next((v.requested_by_name for _c, v in cards if v.requested_by_name), None),
+        cards=read,
+    )
+
+
+@public_router.get("/{token}", response_model=PublicApprovalRead)
+async def read_public_approval(db: DbSession, token: str) -> PublicApprovalRead:
+    _link, item, project, agency = await approval_links.get_public(db, token)
+    return await _public_read(db, item, project, agency)
+
+
+@public_router.post("/{token}/decide", response_model=PublicApprovalRead)
+@limiter.limit("60/hour")
+async def decide_public_approval(
+    request: Request, db: DbSession, token: str, data: PublicApprovalDecision
+) -> PublicApprovalRead:
+    _link, item, project, agency = await approval_links.get_public(db, token)
+    await approval_links.decide(
+        db,
+        item,
+        project,
+        name=data.name,
+        decision=data.status,
+        note=data.note,
+        versions={card.id: card.version_number for card in data.cards},
+    )
+    return await _public_read(db, item, project, agency)
+
+
+@public_router.get("/{token}/logo")
+async def public_approval_logo(db: DbSession, token: str):
+    _link, _item_, _project, agency = await approval_links.get_public(db, token)
+    profile = await lead_portal_service.agency_branding(db, agency)
+    if profile is None or not profile.logo_storage_path:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No logo")
+    return await storage.response(profile.logo_storage_path, media_type=profile.logo_mime_type or "image/png")
+
+
+@public_router.get("/{token}/files/{item_id}")
+async def public_approval_file(db: DbSession, token: str, item_id: uuid.UUID):
+    """The image or file on one card, as it was when sent for review."""
+    _link, item, project, _agency = await approval_links.get_public(db, token)
+    for card, version in await approval_links.public_cards(db, item):
+        file_id = service.version_payload(version)["content"].get("file_id")
+        if card.id == item_id and file_id:
+            record = await projects_service.get_project_file_or_404(db, project.id, uuid.UUID(str(file_id)))
+            return await storage.response(record.storage_path, filename=record.file_name, media_type=record.mime_type)
+    raise HTTPException(status.HTTP_404_NOT_FOUND, "File not found")

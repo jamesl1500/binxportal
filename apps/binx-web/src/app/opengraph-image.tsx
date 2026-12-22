@@ -60,7 +60,7 @@ export default function OpenGraphImage() {
             letterSpacing: "-0.02em",
           }}
         >
-          Client portal software for creative agencies.
+          {SITE.tagline}
         </div>
         <div
           style={{
@@ -69,8 +69,8 @@ export default function OpenGraphImage() {
             maxWidth: "820px",
           }}
         >
-          Leads, clients, projects, invoicing and a live client portal — in one
-          calm workspace.
+          Client approvals, a branded portal, e-signed proposals and invoicing
+          for small design studios.
         </div>
       </div>
 

@@ -67,6 +67,8 @@ export default function robots(): MetadataRoute.Robots {
         // A lead's token-scoped portal (app/lead-portal): private to them,
         // noindex'd in its own metadata too.
         "/lead-portal",
+        // A client's token-scoped approval link (app/approvals/public).
+        "/approvals",
         "/auth",
         "/onboarding",
         "/api",

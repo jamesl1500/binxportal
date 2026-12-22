@@ -100,7 +100,7 @@ const AgencyTrialPanel = ({
             <input
               type="number"
               min={1}
-              max={90}
+              max={184}
               value={days}
               onChange={(event) => setDays(Number(event.target.value))}
               className={`${ui.input} ${ui.narrow}`}

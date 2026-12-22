@@ -24,6 +24,8 @@ import {
   listCommentsAction,
   listVersionsAction,
   removeTaskAction,
+  createApprovalLinkAction,
+  deleteApprovalLinkAction,
   requestApprovalAction,
   resyncBoardAction,
   todoOptionsAction,
@@ -92,6 +94,8 @@ const StaffBoardStage = ({
       deleteCommentAction(agencyId, projectId, id, commentId),
     requestApproval: (id) => requestApprovalAction(agencyId, projectId, id),
     withdrawApproval: (id) => withdrawApprovalAction(agencyId, projectId, id),
+    createApprovalLink: (id) => createApprovalLinkAction(agencyId, projectId, id),
+    deleteApprovalLink: (id) => deleteApprovalLinkAction(agencyId, projectId, id),
     listVersions: (id) => listVersionsAction(agencyId, projectId, id),
     addTask: (itemId, title) =>
       addTaskAction(agencyId, projectId, itemId, title),

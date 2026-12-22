@@ -10,6 +10,7 @@
  */
 "use server";
 
+import { type ApprovalLink, createApprovalLink, deleteApprovalLink } from "@/lib/approval-links";
 import { AuthApiError } from "@/lib/auth";
 import type {
   BoardComment,
@@ -242,6 +243,31 @@ export async function withdrawApprovalAction(
     return { item: await withdrawBoardApproval(agencyId, projectId, itemId) };
   } catch (error) {
     return fail(error, "Unable to withdraw the approval request");
+  }
+}
+
+export async function createApprovalLinkAction(
+  agencyId: string,
+  projectId: string,
+  itemId: string,
+): Promise<{ link?: ApprovalLink; error?: string }> {
+  try {
+    return { link: await createApprovalLink(agencyId, projectId, itemId) };
+  } catch (error) {
+    return fail(error, "Unable to create the link");
+  }
+}
+
+export async function deleteApprovalLinkAction(
+  agencyId: string,
+  projectId: string,
+  itemId: string,
+): Promise<{ error?: string }> {
+  try {
+    await deleteApprovalLink(agencyId, projectId, itemId);
+    return {};
+  } catch (error) {
+    return fail(error, "Unable to turn off the link");
   }
 }
 

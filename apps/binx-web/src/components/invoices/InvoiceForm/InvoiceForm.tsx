@@ -28,9 +28,9 @@ import { formatMoneyCents } from "@/lib/money";
 import { lineValuesFromService, type Service } from "@/lib/services-client";
 import ServicePicker from "@/components/services/ServicePicker/ServicePicker";
 import {
-  PLATFORM_FEE_LABEL,
   STRIPE_ESTIMATE_LABEL,
   estimateOnlinePayment,
+  formatBps,
 } from "@/lib/payment-fees";
 import {
   createInvoiceAction,
@@ -54,6 +54,8 @@ interface InvoiceFormProps {
   clients: ClientOption[];
   projects: ProjectOption[];
   billingSettings: BillingSettings;
+  /** Binx's rate on online payments for this agency's plan (0 when paid). */
+  platformFeeBps: number;
   /** Present when editing an existing draft. */
   invoice?: InvoiceDetail;
   /** Active catalog services for "Add from services". */
@@ -100,6 +102,7 @@ const InvoiceForm = ({
   clients,
   projects,
   billingSettings,
+  platformFeeBps,
   invoice,
   services = [],
   defaultClientId,
@@ -489,7 +492,7 @@ const InvoiceForm = ({
         </dl>
 
         {totals.total > 0 && (
-          <OnlinePayout totalCents={totals.total} currency={currency} />
+          <OnlinePayout totalCents={totals.total} currency={currency} feeBps={platformFeeBps} />
         )}
       </div>
 
@@ -517,11 +520,13 @@ const InvoiceForm = ({
 const OnlinePayout = ({
   totalCents,
   currency,
+  feeBps,
 }: {
   totalCents: number;
   currency: string;
+  feeBps: number;
 }) => {
-  const payout = estimateOnlinePayment(totalCents);
+  const payout = estimateOnlinePayment(totalCents, feeBps);
   return (
     <div className={styles.payout} aria-label="If your client pays online">
       <p className={styles.payoutTitle}>If your client pays online</p>
@@ -530,10 +535,12 @@ const OnlinePayout = ({
           <dt>Stripe processing (estimated)</dt>
           <dd>−≈ {formatMoneyCents(payout.stripeFeeCents, currency)}</dd>
         </div>
-        <div>
-          <dt>Binx fee ({PLATFORM_FEE_LABEL})</dt>
-          <dd>−{formatMoneyCents(payout.platformFeeCents, currency)}</dd>
-        </div>
+        {feeBps > 0 && (
+          <div>
+            <dt>Binx fee ({formatBps(feeBps)})</dt>
+            <dd>−{formatMoneyCents(payout.platformFeeCents, currency)}</dd>
+          </div>
+        )}
         <div className={styles.payoutNet}>
           <dt>You keep</dt>
           <dd>≈ {formatMoneyCents(payout.netCents, currency)}</dd>

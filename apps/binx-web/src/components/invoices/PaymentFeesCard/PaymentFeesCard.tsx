@@ -36,7 +36,7 @@ const FeeBreakdown = ({
   title: string;
   breakdown: Breakdown;
   currency: string;
-  platformFeeLabel: string;
+  platformFeeLabel: string | null;
   /** The whole breakdown is a forecast, not a payment that happened. */
   estimate: boolean;
 }) => {
@@ -56,10 +56,13 @@ const FeeBreakdown = ({
             {formatMoneyCents(breakdown.stripe_fee_cents, currency)}
           </dd>
         </div>
-        <div>
-          <dt>Binx fee ({platformFeeLabel})</dt>
-          <dd>−{formatMoneyCents(breakdown.platform_fee_cents, currency)}</dd>
-        </div>
+        {/* A paid plan has none, but a payment taken while on Free still did. */}
+        {breakdown.platform_fee_cents > 0 && (
+          <div>
+            <dt>Binx fee{platformFeeLabel && ` (${platformFeeLabel})`}</dt>
+            <dd>−{formatMoneyCents(breakdown.platform_fee_cents, currency)}</dd>
+          </div>
+        )}
         <div className={styles.net}>
           <dt>{estimate ? "You keep" : "You kept"}</dt>
           <dd>
@@ -79,7 +82,7 @@ const PaymentFeesCard = ({ invoice }: PaymentFeesCardProps) => {
   const collected = fees.collected_online ?? null;
   if (!pending && !collected) return null;
 
-  const platformFeeLabel = formatBps(fees.platform_fee_bps);
+  const platformFeeLabel = fees.platform_fee_bps > 0 ? formatBps(fees.platform_fee_bps) : null;
   const stripeRate = `${formatBps(fees.stripe_estimate_bps)} + ${fees.stripe_estimate_fixed_cents}¢`;
 
   return (
@@ -111,8 +114,10 @@ const PaymentFeesCard = ({ invoice }: PaymentFeesCardProps) => {
       </div>
 
       <p className={styles.hint}>
-        Binx keeps {platformFeeLabel} of each online payment, and Stripe
-        charges its processing fee to your Stripe account. Estimates use
+        {platformFeeLabel
+          ? `Binx keeps ${platformFeeLabel} of each online payment, and Stripe charges its processing fee to your Stripe account.`
+          : "Your plan has no Binx fee on online payments. Stripe charges its processing fee to your Stripe account."}{" "}
+        Estimates use
         Stripe&apos;s standard US card rate ({stripeRate}); once a payment
         is made, this shows what Stripe actually charged. Payments you record
         by hand have no fees.

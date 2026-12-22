@@ -58,8 +58,8 @@ const StartedBy = ({ status }: { status: StripeConnectStatus }) =>
 /** The same line in every state, so the cost is clear before connecting. */
 const FeeNote = () => (
   <p className={styles.detail}>
-    Online payments cost {PLATFORM_FEE_LABEL} per paid invoice for Binx, plus
-    Stripe&apos;s processing fee, both taken from the payment. Your client
+    Stripe takes its processing fee from each online payment. Binx keeps{" "}
+    {PLATFORM_FEE_LABEL} on the Free plan and nothing on paid plans. Your client
     pays the invoice amount, and payments you record by hand are free.
   </p>
 );

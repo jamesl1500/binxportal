@@ -32,6 +32,7 @@ from binx_api.modules.activity.models import CATEGORY_SETTINGS as ACTIVITY_CATEG
 from binx_api.modules.activity.models import VISIBILITY_ADMIN
 from binx_api.modules.agencies import service as agencies_service
 from binx_api.modules.agencies.models import Agency, AgencyClient, AgencyMember
+from binx_api.modules.billing import service as billing_service
 from binx_api.modules.invoicing import fees
 from binx_api.modules.invoicing.models import (
     STATUS_DRAFT,
@@ -128,6 +129,12 @@ display_status = _display_status
 
 
 # ---- Billing settings ------------------------------------------------
+
+
+async def platform_fee_bps(db: AsyncSession, agency_id: uuid.UUID) -> int:
+    """Binx's rate on this agency's online payments right now."""
+    subscription = await billing_service.get_or_create_subscription(db, agency_id)
+    return fees.platform_fee_bps(billing_service.effective_plan_key(subscription))
 
 
 async def get_or_create_billing_settings(db: AsyncSession, agency: Agency) -> AgencyBillingSettings:
@@ -415,7 +422,7 @@ async def start_invoice_checkout(
     ``InvoicePayment`` to the contact who actually paid, the same way the
     (now-removed) synchronous stub did.
 
-    Binx's platform fee rides along as the PaymentIntent's
+    Binx's platform fee (Free plan only) rides along as the PaymentIntent's
     ``application_fee_amount`` — it comes out of the agency's side, so the
     client pays exactly the invoice balance. See invoicing/fees.py.
 
@@ -429,7 +436,7 @@ async def start_invoice_checkout(
     if invoice.status != STATUS_SENT:
         raise HTTPException(status.HTTP_409_CONFLICT, "This invoice isn't awaiting payment")
     balance = invoice.total_cents - invoice.amount_paid_cents
-    fee_cents = fees.platform_fee_cents(balance)
+    fee_cents = fees.platform_fee_cents(balance, await platform_fee_bps(db, agency.id))
 
     params: CheckoutSessionCreateParams = {
         "mode": "payment",
