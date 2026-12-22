@@ -5,8 +5,9 @@
  * settings, plus email, password, and account-deletion changes. All of
  * these are authenticated mutations that call binx-api directly via
  * `lib/users.ts` rather than going through an internal `/api/*` proxy route
- * — none of them set session cookies except deleteAccountAction, which
- * clears them on success since the account (and thus the session) is gone.
+ * — only two touch the session cookies: changePasswordAction stores the
+ * fresh session it gets back (every other device is signed out), and
+ * deleteAccountAction clears them, since the account is gone.
  *
  * @module apps/binx-web/src/app/(app)/account/actions.ts
  * @author Binx Portal
@@ -15,7 +16,7 @@
 
 import { redirect } from "next/navigation";
 
-import { AuthApiError, clearAuthCookies } from "@/lib/auth";
+import { AuthApiError, clearAuthCookies, setAuthCookies } from "@/lib/auth";
 import {
   NotificationSettings,
   PrivacySettings,
@@ -96,7 +97,7 @@ export async function changePasswordAction(
   input: ChangePasswordActionInput,
 ): Promise<UpdateSettingsActionResult> {
   try {
-    await changePassword(input);
+    await setAuthCookies(await changePassword(input), null);
   } catch (error) {
     if (error instanceof AuthApiError) {
       return { error: error.message };

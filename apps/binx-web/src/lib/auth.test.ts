@@ -360,10 +360,20 @@ describe("cookie helpers", () => {
     await expect(getRefreshToken()).resolves.toBe("rt-123");
   });
 
-  it("logout clears the session", async () => {
+  it("logout revokes the refresh token and clears the session", async () => {
     cookieJar.set("binx_access_token", { value: "a" });
+    cookieJar.set("binx_refresh_token", { value: "r" });
+    mockedApi.post.mockResolvedValueOnce({ data: { message: "Signed out." } });
     await logout();
-    expect(cookieJar.get("binx_access_token")).toBeUndefined();
+    expect(mockedApi.post).toHaveBeenCalledWith("/auth/logout", { refresh_token: "r" }, { timeout: 5_000 });
+    expect(cookieJar.size).toBe(0);
+  });
+
+  it("logout still clears the session when binx-api can't be reached", async () => {
+    cookieJar.set("binx_refresh_token", { value: "r" });
+    mockedApi.post.mockRejectedValueOnce(new Error("network down"));
+    await logout();
+    expect(cookieJar.get("binx_refresh_token")).toBeUndefined();
   });
 });
 

@@ -9,6 +9,7 @@ from binx_api.modules.auth.schemas import (
     EmailChangeTokenInfo,
     ForgotPasswordRequest,
     LoginRequest,
+    LogoutRequest,
     MessageResponse,
     RefreshRequest,
     RequestEmailChangeRequest,
@@ -55,6 +56,12 @@ async def refresh_token(db: DbSession, data: RefreshRequest) -> TokenPair:
     return await service.refresh(db, data.refresh_token)
 
 
+@router.post("/logout", response_model=MessageResponse)
+async def logout(db: DbSession, data: LogoutRequest) -> MessageResponse:
+    await service.logout(db, data.refresh_token)
+    return MessageResponse(message="Signed out.")
+
+
 @router.get("/verify-email", response_model=VerifyEmailTokenInfo)
 async def get_verify_email_info(db: DbSession, token: str) -> VerifyEmailTokenInfo:
     user = await service.get_email_verification_target(db, token)
@@ -71,7 +78,7 @@ async def verify_email(request: Request, db: DbSession, data: VerifyEmailRequest
 @router.post("/resend-verification", response_model=MessageResponse)
 @limiter.limit("5/hour")
 async def resend_verification(request: Request, db: DbSession, data: ResendVerificationRequest) -> MessageResponse:
-    await service.resend_verification(db, data.email, portal_invite_token=data.portal_invite_token)
+    await service.resend_verification(db, data.email, portal_invite_token=data.portal_invite_token, portal=data.portal)
     return MessageResponse(message="If that account exists, a verification email has been sent.")
 
 

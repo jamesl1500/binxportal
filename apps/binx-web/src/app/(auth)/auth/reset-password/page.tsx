@@ -29,7 +29,7 @@ const ResetPasswordPage = async ({ searchParams }: ResetPasswordPageProps) => {
         <span className={styles.eyebrow}>Reset your password</span>
         <h1 className={styles.title}>Choose a new password</h1>
         <p className={styles.subtitle}>
-          Make sure it&apos;s at least 8 characters long.
+          Make sure it&apos;s at least 12 characters long.
         </p>
       </header>
 
@@ -42,6 +42,10 @@ const ResetPasswordPage = async ({ searchParams }: ResetPasswordPageProps) => {
       )}
 
       <p className={styles.footer}>
+        <Link href="/auth/login" className={styles.link}>
+          Back to sign in
+        </Link>
+        {" · "}
         <Link href="/auth/forgot-password" className={styles.link}>
           Request a new link
         </Link>

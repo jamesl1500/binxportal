@@ -17,7 +17,7 @@ vi.mock("@/lib/users", () => ({
 // path is asserted against actual instances of it.
 vi.mock("@/lib/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth")>();
-  return { ...actual, clearAuthCookies: vi.fn(async () => undefined) };
+  return { ...actual, clearAuthCookies: vi.fn(async () => undefined), setAuthCookies: vi.fn(async () => undefined) };
 });
 
 // Next's real redirect() throws a special "NEXT_REDIRECT" error internally
@@ -32,7 +32,7 @@ vi.mock("next/navigation", () => ({
 
 import { redirect } from "next/navigation";
 
-import { AuthApiError, clearAuthCookies } from "@/lib/auth";
+import { AuthApiError, clearAuthCookies, setAuthCookies } from "@/lib/auth";
 import { changePassword, deleteAccount, requestEmailChange, updateNotificationSettings, updatePrivacySettings } from "@/lib/users";
 import {
   changePasswordAction,
@@ -152,11 +152,13 @@ describe("requestEmailChangeAction", () => {
 describe("changePasswordAction", () => {
   const input = { currentPassword: "correct-password", newPassword: "new-password-123" };
 
-  it("saves the new password and returns no error on success", async () => {
-    mockedChangePassword.mockResolvedValueOnce(undefined);
+  it("saves the new password and keeps this device signed in", async () => {
+    const tokens = { access_token: "new-at", refresh_token: "new-rt" };
+    mockedChangePassword.mockResolvedValueOnce(tokens);
 
     await expect(changePasswordAction(input)).resolves.toEqual({});
     expect(mockedChangePassword).toHaveBeenCalledWith(input);
+    expect(vi.mocked(setAuthCookies)).toHaveBeenCalledWith(tokens, null);
   });
 
   it("returns the upstream error message on failure", async () => {

@@ -17,6 +17,7 @@ import {
   CurrentUser,
   extractDetailMessage,
   getAccessToken,
+  type TokenPair,
 } from "@/lib/auth";
 import type { UserImageKind } from "@/lib/users-client";
 
@@ -636,7 +637,8 @@ export interface ChangePasswordInput {
  * changePassword
  *
  * Changes the signed-in user's password via `PATCH /users/me/password`,
- * requiring the current password as proof of ownership.
+ * requiring the current password as proof of ownership. binx-api signs out
+ * every device; the returned tokens keep this one in, so store them.
  *
  * @function changePassword
  * @throws {AuthApiError} - Thrown if not authenticated, or the current password is wrong.
@@ -644,15 +646,16 @@ export interface ChangePasswordInput {
 export async function changePassword({
   currentPassword,
   newPassword,
-}: ChangePasswordInput): Promise<void> {
+}: ChangePasswordInput): Promise<TokenPair> {
   const headers = await authHeader();
 
   try {
-    await api.patch(
+    const { data } = await api.patch<TokenPair>(
       "/users/me/password",
       { current_password: currentPassword, new_password: newPassword },
       { headers },
     );
+    return data;
   } catch (error) {
     if (axios.isAxiosError(error) && error.response) {
       throw new AuthApiError(

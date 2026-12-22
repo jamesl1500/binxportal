@@ -13,9 +13,10 @@ import { AuthApiError, resendVerification } from "@/lib/auth";
 export async function POST(req: NextRequest) {
   let email: string | undefined;
   let portalInviteToken: string | undefined;
+  let portal: boolean | undefined;
 
   try {
-    ({ email, portalInviteToken } = await req.json());
+    ({ email, portalInviteToken, portal } = await req.json());
   } catch {
     return NextResponse.json({ message: "Invalid JSON body" }, { status: 400 });
   }
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const message = await resendVerification(email, portalInviteToken);
+    const message = await resendVerification(email, portalInviteToken, portal);
     return NextResponse.json({ message }, { status: 200 });
   } catch (error) {
     if (error instanceof AuthApiError) {

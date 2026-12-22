@@ -129,3 +129,43 @@ def test_upgrade_then_downgrade_then_upgrade_round_trips(scratch_db: str) -> Non
 
     up_again = _run_alembic("upgrade", "head", database_url=scratch_db)
     assert up_again.returncode == 0, up_again.stderr
+
+
+def test_enum_values_match_the_models(scratch_db: str) -> None:
+    """``alembic check`` doesn't compare enum values, and the rest of the suite
+    builds its schema from the models. So a value the migrations spelled
+    differently (``email_change`` for ``EMAIL_CHANGE``) passed CI and failed
+    in production."""
+    import asyncio
+
+    import asyncpg
+    from sqlalchemy import Enum
+
+    from binx_api.core.database import Base
+
+    up = _run_alembic("upgrade", "head", database_url=scratch_db)
+    assert up.returncode == 0, up.stderr
+
+    async def _labels() -> dict[str, set[str]]:
+        conn = await asyncpg.connect(
+            make_url(scratch_db).set(drivername="postgresql").render_as_string(hide_password=False)
+        )
+        try:
+            rows = await conn.fetch("SELECT typname, enumlabel FROM pg_enum JOIN pg_type ON pg_type.oid = enumtypid")
+        finally:
+            await conn.close()
+        found: dict[str, set[str]] = {}
+        for row in rows:
+            found.setdefault(row["typname"], set()).add(row["enumlabel"])
+        return found
+
+    in_database = asyncio.run(_labels())
+    in_models = {
+        column.type.name: set(column.type.enums)
+        for table in Base.metadata.tables.values()
+        for column in table.columns
+        if isinstance(column.type, Enum) and column.type.native_enum
+    }
+    assert in_models, "expected at least one enum column"
+    for name, values in in_models.items():
+        assert values <= in_database.get(name, set()), f"{name}: the migrated database is missing values"

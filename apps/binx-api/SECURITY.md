@@ -15,6 +15,12 @@ item lands or a new one is found.
 - **Refresh rotation** with a short reuse-grace window, and **reuse
   detection → family kill**: replaying a spent refresh token past the grace
   window revokes every refresh token for that account.
+- **Credential changes end sessions** — a password reset or change revokes
+  every refresh token, reset link and pending email change on the account. A
+  change made while signed in returns a fresh pair, so that one device stays
+  in. Signing out revokes that session's refresh token (`POST /auth/logout`).
+  Access tokens already issued still last out their 30 minutes (see the
+  `jti` item below).
 - **`auth_tokens` hygiene** — rows expired > 1 day are swept opportunistically
   on each token issue (indexed on `expires_at`).
 - **Session checks every request** — `get_current_user` re-loads the user and

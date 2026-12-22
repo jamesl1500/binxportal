@@ -12410,6 +12410,19 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "LogoutRequest": {
+        "properties": {
+          "refresh_token": {
+            "title": "Refresh Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "refresh_token"
+        ],
+        "title": "LogoutRequest",
+        "type": "object"
+      },
       "ManualEntryCreate": {
         "properties": {
           "description": {
@@ -13492,6 +13505,35 @@
           "left_at"
         ],
         "title": "ParticipantRead",
+        "type": "object"
+      },
+      "PasswordChangedResponse": {
+        "description": "Changing the password signs out every device; these tokens keep the\none that asked signed in.",
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "refresh_token": {
+            "title": "Refresh Token",
+            "type": "string"
+          },
+          "token_type": {
+            "default": "bearer",
+            "title": "Token Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "access_token",
+          "refresh_token",
+          "message"
+        ],
+        "title": "PasswordChangedResponse",
         "type": "object"
       },
       "PaymentCreate": {
@@ -19521,6 +19563,11 @@
             "format": "email",
             "title": "Email",
             "type": "string"
+          },
+          "portal": {
+            "default": false,
+            "title": "Portal",
+            "type": "boolean"
           },
           "portal_invite_token": {
             "anyOf": [
@@ -43652,6 +43699,47 @@
         ]
       }
     },
+    "/auth/logout": {
+      "post": {
+        "operationId": "logout_auth_logout_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Logout",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/refresh": {
       "post": {
         "operationId": "refresh_token_auth_refresh_post",
@@ -49107,7 +49195,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MessageResponse"
+                  "$ref": "#/components/schemas/PasswordChangedResponse"
                 }
               }
             },

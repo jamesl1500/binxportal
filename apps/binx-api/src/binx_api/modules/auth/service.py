@@ -100,6 +100,38 @@ async def _create_token_pair(db: AsyncSession, user: User) -> TokenPair:
     return TokenPair(access_token=access_token, refresh_token=refresh_token)
 
 
+async def _revoke_sessions_and_links(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """Signs the account out everywhere and kills its outstanding emailed
+    links, for when its password changes. Pending email changes go too: one
+    started by whoever knew the old password would otherwise still let them
+    move the account to their own address. (Access tokens are stateless, so a
+    signed-out device can still act until its current one expires.)"""
+    await db.execute(
+        delete(AuthToken).where(
+            AuthToken.user_id == user_id,
+            AuthToken.purpose.in_([TokenPurpose.REFRESH, TokenPurpose.PASSWORD_RESET, TokenPurpose.EMAIL_CHANGE]),
+        )
+    )
+
+
+async def restart_session(db: AsyncSession, user: User) -> TokenPair:
+    """After a password change: signs out every device, then hands the one
+    that made the change a fresh session."""
+    await _revoke_sessions_and_links(db, user.id)
+    return await _create_token_pair(db, user)
+
+
+async def logout(db: AsyncSession, raw_refresh_token: str) -> None:
+    """Ends one session for good, so a copy of its refresh token is useless.
+    An unknown token is ignored: that session is already over."""
+    await db.execute(
+        delete(AuthToken).where(
+            AuthToken.token_hash == hash_token(raw_refresh_token), AuthToken.purpose == TokenPurpose.REFRESH
+        )
+    )
+    await db.commit()
+
+
 _USERNAME_SANITIZE_RE = re.compile(r"[^a-z0-9]")
 
 
@@ -168,10 +200,19 @@ async def get_email_verification_target(db: AsyncSession, raw_token: str) -> Use
     return await _get_user_or_404(db, record.user_id)
 
 
-async def resend_verification(db: AsyncSession, email: str, *, portal_invite_token: str | None = None) -> None:
+async def resend_verification(
+    db: AsyncSession, email: str, *, portal_invite_token: str | None = None, portal: bool = False
+) -> None:
     user = await get_user_by_email(db, email)
     if user is None or user.is_verified:
         return
+    if portal and portal_invite_token is None:
+        # Asked from the portal's sign-in page, which has lost the invite.
+        # Without one the link would lead to staff onboarding.
+        # Imported here: client_portal imports this module's dependencies.
+        from binx_api.modules.client_portal.service import reissue_latest_invitation
+
+        portal_invite_token = await reissue_latest_invitation(db, user.email)
     token = await _issue_token(db, user, TokenPurpose.EMAIL_VERIFICATION)
     await send_verification_email(to=user.email, token=token, portal_invite_token=portal_invite_token)
 
@@ -254,7 +295,12 @@ async def reset_password(db: AsyncSession, raw_token: str, new_password: str) ->
     record = await _consume_token(db, raw_token, TokenPurpose.PASSWORD_RESET)
     user = await _get_user_or_404(db, record.user_id)
     user.hashed_password = hash_password(new_password)
+    await _revoke_sessions_and_links(db, user.id)
     await db.commit()
+
+    await activity_service.log_account_activity(
+        db, user, event_type="password_reset", summary="Password reset from an emailed link"
+    )
 
 
 # Starts an email change: verifies the account's current password, then emails
@@ -264,7 +310,7 @@ async def reset_password(db: AsyncSession, raw_token: str, new_password: str) ->
 async def request_email_change(db: AsyncSession, user: User, *, current_password: str, new_email: str) -> None:
     if not verify_password(current_password, user.hashed_password):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect password")
-    if new_email == user.email:
+    if new_email.lower() == user.email.lower():
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "That's already your email address")
     if await get_user_by_email(db, new_email) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")

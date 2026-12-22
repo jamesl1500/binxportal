@@ -65,6 +65,12 @@ email is unverified.
 Returns a new `TokenPair`. The old refresh token is invalidated (rotation) —
 store the new one immediately.
 
+### `POST /auth/logout`
+```json
+{ "refresh_token": "..." }
+```
+Revokes that one session. Always succeeds, even for an unknown token.
+
 ### `POST /auth/forgot-password`
 ```json
 { "email": "j@example.com" }
@@ -76,6 +82,15 @@ Always returns a generic success message. Sends a password-reset link
 ```json
 { "token": "<token from email link>", "new_password": "..." }
 ```
+Signs the account out everywhere, and cancels its other reset links and any
+pending email change.
+
+### `PATCH /users/me/password` (authenticated)
+```json
+{ "current_password": "...", "new_password": "..." }
+```
+Same clean-up as a reset, but returns a new `TokenPair` so the device that
+made the change stays signed in. Store it: the old refresh token is dead.
 
 ### `GET /users/me` (authenticated)
 Requires `Authorization: Bearer <access_token>`. Returns the current user.

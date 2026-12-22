@@ -40,6 +40,10 @@ class RefreshRequest(BaseModel):
     refresh_token: str
 
 
+class LogoutRequest(BaseModel):
+    refresh_token: str
+
+
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
@@ -65,9 +69,19 @@ class ResendVerificationRequest(BaseModel):
     email: EmailStr
     # Keeps a client's pending portal invite on the new link, as signup does.
     portal_invite_token: str | None = Field(default=None, max_length=512, pattern=r"^[A-Za-z0-9_-]+$")
+    # Asked from the client portal: with no invite token to pass, the link
+    # picks up the person's own pending invite.
+    portal: bool = False
 
 
 class MessageResponse(BaseModel):
+    message: str
+
+
+class PasswordChangedResponse(TokenPair):
+    """Changing the password signs out every device; these tokens keep the
+    one that asked signed in."""
+
     message: str
 
 

@@ -316,6 +316,31 @@ async def reissue_active_invitations(
     return reissued
 
 
+async def reissue_latest_invitation(db: AsyncSession, email: str) -> str | None:
+    """A fresh token for the newest active invitation to ``email``, or None.
+    For a verification email that has to lead back to the invite. As in
+    ``reissue_active_invitations``, the expiry stays put and the old link
+    stops working."""
+    invitation = await db.scalar(
+        select(ClientInvitation)
+        .join(Agency, Agency.id == ClientInvitation.agency_id)
+        .where(
+            Agency.deletion_scheduled_for.is_(None),
+            func.lower(ClientInvitation.email) == email.lower(),
+            ClientInvitation.status == CONTACT_INVITATION_PENDING,
+            ClientInvitation.expires_at > datetime.now(UTC),
+        )
+        .order_by(ClientInvitation.created_at.desc())
+        .limit(1)
+    )
+    if invitation is None:
+        return None
+    raw_token = generate_opaque_token()
+    invitation.token_hash = hash_token(raw_token)
+    await db.commit()
+    return raw_token
+
+
 async def revoke_client_invitation(db: AsyncSession, invitation: ClientInvitation) -> None:
     invitation.status = CONTACT_INVITATION_REVOKED
     await db.commit()

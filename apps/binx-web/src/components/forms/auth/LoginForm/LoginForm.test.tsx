@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -94,6 +95,20 @@ describe("LoginForm", () => {
     expect(useLoginPreferencesStore.getState().rememberedEmail).toBe("a@b.com");
   });
 
+  // Regression: hydrating the server's HTML kept its empty email field, so a
+  // remembered email was saved but never shown.
+  it("fills in the remembered email on a server-rendered page", async () => {
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(<LoginForm />);
+    document.body.appendChild(container);
+    useLoginPreferencesStore.setState({ rememberedEmail: "a@b.com" });
+
+    render(<LoginForm />, { container, hydrate: true });
+
+    expect(await screen.findByLabelText("Email")).toHaveValue("a@b.com");
+    expect(screen.getByLabelText("Remember me on this device")).toBeChecked();
+  });
+
   // An unverified-account login failure carries `unverifiedEmail` (see
   // actions.ts) — the form should offer a resend button instead of just a
   // dead-end error, and clicking it should call resendVerificationAction with
@@ -113,10 +128,26 @@ describe("LoginForm", () => {
     const resendButton = await screen.findByRole("button", { name: /resend verification email/i });
     await user.click(resendButton);
 
-    expect(mockedResendVerificationAction).toHaveBeenCalledWith("a@b.com");
+    expect(mockedResendVerificationAction).toHaveBeenCalledWith("a@b.com", undefined, false);
     expect(
       await screen.findByText("If that account exists, a verification email has been sent."),
     ).toBeInTheDocument();
+  });
+
+  // Regression: the new link used to forget the invite, so a client verified
+  // into staff onboarding ("Name your agency") instead of their portal.
+  it("keeps a client's invite when resending from the portal", async () => {
+    mockedLoginAction.mockResolvedValueOnce({ error: "Email not verified", unverifiedEmail: "a@b.com" });
+    mockedResendVerificationAction.mockResolvedValueOnce({ message: "Sent." });
+    const user = userEvent.setup();
+    render(<LoginForm variant="portal" portalInviteToken="invite-1" />);
+
+    await user.type(screen.getByLabelText("Email"), "a@b.com");
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.click(screen.getByRole("button", { name: /sign in/i }));
+    await user.click(await screen.findByRole("button", { name: /resend verification email/i }));
+
+    expect(mockedResendVerificationAction).toHaveBeenCalledWith("a@b.com", "invite-1", true);
   });
 
   // A plain wrong-password error carries no unverifiedEmail — no resend

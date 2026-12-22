@@ -4,7 +4,8 @@ from fastapi import APIRouter, File, HTTPException, UploadFile, status
 
 from binx_api.core import storage
 from binx_api.core.dependencies import CurrentUser, DbSession
-from binx_api.modules.auth.schemas import MessageResponse
+from binx_api.modules.auth import service as auth_service
+from binx_api.modules.auth.schemas import MessageResponse, PasswordChangedResponse
 from binx_api.modules.users.schemas import (
     AppearanceSettingsRead,
     AppearanceSettingsUpdate,
@@ -272,10 +273,13 @@ async def write_project_dashboard_layout(
     return _project_dashboard_layout_read(layout)
 
 
-@router.patch("/me/password", response_model=MessageResponse)
-async def update_password(db: DbSession, current_user: CurrentUser, data: ChangePasswordRequest) -> MessageResponse:
+@router.patch("/me/password", response_model=PasswordChangedResponse)
+async def update_password(
+    db: DbSession, current_user: CurrentUser, data: ChangePasswordRequest
+) -> PasswordChangedResponse:
     await change_password(db, current_user, current_password=data.current_password, new_password=data.new_password)
-    return MessageResponse(message="Password updated.")
+    tokens = await auth_service.restart_session(db, current_user)
+    return PasswordChangedResponse(message="Password updated.", **tokens.model_dump())
 
 
 @router.delete("/me", response_model=MessageResponse)
