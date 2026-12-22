@@ -121,4 +121,4 @@ async def issue_ws_ticket(current_user: CurrentUser) -> WsTicketResponse:
     """Trades the caller's session for a short-lived token that authenticates a
     single websocket handshake (the browser can't attach the bearer header to a
     cross-origin WS connection). See messaging/realtime.py for the consumer."""
-    return WsTicketResponse(ticket=create_ws_ticket(str(current_user.id)))
+    return WsTicketResponse(ticket=create_ws_ticket(str(current_user.id), current_user.session_version))

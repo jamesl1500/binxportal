@@ -47,6 +47,19 @@ describe("PortalSidebar", () => {
     expect(screen.queryByRole("navigation", { name: "Client portal" })).not.toBeInTheDocument();
   });
 
+  it("links the contact to their account, but not in a staff preview", async () => {
+    const { unmount } = renderSidebar();
+    await openDrawer();
+    expect(screen.getByRole("link", { name: "Your account, Casey Jones" })).toHaveAttribute("href", "/portal/account");
+    unmount();
+
+    // There it would be the staff member's own login.
+    renderSidebar({ isPreview: true });
+    await openDrawer();
+    expect(screen.getByText("Casey Jones")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Your account/ })).not.toBeInTheDocument();
+  });
+
   it("renders the brand, every section and the signed-in contact", async () => {
     renderSidebar();
     await openDrawer();

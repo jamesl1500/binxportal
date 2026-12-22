@@ -1267,3 +1267,39 @@ class TestPortalTeam:
     async def test_a_non_contact_account_is_forbidden(self, client, db_session, portal_setup) -> None:
         stranger = await make_user(db_session, email="team-stranger@example.com")
         assert (await client.get("/portal/team", headers=auth_headers(stranger))).status_code == 403
+
+
+class TestAccessEnded:
+    """Someone who loses their portal gets told so (410), instead of being
+    taken for a new agency owner (403 leads to staff onboarding)."""
+
+    async def _removed(self, client, db_session, email_outbox, s, *, delete_client: bool = False):
+        # A client of their own: one with projects or invoices can't be deleted.
+        theirs = await make_client(db_session, agency=s["agency"], name="Casey's Bakery")
+        contact_user, _ = await _invite_and_accept(
+            client, db_session, email_outbox, s["agency"].id, theirs.id, s["owner"], "casey@northwind.example"
+        )
+        url = f"/agencies/{s['agency'].id}/clients/{theirs.id}"
+        if not delete_client:
+            contacts = (await client.get(f"{url}/contacts", headers=auth_headers(s["owner"]))).json()
+            url = f"{url}/contacts/{contacts[0]['id']}"
+        gone = await client.delete(url, headers=auth_headers(s["owner"]))
+        assert gone.status_code == 204, gone.text
+        return contact_user
+
+    @pytest.mark.parametrize("delete_client", [False, True], ids=["contact removed", "client deleted"])
+    async def test_they_get_a_410(self, client, db_session, email_outbox, portal_setup, delete_client) -> None:
+        user = await self._removed(client, db_session, email_outbox, portal_setup, delete_client=delete_client)
+        for path in ("/portal/context", "/portal/invoices"):
+            assert (await client.get(path, headers=auth_headers(user))).status_code == 410
+
+    async def test_they_can_still_open_their_own_agency(self, client, db_session, email_outbox, portal_setup) -> None:
+        user = await self._removed(client, db_session, email_outbox, portal_setup)
+        created = await client.post("/agencies", json={"name": "Casey & Co"}, headers=auth_headers(user))
+        assert created.status_code == 201, created.text
+        # Staff now, so a stray visit to /portal is an ordinary "not a client".
+        assert (await client.get("/portal/context", headers=auth_headers(user))).status_code == 403
+
+    async def test_someone_never_invited_still_gets_a_403(self, client, db_session) -> None:
+        stranger = await make_user(db_session)
+        assert (await client.get("/portal/context", headers=auth_headers(stranger))).status_code == 403

@@ -106,32 +106,33 @@ function rethrow(error: unknown, fallback: string): never {
 }
 
 /**
- * getPortalContext
- *
- * The signed-in user's portal membership (agency + client + contact), or
- * `null` when they aren't a client contact at all — the routing layer uses
- * that to decide between `/portal` and `/dashboard`.
+ * Reads the portal membership once per request, for the two getters below.
+ * `ended` is a former contact whose access is over (binx-api's 410).
  */
-export const getPortalContext = cache(
-  async (): Promise<PortalContext | null> => {
+const loadPortalAccess = cache(
+  async (): Promise<{ context: PortalContext | null; ended: boolean }> => {
+    const none = { context: null, ended: false };
     let headers: Record<string, string>;
     try {
       headers = await authHeader();
     } catch {
-      return null;
+      return none;
     }
     try {
       const { data } = await api.get<PortalContext>("/portal/context", {
         headers,
       });
-      return data;
+      return { context: data, ended: false };
     } catch (error) {
       if (
         axios.isAxiosError(error) &&
         error.response &&
         [401, 403].includes(error.response.status)
       ) {
-        return null;
+        return none;
+      }
+      if (axios.isAxiosError(error) && error.response?.status === 410) {
+        return { context: null, ended: true };
       }
       // A preview binx-api won't serve any more (they've left the agency,
       // the client is gone, it went on its deletion hold): end it and go
@@ -153,6 +154,22 @@ export const getPortalContext = cache(
     }
   },
 );
+
+/**
+ * getPortalContext
+ *
+ * The signed-in user's portal membership (agency + client + contact), or
+ * `null` when they aren't a client contact — the routing layer uses that to
+ * decide between `/portal` and `/dashboard`.
+ */
+export async function getPortalContext(): Promise<PortalContext | null> {
+  return (await loadPortalAccess()).context;
+}
+
+/** Whether they were a client contact but no longer are (and aren't staff). */
+export async function hasPortalAccessEnded(): Promise<boolean> {
+  return (await loadPortalAccess()).ended;
+}
 
 // The list getters (projects, invoices, proposals, meetings, conversations)
 // are `cache()`-wrapped too: the (portal) layout reads them for the sidebar's
@@ -974,11 +991,16 @@ export async function acceptPortalInvitation(
  *
  * Where a signed-in user belongs: staff (an agency member) → `/dashboard`;
  * a client contact → `/portal`; an owner whose only agency is on its
- * deletion hold → `/deleted-agencies`; anyone else → onboarding. Used by the login
+ * deletion hold → `/deleted-agencies`; a former client contact →
+ * `/portal-access-ended`; anyone else → onboarding. Used by the login
  * redirect and the two layout guards so the split lives in one place.
  */
 export async function resolveHome(): Promise<
-  "/dashboard" | "/portal" | "/deleted-agencies" | "/onboarding/two"
+  | "/dashboard"
+  | "/portal"
+  | "/deleted-agencies"
+  | "/portal-access-ended"
+  | "/onboarding/two"
 > {
   const agencies = await getMyAgencies().catch(() => []);
   if (agencies.length > 0) return "/dashboard";
@@ -986,6 +1008,7 @@ export async function resolveHome(): Promise<
   if (portal) return "/portal";
   const onHold = await getPendingDeletionAgencies().catch(() => []);
   if (onHold?.length > 0) return "/deleted-agencies";
+  if (await hasPortalAccessEnded()) return "/portal-access-ended";
   return "/onboarding/two";
 }
 

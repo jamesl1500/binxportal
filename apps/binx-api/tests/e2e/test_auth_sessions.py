@@ -4,8 +4,8 @@ when its credentials change, plus the smaller ways people get locked out:
 typing their email in a different case, or losing the verification email they
 got from a client-portal invite.
 
-Each test stands for a device by the refresh token it holds. A device whose
-refresh token is dead is signed out as soon as its short access token lapses.
+Each test stands for a device by the tokens it holds: a refresh token that can
+be traded for a new session, and the access token it's using right now.
 """
 
 from __future__ import annotations
@@ -14,8 +14,10 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from binx_api.core.security import hash_token
+from binx_api.core.security import create_ws_ticket, hash_token
 from binx_api.modules.client_portal.models import ClientInvitation
+from binx_api.modules.messaging import realtime
+from binx_api.modules.messaging.router import messages_socket
 from tests.conftest import DEFAULT_PASSWORD, extract_token
 from tests.factories import make_agency, make_client, make_user
 
@@ -33,6 +35,24 @@ async def _sign_in(client, email: str, password: str = DEFAULT_PASSWORD) -> dict
 async def _can_refresh(client, refresh_token: str) -> bool:
     response = await client.post("/auth/refresh", json={"refresh_token": refresh_token})
     return response.status_code == 200
+
+
+async def _is_signed_in(client, tokens: dict[str, str]) -> bool:
+    me = await client.get("/users/me", headers={"Authorization": f"Bearer {tokens['access_token']}"})
+    return me.status_code == 200
+
+
+class FakeSocket:
+    closed_with: int | None = None
+    accepted = False
+
+    async def accept(self) -> None:
+        self.accepted = True
+
+    async def send_json(self, data: dict) -> None: ...
+
+    async def close(self, code: int = 1000) -> None:
+        self.closed_with = code
 
 
 class TestLogout:
@@ -69,7 +89,28 @@ class TestPasswordResetClosesEverythingElse:
         await client.post("/auth/reset-password", json={"token": token, "new_password": NEW_PASSWORD})
 
         assert not await _can_refresh(client, intruder["refresh_token"])
-        assert await _sign_in(client, user.email, NEW_PASSWORD)
+        # At once, not when the 30-minute access token runs out.
+        assert not await _is_signed_in(client, intruder)
+        assert await _is_signed_in(client, await _sign_in(client, user.email, NEW_PASSWORD))
+
+    async def test_open_websockets_are_closed(self, client, user, db_session, email_outbox) -> None:
+        other = await make_user(db_session)
+        theirs, someone_elses = FakeSocket(), FakeSocket()
+        await realtime.manager.connect(user.id, theirs)
+        await realtime.manager.connect(other.id, someone_elses)
+        ticket = create_ws_ticket(str(user.id), user.session_version)
+        await client.post("/auth/forgot-password", json={"email": user.email})
+        token = extract_token(email_outbox[0].body)
+        await client.post("/auth/reset-password", json={"token": token, "new_password": NEW_PASSWORD})
+
+        assert theirs.closed_with == 1008
+        # Nor does a ticket from just before open a new one.
+        late = FakeSocket()
+        await messages_socket(late, ticket=ticket, db=db_session)
+        assert late.closed_with == 1008
+        assert late.accepted is False
+        assert someone_elses.closed_with is None
+        await realtime.manager.disconnect(other.id, someone_elses)
 
     async def test_older_reset_links_stop_working(self, client, user, email_outbox) -> None:
         await client.post("/auth/forgot-password", json={"email": user.email})
@@ -106,12 +147,14 @@ class TestPasswordResetClosesEverythingElse:
 
         assert await _can_refresh(client, session["refresh_token"])
 
-    async def test_it_shows_in_the_security_history(self, auth_client, client, user, email_outbox) -> None:
+    async def test_it_shows_in_the_security_history(self, client, user, email_outbox) -> None:
         await client.post("/auth/forgot-password", json={"email": user.email})
         token = extract_token(email_outbox[0].body)
         await client.post("/auth/reset-password", json={"token": token, "new_password": NEW_PASSWORD})
 
-        history = (await auth_client.get("/activity/me")).json()["items"]
+        session = await _sign_in(client, user.email, NEW_PASSWORD)
+        headers = {"Authorization": f"Bearer {session['access_token']}"}
+        history = (await client.get("/activity/me", headers=headers)).json()["items"]
         assert "password_reset" in [entry["event_type"] for entry in history]
 
 
@@ -128,6 +171,8 @@ class TestChangePassword:
 
         assert response.status_code == 200
         assert not await _can_refresh(client, elsewhere["refresh_token"])
+        assert not await _is_signed_in(client, elsewhere)
+        assert await _is_signed_in(client, response.json())
         assert await _can_refresh(client, response.json()["refresh_token"])
 
     async def test_a_wrong_current_password_signs_nobody_out(self, client, user) -> None:

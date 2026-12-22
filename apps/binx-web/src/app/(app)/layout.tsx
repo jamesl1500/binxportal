@@ -27,7 +27,7 @@ import {
 import { getDuePulse } from "@/lib/feedback";
 import { getUnreadMessageCount } from "@/lib/messaging";
 import { getNotifications } from "@/lib/notifications";
-import { getPortalContext } from "@/lib/portal";
+import { getPortalContext, hasPortalAccessEnded } from "@/lib/portal";
 import {
   getAppearanceSettings,
   getTutorialProgress,
@@ -88,11 +88,13 @@ const AppLayout = async ({ children }: { children: React.ReactNode }) => {
   if (!currentAgency) {
     // A client contact (no agency membership) belongs in the portal, not
     // onboarding. An owner whose only agency is on its deletion hold gets the
-    // page to restore it. Anyone else with no agency goes on to create one.
+    // page to restore it, and a former client contact is told their access
+    // ended. Anyone else with no agency goes on to create one.
     const portal = await getPortalContext();
     if (portal) redirect("/portal");
     const onHold = await getPendingDeletionAgencies().catch(() => []);
-    redirect(onHold.length > 0 ? "/deleted-agencies" : "/onboarding/two");
+    if (onHold.length > 0) redirect("/deleted-agencies");
+    redirect((await hasPortalAccessEnded()) ? "/portal-access-ended" : "/onboarding/two");
   }
 
   const [

@@ -395,6 +395,28 @@ $width: 16.5rem;
   border-top: 1px solid t.$color-border;
 }
 
+// Name and avatar, linking to the contact's own account page.
+.accountLink {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: t.$space-3;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: t.$radius-sm;
+
+  &:hover .contact,
+  &[aria-current="page"] .contact {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
 .avatar {
   display: inline-flex;
   align-items: center;

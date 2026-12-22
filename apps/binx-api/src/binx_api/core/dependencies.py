@@ -40,6 +40,10 @@ async def get_current_user(
     user = await get_user_by_id(db, user_id)
     if user is None or not user.is_active:
         raise credentials_error
+    # Issued before the account's sessions were revoked. Tokens from before
+    # this claim existed count as version 0, which is where accounts start.
+    if payload.get("sv", 0) != user.session_version:
+        raise credentials_error
     # Any error from here on in the request is attributed to this user, in
     # Sentry (by id) and in the admin error log.
     bind_user(user.id, role=user.role)

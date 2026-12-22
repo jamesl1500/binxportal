@@ -10,7 +10,8 @@ are JSON.
 
 - **Access token** — short-lived JWT (default 30 min, `access_token_expire_minutes`
   in `core/config.py`). Sent as `Authorization: Bearer <token>` on every
-  authenticated request. Stateless — verified via signature, not a DB lookup.
+  authenticated request. Verified by signature, then its `sv` claim against the
+  account's `session_version`, so revoking sessions takes effect at once.
 - **Refresh token** — opaque random string (not a JWT), default 30 days
   (`refresh_token_expire_days`). Stored hashed (SHA-256) in the `auth_tokens`
   table so it can be looked up, expired, and **rotated on every use** (each
