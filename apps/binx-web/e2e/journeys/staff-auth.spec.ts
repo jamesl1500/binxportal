@@ -169,8 +169,7 @@ test("staff forgot password: a one-time link that signs out every other device",
     await expect(page.getByText("Password reset successfully.")).toBeVisible();
   });
 
-  await test.step("the phone that was signed in is signed out", async () => {
-    await lapseAccessToken(phone);
+  await test.step("the phone that was signed in is signed out at once", async () => {
     await phonePage.goto("/clients");
     await expect(phonePage).toHaveURL(/\/auth\/login/);
   });
@@ -229,7 +228,7 @@ test("staff account settings: change password and email, then delete the account
     await expect(page.getByRole("heading", { name: "Account settings" })).toBeVisible();
     await expect(section("Recent security activity").getByText("Password changed")).toBeVisible();
 
-    await lapseAccessToken(phone);
+    // At once: its access token still has most of its 30 minutes left.
     await phonePage.goto("/dashboard");
     await expect(phonePage).toHaveURL(/\/auth\/login/);
   });

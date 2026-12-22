@@ -50,6 +50,11 @@ test.describe("staff portal preview", () => {
     await preview.goto("/portal/messages");
     const thread = preview.getByRole("link").filter({ hasText: /./ }).first();
     await expect(thread).toBeVisible();
+
+    // The account page would be the staff member's own login, so it's closed.
+    await preview.goto("/portal/account");
+    await expect(preview).toHaveURL(/\/portal$/);
+    await expect(preview.getByRole("link", { name: /^Your account/ })).toHaveCount(0);
   });
 
   test("blocks a client action with the preview's reason", async ({ staffPage }) => {

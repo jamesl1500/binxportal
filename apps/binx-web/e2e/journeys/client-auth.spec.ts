@@ -9,7 +9,10 @@
  *   3. Sessions: a lapsed access token renews itself, the staff app stays
  *      closed, signing out is final, and a password reset signs out every
  *      other device
- *   4. The agency removes them: the portal closes at once
+ *   4. Their account page: change the password, then the email they sign in
+ *      with
+ *   5. The agency removes them: the portal closes at once and says so, now
+ *      and at the next sign-in, until they're invited back
  *
  * The first visit's own reset and tour are in client-first-visit.spec.ts.
  * Runs in Cedar Works (Scale plan, see DEMO.journeys).
@@ -168,13 +171,53 @@ test("client sessions: renewed quietly, final on sign-out, closed everywhere by 
     await phonePage.getByRole("button", { name: "Reset password" }).click();
     await expect(phonePage.getByText("Password reset successfully.")).toBeVisible();
 
-    await lapseAccessToken(context);
+    // At once, though its access token still has most of its 30 minutes left.
     await portal.goto("/portal/invoices");
     await expect(portal).toHaveURL(/\/portal\/login/);
     await submitSignIn(portal, "/portal/login", client.contactEmail, CONTACT_PASSWORD);
     await expect(portal.getByText("Incorrect email or password")).toBeVisible();
     await signIn(phonePage, "/portal/login", client.contactEmail, NEW_PASSWORD);
     await phone.close();
+  });
+
+  await context.close();
+});
+
+test("client account: change the password, then the email they sign in with", async ({
+  journeysOwnerPage: owner,
+  browser,
+}) => {
+  const client = await clientWithPortalContact(owner, browser, "Teal Bakery");
+  const { portal, context } = client;
+  const newEmail = client.contactEmail.replace("casey+", "casey.morgan+");
+
+  await test.step("they open their account from the sidebar and change the password", async () => {
+    await portal.getByRole("link", { name: `Your account, ${client.contactName}` }).click();
+    await expect(portal).toHaveURL(/\/portal\/account$/);
+    const form = portal.getByRole("region", { name: "Password" });
+    await form.getByLabel("Current password").fill(CONTACT_PASSWORD);
+    await form.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);
+    await form.getByLabel("Confirm new password").fill(NEW_PASSWORD);
+    await form.getByRole("button", { name: "Update password" }).click();
+    await expect(form.getByText("Password updated. Your other devices have been signed out.")).toBeVisible();
+    await portal.reload();
+    await expect(portal.getByRole("region", { name: "Recent security activity" }).getByText("Password changed")).toBeVisible();
+  });
+
+  await test.step("the new email takes over once confirmed, and leads back to the portal", async () => {
+    const form = portal.getByRole("region", { name: "Email" });
+    await form.getByLabel("New email").fill(newEmail);
+    await form.getByLabel("Current password").fill(NEW_PASSWORD);
+    await form.getByRole("button", { name: "Change email" }).click();
+    await expect(form.getByText("Check your new inbox to confirm the change.")).toBeVisible();
+    await portal.goto(linkIn((await readEmail(newEmail, /Confirm your new/)).body, /\/auth\/confirm-email/));
+    await portal.getByRole("button", { name: "Confirm email change" }).click();
+    await expect(portal.getByText("Email address updated.")).toBeVisible();
+    await portal.getByRole("link", { name: "Back to your portal" }).click();
+    await expect(portal).toHaveURL(/\/portal$/);
+    await portal.getByRole("button", { name: "Sign out" }).click();
+    await expect(portal).toHaveURL(/\/portal\/login/, { timeout: 20_000 });
+    await signIn(portal, "/portal/login", newEmail, NEW_PASSWORD);
   });
 
   await context.close();
@@ -195,11 +238,33 @@ test("client removed by the agency: the portal closes at once", async ({ journey
   });
 
   await test.step("their open session can't load the portal any more", async () => {
-    await expect(async () => {
-      await portal.goto("/portal/invoices");
-      await expect(portal).not.toHaveURL(/\/portal\/invoices/, { timeout: 2_000 });
-    }).toPass({ timeout: 20_000 });
+    // Regression: this led to staff onboarding's "Name your agency".
+    await portal.goto("/portal/invoices");
+    await expect(portal).toHaveURL(/\/portal-access-ended$/);
+    await expect(portal.getByRole("heading", { name: "Your portal access has ended" })).toBeVisible();
     await expect(portal.getByText(client.name)).toHaveCount(0);
+  });
+
+  await test.step("signing in again says the same", async () => {
+    await portal.getByRole("button", { name: "Sign out" }).click();
+    await expect(portal).toHaveURL(/\/portal\/login/, { timeout: 20_000 });
+    await submitSignIn(portal, "/portal/login", client.contactEmail, CONTACT_PASSWORD);
+    await expect(portal).toHaveURL(/\/portal-access-ended$/, { timeout: 20_000 });
+  });
+
+  await test.step("invited back, they're straight in again", async () => {
+    await owner.reload();
+    await owner
+      .getByRole("navigation", { name: "Settings sections" })
+      .getByRole("button", { name: "Client portal" })
+      .click();
+    await owner.getByLabel("Contact email").fill(client.contactEmail);
+    await owner.getByRole("button", { name: "Invite", exact: true }).click();
+    await expect(owner.getByText(`Invitation sent to ${client.contactEmail}`)).toBeVisible();
+    const link = async () => linkIn((await readEmail(client.contactEmail, /invited you/)).body, /portal-invite/);
+    await portal.goto(await link());
+    await portal.getByRole("button", { name: `Enter ${client.name}'s portal` }).click();
+    await expect(portal).toHaveURL(/\/portal$/, { timeout: 20_000 });
   });
 
   await context.close();

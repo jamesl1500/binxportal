@@ -278,6 +278,7 @@ async def _run() -> None:
             notes=None,
         )
         db.add(ClientContact(agency_id=agency.id, client_id=client.id, user_id=client_contact_user.id, is_primary=True))
+        client_contact_user.was_portal_contact = True
         await db.commit()
 
         # --- Project + board of tasks -----------------------------------
@@ -579,6 +580,7 @@ async def _run() -> None:
             notes=None,
         )
         db.add(ClientContact(agency_id=sales_agency.id, client_id=sales_client.id, user_id=buyer.id, is_primary=True))
+        buyer.was_portal_contact = True
         await db.commit()
 
         await _seed_showcase(

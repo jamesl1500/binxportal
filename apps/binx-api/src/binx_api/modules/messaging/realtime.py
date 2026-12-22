@@ -57,13 +57,15 @@ EVENT_ACTIVITY_CREATED = "activity.created"
 
 
 class RealtimeSocket(Protocol):
-    """The two things the hub does with a socket. Starlette's ``WebSocket``
+    """What the hub does with a socket. Starlette's ``WebSocket``
     satisfies this structurally; so does any test double, without having to
     impersonate a full WebSocket."""
 
     async def accept(self) -> None: ...
 
     async def send_json(self, data: dict[str, Any]) -> None: ...
+
+    async def close(self, code: int = 1000) -> None: ...
 
 
 class ConnectionManager:
@@ -81,6 +83,18 @@ class ConnectionManager:
             self._sockets.get(user_id, set()).discard(websocket)
             if not self._sockets.get(user_id):
                 self._sockets.pop(user_id, None)
+
+    async def close_all(self, user_id: uuid.UUID) -> None:
+        """Closes every socket a user has open, when their sessions are
+        revoked. The web app reconnects on its own, but only a browser that
+        is still signed in can get the ticket for it."""
+        async with self._lock:
+            sockets = self._sockets.pop(user_id, set())
+        for websocket in sockets:
+            try:
+                await websocket.close(code=1008)  # policy violation
+            except Exception:
+                continue  # already gone
 
     async def send_to_users(self, user_ids: list[uuid.UUID], event: dict[str, Any]) -> None:
         """Best-effort push of ``event`` to every open socket of every listed

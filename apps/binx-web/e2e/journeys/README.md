@@ -35,7 +35,7 @@ next page load shows whether the session behind it is still alive.
 | Spec | Journeys |
 | --- | --- |
 | `staff-auth.spec.ts` | Sign up, verify (with a resend) and open an agency. "Remember me", silent renewal and sign-out. Reset a forgotten password. Change password and email, then delete the account. Join a second agency by invite. |
-| `client-auth.spec.ts` | Sign up from an invite after losing the verification email. Switch accounts on someone else's invite. Sessions, sign-out and resets across devices. Be removed by the agency. |
+| `client-auth.spec.ts` | Sign up from an invite after losing the verification email. Switch accounts on someone else's invite. Sessions, sign-out and resets across devices. Change their password and email from the portal. Be removed by the agency and invited back. |
 
 Staff sign-ups open agencies named "Larkspur Studio …", which the seed removes
 on the next run.

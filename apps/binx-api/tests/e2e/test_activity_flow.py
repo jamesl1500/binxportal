@@ -100,5 +100,7 @@ class TestAccountFeed:
         )
         assert resp.status_code == 200
 
+        # The change ended the old session and handed this device a new one.
+        headers = {"Authorization": f"Bearer {resp.json()['access_token']}"}
         me = (await client.get("/activity/me", headers=headers)).json()
         assert any(e["event_type"] == "password_changed" for e in me["items"])

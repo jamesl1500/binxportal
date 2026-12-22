@@ -183,8 +183,7 @@ async def _context(db: DbSession, user: CurrentUser, preview: PortalPreview | No
     else:
         memberships = await service.get_portal_memberships(db, user)
     if not memberships:
-        await service.raise_if_portal_is_on_hold(db, user)
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account has no client portal access")
+        await service.raise_no_portal_access(db, user)
     agency, client, contact = memberships[0]
     # Each agency's and client's branding read once: the active membership
     # is also the first entry in the list, and one agency can appear for

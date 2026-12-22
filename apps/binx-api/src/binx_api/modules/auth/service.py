@@ -20,6 +20,7 @@ from binx_api.modules.activity import service as activity_service
 from binx_api.modules.auth.models import AuthToken, TokenPurpose
 from binx_api.modules.auth.schemas import TokenPair
 from binx_api.modules.funnel.source import normalize_source
+from binx_api.modules.messaging import realtime
 from binx_api.modules.users.models import User
 from binx_api.modules.users.service import create_user, get_user_by_email, get_user_by_id, get_user_by_user_name
 
@@ -95,29 +96,43 @@ async def _get_user_or_404(db: AsyncSession, user_id: uuid.UUID) -> User:
 
 
 async def _create_token_pair(db: AsyncSession, user: User) -> TokenPair:
-    access_token = create_access_token(subject=str(user.id), extra_claims={"type": "access", "role": user.role})
+    access_token = create_access_token(
+        subject=str(user.id), extra_claims={"type": "access", "role": user.role, "sv": user.session_version}
+    )
     refresh_token = await _issue_token(db, user, TokenPurpose.REFRESH)
     return TokenPair(access_token=access_token, refresh_token=refresh_token)
 
 
-async def _revoke_sessions_and_links(db: AsyncSession, user_id: uuid.UUID) -> None:
-    """Signs the account out everywhere and kills its outstanding emailed
-    links, for when its password changes. Pending email changes go too: one
-    started by whoever knew the old password would otherwise still let them
-    move the account to their own address. (Access tokens are stateless, so a
-    signed-out device can still act until its current one expires.)"""
+async def revoke_sessions(db: AsyncSession, user: User, *, and_links: bool = False) -> None:
+    """Signs the account out everywhere, at once: refresh tokens, the access
+    tokens already handed out, and open websockets. Commits, along with
+    whatever change the caller made to ``user``.
+
+    ``and_links`` also kills its outstanding emailed links, for when its
+    password changes. Pending email changes go too: one started by whoever
+    knew the old password would otherwise still let them move the account to
+    their own address."""
+    purposes = [TokenPurpose.REFRESH]
+    if and_links:
+        purposes += [TokenPurpose.PASSWORD_RESET, TokenPurpose.EMAIL_CHANGE]
+    await db.execute(delete(AuthToken).where(AuthToken.user_id == user.id, AuthToken.purpose.in_(purposes)))
+    # Incremented by the database, so two revocations at once both count.
     await db.execute(
-        delete(AuthToken).where(
-            AuthToken.user_id == user_id,
-            AuthToken.purpose.in_([TokenPurpose.REFRESH, TokenPurpose.PASSWORD_RESET, TokenPurpose.EMAIL_CHANGE]),
-        )
+        update(User)
+        .where(User.id == user.id)
+        .values(session_version=User.session_version + 1)
+        .execution_options(synchronize_session=False)
     )
+    await db.commit()
+    await db.refresh(user)
+    # After the commit: a tab that still has a session reconnects by itself.
+    await realtime.manager.close_all(user.id)
 
 
 async def restart_session(db: AsyncSession, user: User) -> TokenPair:
     """After a password change: signs out every device, then hands the one
     that made the change a fresh session."""
-    await _revoke_sessions_and_links(db, user.id)
+    await revoke_sessions(db, user, and_links=True)
     return await _create_token_pair(db, user)
 
 
@@ -248,16 +263,13 @@ async def refresh(db: AsyncSession, raw_refresh_token: str) -> TokenPair:
     # Rotation with a small reuse-grace window: a token that was just used is
     # still honoured (concurrent requests from the same session), but one used
     # longer ago is a genuine replay. On replay we don't just reject this
-    # request — we revoke *every* refresh token for the account, so whether it
+    # request — we revoke *every* session on the account, so whether it
     # was the attacker or the real user who replayed, both are forced to log
     # in again and the stolen token becomes worthless.
     if record.used_at is not None:
         grace = timedelta(seconds=settings.refresh_token_reuse_grace_seconds)
         if now - record.used_at > grace:
-            await db.execute(
-                delete(AuthToken).where(AuthToken.user_id == record.user_id, AuthToken.purpose == TokenPurpose.REFRESH)
-            )
-            await db.commit()
+            await revoke_sessions(db, await _get_user_or_404(db, record.user_id))
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid or expired token")
     else:
         record.used_at = now
@@ -295,8 +307,7 @@ async def reset_password(db: AsyncSession, raw_token: str, new_password: str) ->
     record = await _consume_token(db, raw_token, TokenPurpose.PASSWORD_RESET)
     user = await _get_user_or_404(db, record.user_id)
     user.hashed_password = hash_password(new_password)
-    await _revoke_sessions_and_links(db, user.id)
-    await db.commit()
+    await revoke_sessions(db, user, and_links=True)
 
     await activity_service.log_account_activity(
         db, user, event_type="password_reset", summary="Password reset from an emailed link"

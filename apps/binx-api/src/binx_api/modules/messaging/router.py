@@ -284,10 +284,11 @@ ws_router = APIRouter()
 
 @ws_router.websocket("/ws/messages")
 async def messages_socket(websocket: WebSocket, ticket: str = Query(...), db=Depends(get_db)) -> None:
-    subject = decode_ws_ticket(ticket)
-    if subject is None:
+    decoded = decode_ws_ticket(ticket)
+    if decoded is None:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
+    subject, session_version = decoded
     try:
         user_id = uuid.UUID(subject)
     except ValueError:
@@ -301,7 +302,8 @@ async def messages_socket(websocket: WebSocket, ticket: str = Query(...), db=Dep
     # table it touches) wait on every open browser tab. expire_on_commit is
     # off, so `user` stays loaded.
     await db.commit()
-    if user is None or not user.is_active:
+    # The version check: sessions revoked since the ticket was issued.
+    if user is None or not user.is_active or user.session_version != session_version:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
 

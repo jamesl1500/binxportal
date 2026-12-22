@@ -27,7 +27,7 @@ async def test_ws_ticket_is_issued_for_a_session_and_round_trips(client, db_sess
     response = await client.post("/auth/ws-ticket", headers=auth_headers(user))
     assert response.status_code == 200
     ticket = response.json()["ticket"]
-    assert decode_ws_ticket(ticket) == str(user.id)
+    assert decode_ws_ticket(ticket) == (str(user.id), 0)
 
 
 async def test_ws_ticket_needs_a_session(client) -> None:

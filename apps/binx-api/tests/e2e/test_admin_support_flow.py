@@ -258,6 +258,8 @@ class TestUserActions:
         assert (await client.post(f"/admin/users/{ctx['owner'].id}/sign-out", headers=ctx["h"])).status_code == 200
         refreshed = await client.post("/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
         assert refreshed.status_code == 400
+        live = {"Authorization": f"Bearer {tokens['access_token']}"}
+        assert (await client.get("/users/me", headers=live)).status_code == 401
 
     async def test_deactivate_locks_them_out_immediately(self, client, ctx) -> None:
         tokens = await _login(client, "tess@pixel.example")

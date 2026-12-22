@@ -18,7 +18,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import and_, case, delete, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from binx_api.modules.activity import service as activity_service
@@ -629,10 +629,6 @@ async def user_detail(db: AsyncSession, user_id: uuid.UUID) -> dict:
     }
 
 
-async def _revoke_sessions(db: AsyncSession, user_id: uuid.UUID) -> None:
-    await db.execute(delete(AuthToken).where(AuthToken.user_id == user_id, AuthToken.purpose == TokenPurpose.REFRESH))
-
-
 async def _user_action(
     db: AsyncSession,
     user: User,
@@ -709,8 +705,7 @@ async def mark_verified(db: AsyncSession, user_id: uuid.UUID, *, actor: User) ->
 async def sign_out_everywhere(db: AsyncSession, user_id: uuid.UUID, *, actor: User) -> str:
     user = await get_user_or_404(db, user_id)
     sessions = await _active_sessions(db, user.id)
-    await _revoke_sessions(db, user.id)
-    await db.commit()
+    await auth_service.revoke_sessions(db, user)
     await _user_action(
         db,
         user,
@@ -733,9 +728,10 @@ async def set_active(db: AsyncSession, user_id: uuid.UUID, *, active: bool, reas
         )
     user.is_active = active
     if not active:
-        # Every API call re-checks is_active, so this locks them out at once;
-        # dropping refresh tokens just tidies up the dead sessions.
-        await _revoke_sessions(db, user.id)
+        # Every API call re-checks is_active, so that alone locks them out;
+        # this also ends their live connections, and keeps old sessions dead
+        # if the account is reactivated.
+        await auth_service.revoke_sessions(db, user)
     await db.commit()
 
     why = f" — {reason.strip()}" if reason and reason.strip() else ""

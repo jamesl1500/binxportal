@@ -129,8 +129,7 @@ async def require_client_contact(
         return preview.agency, preview.client, preview.contact
     memberships = await service.get_portal_memberships(db, current_user)
     if not memberships:
-        await service.raise_if_portal_is_on_hold(db, current_user)
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "This account has no client portal access")
+        await service.raise_no_portal_access(db, current_user)
     return memberships[0]
 
 

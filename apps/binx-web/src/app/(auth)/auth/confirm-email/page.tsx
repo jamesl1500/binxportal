@@ -12,7 +12,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { getEmailChangeTarget } from "@/lib/auth";
+import { getCurrentUser, getEmailChangeTarget } from "@/lib/auth";
+import { getPortalContext } from "@/lib/portal";
 import ConfirmEmailChangeForm from "@/components/forms/auth/ConfirmEmailChangeForm/ConfirmEmailChangeForm";
 
 import styles from "./page.module.scss";
@@ -44,6 +45,11 @@ const ConfirmEmailPage = async ({ searchParams }: ConfirmEmailPageProps) => {
     }
   }
 
+  // Clients change their email too, from the portal's account page.
+  const isClient =
+    (await getCurrentUser()) !== null &&
+    (await getPortalContext().catch(() => null)) !== null;
+
   return (
     <div>
       <header className={styles.header}>
@@ -61,8 +67,8 @@ const ConfirmEmailPage = async ({ searchParams }: ConfirmEmailPageProps) => {
       )}
 
       <p className={styles.footer}>
-        <Link href="/dashboard" className={styles.link}>
-          Back to dashboard
+        <Link href={isClient ? "/portal" : "/dashboard"} className={styles.link}>
+          {isClient ? "Back to your portal" : "Back to dashboard"}
         </Link>
       </p>
     </div>
