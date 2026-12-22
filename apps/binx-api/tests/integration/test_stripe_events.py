@@ -120,3 +120,42 @@ class TestReplayProtectionIsAtomicWithTheHandler:
         third = await client.post("/webhooks/stripe/connect", content=body, headers={"stripe-signature": signature})
         assert third.status_code == 200
         assert call_count["n"] == 2
+
+
+class TestCheckoutForAnInvoiceThisDatabaseDoesNotHave:
+    async def test_is_acknowledged_not_404d(self, db_session, client, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Test mode's webhook goes to staging, but local E2E runs pay through
+        the same Stripe account, so staging gets sessions for invoices only a
+        local database has (or one deleted since). A 404 there made Stripe
+        retry for days; there's nothing to record, so it's a 200."""
+        monkeypatch.setattr(stripe_client.settings, "stripe_connect_webhook_secret", "whsec_test_fake")
+        payload = {
+            "id": "evt_elsewhere_1",
+            "type": "checkout.session.completed",
+            "account": "acct_elsewhere",
+            "data": {
+                "object": {
+                    "object": "checkout.session",
+                    "id": "cs_test_elsewhere",
+                    "mode": "payment",
+                    "status": "complete",
+                    "payment_status": "paid",
+                    "payment_intent": "pi_test_elsewhere",
+                    "amount_total": 377383,
+                    "metadata": {
+                        "invoice_id": "ce97d6db-3205-4bd6-9aa4-7e278773f728",
+                        "agency_id": "77f875f9-b71e-4806-a410-8f8c7706b38f",
+                        "platform_fee_cents": "4717",
+                    },
+                }
+            },
+        }
+        body, signature = sign_stripe_payload(payload, "whsec_test_fake")
+
+        response = await client.post("/webhooks/stripe/connect", content=body, headers={"stripe-signature": signature})
+
+        assert response.status_code == 200
+        result = await db_session.execute(
+            select(StripeWebhookEvent).where(StripeWebhookEvent.stripe_event_id == "evt_elsewhere_1")
+        )
+        assert result.scalar_one_or_none() is not None
