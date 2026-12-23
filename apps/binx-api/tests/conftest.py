@@ -97,6 +97,7 @@ from binx_api.modules.ai import models as _ai_models  # noqa: E402,F401
 from binx_api.modules.auth import models as _auth_models  # noqa: E402,F401
 from binx_api.modules.billing import models as _billing_models  # noqa: E402,F401
 from binx_api.modules.boards import models as _boards_models  # noqa: E402,F401
+from binx_api.modules.client_access import models as _client_access_models  # noqa: E402,F401
 from binx_api.modules.client_portal import models as _client_portal_models  # noqa: E402,F401
 from binx_api.modules.errors import models as _errors_models  # noqa: E402,F401
 from binx_api.modules.errors import store as _error_store  # noqa: E402

@@ -343,14 +343,6 @@ async def delete_kickoff(db: AsyncSession, kickoff: Kickoff) -> None:
     await db.commit()
 
 
-async def _primary_contact_email(db: AsyncSession, client_id: uuid.UUID) -> str | None:
-    contacts = await client_portal_service.list_client_contacts(db, client_id)
-    for contact, user in contacts:
-        if contact.is_primary:
-            return user.email
-    return contacts[0][1].email if contacts else None
-
-
 async def send_kickoff(db: AsyncSession, kickoff: Kickoff, *, sent_by: User) -> Kickoff:
     if kickoff.status != STATUS_DRAFT:
         raise HTTPException(status.HTTP_409_CONFLICT, "This kickoff has already been sent")
@@ -358,7 +350,7 @@ async def send_kickoff(db: AsyncSession, kickoff: Kickoff, *, sent_by: User) -> 
     if not questions:
         raise HTTPException(status.HTTP_409_CONFLICT, "Add at least one question before sending")
 
-    recipient_email = await _primary_contact_email(db, kickoff.client_id)
+    recipient_email = await client_portal_service.primary_contact_email(db, kickoff.client_id)
     if not recipient_email:
         raise HTTPException(
             status.HTTP_409_CONFLICT, "This client has no portal contact yet — invite one before sending a kickoff"
@@ -398,7 +390,7 @@ async def send_kickoff(db: AsyncSession, kickoff: Kickoff, *, sent_by: User) -> 
 async def nudge_kickoff(db: AsyncSession, kickoff: Kickoff) -> Kickoff:
     if kickoff.status != STATUS_SENT:
         raise HTTPException(status.HTTP_409_CONFLICT, "Only a sent, unanswered kickoff can be nudged")
-    recipient_email = await _primary_contact_email(db, kickoff.client_id)
+    recipient_email = await client_portal_service.primary_contact_email(db, kickoff.client_id)
     if not recipient_email:
         raise HTTPException(status.HTTP_409_CONFLICT, "This client has no portal contact to remind")
 

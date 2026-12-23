@@ -18,6 +18,7 @@ describe("ClientTabs", () => {
       ["Invoices", "/clients/client-1/invoices"],
       ["Proposals", "/clients/client-1/proposals"],
       ["Meetings", "/clients/client-1/meetings"],
+      ["Access", "/clients/client-1/access"],
       ["Settings", "/clients/client-1/settings"],
     ];
     for (const [label, href] of expected) {

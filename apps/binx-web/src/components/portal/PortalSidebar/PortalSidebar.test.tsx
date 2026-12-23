@@ -13,7 +13,7 @@ import PortalSidebar from "./PortalSidebar";
 
 const mockedLogout = vi.mocked(portalLogoutAction);
 
-const NO_BADGES: PortalBadges = { messages: 0, invoices: 0, invoicesOverdue: false, proposals: 0, meetings: 0 };
+const NO_BADGES: PortalBadges = { messages: 0, invoices: 0, invoicesOverdue: false, proposals: 0, meetings: 0, access: null };
 
 function renderSidebar(overrides: Partial<React.ComponentProps<typeof PortalSidebar>> = {}) {
   return render(
@@ -45,6 +45,18 @@ describe("PortalSidebar", () => {
   it("keeps the closed drawer out of the accessibility tree", () => {
     renderSidebar();
     expect(screen.queryByRole("navigation", { name: "Client portal" })).not.toBeInTheDocument();
+  });
+
+  it("shows Account access only once the agency has asked for some", async () => {
+    const { unmount } = renderSidebar();
+    await openDrawer();
+    expect(screen.queryByRole("link", { name: /Account access/ })).toBeNull();
+    unmount();
+
+    renderSidebar({ badges: { ...NO_BADGES, access: 2 } });
+    await openDrawer();
+    expect(screen.getByRole("link", { name: /Account access/ })).toHaveAttribute("href", "/portal/access");
+    expect(screen.getByText(/2 to do/)).toBeInTheDocument();
   });
 
   it("links the contact to their account, but not in a staff preview", async () => {
@@ -87,7 +99,7 @@ describe("PortalSidebar", () => {
   });
 
   it("shows badges with screen-reader context, flagging overdue invoices", async () => {
-    renderSidebar({ badges: { messages: 3, invoices: 2, invoicesOverdue: true, proposals: 1, meetings: 0 } });
+    renderSidebar({ badges: { messages: 3, invoices: 2, invoicesOverdue: true, proposals: 1, meetings: 0, access: null } });
     await openDrawer();
 
     expect(screen.getByRole("link", { name: "Messages, 3 unread" })).toHaveTextContent("3");

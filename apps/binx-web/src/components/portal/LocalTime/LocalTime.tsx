@@ -1,7 +1,8 @@
 /**
  * LocalTime.tsx
  *
- * A meeting-style timestamp ("Today, 3:00 PM") in the *viewer's* timezone.
+ * A timestamp in the *viewer's* timezone: meeting-style ("Today, 3:00 PM")
+ * unless given another `format`.
  * The server can't know it, so the server render leaves the text empty and
  * the browser fills it in right after hydration — useSyncExternalStore's
  * server snapshot keeps the two renders matching.
@@ -17,7 +18,15 @@ import { formatMeetingTime } from "@/lib/portal-insights";
 
 const subscribe = () => () => {};
 
-const LocalTime = ({ iso, className }: { iso: string; className?: string }) => {
+const meetingTime = (iso: string) => formatMeetingTime(iso, new Date());
+
+interface LocalTimeProps {
+  iso: string;
+  className?: string;
+  format?: (iso: string) => string;
+}
+
+const LocalTime = ({ iso, className, format = meetingTime }: LocalTimeProps) => {
   const isClient = useSyncExternalStore(
     subscribe,
     () => true,
@@ -25,7 +34,7 @@ const LocalTime = ({ iso, className }: { iso: string; className?: string }) => {
   );
   return (
     <time dateTime={iso} className={className}>
-      {isClient ? formatMeetingTime(iso, new Date()) : null}
+      {isClient ? format(iso) : null}
     </time>
   );
 };

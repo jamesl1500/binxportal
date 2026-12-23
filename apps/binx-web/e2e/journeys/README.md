@@ -24,6 +24,7 @@ appears only to set things up or to check what the client did.
 | `client-proposals.spec.ts` | Review a proposal, sign it and get the signed record by email, on a certificate page and as a PDF. Decline a second proposal with a reason the agency sees. |
 | `client-project.spec.ts` | Answer a kickoff questionnaire. On the project canvas, request changes with a note, comment on a card, approve the revised card and add an idea. |
 | `client-keeping-in-touch.spec.ts` | Book a meeting and cancel it, then have the agency cancel one (the client is emailed). Reply to a message from the agency. Send feedback about the portal to Binx. |
+| `client-access.spec.ts` | Share accounts the agency asked for by following the steps in the portal, without a password. One is sent back and tried again. Remove access when asked. |
 
 ## Auth journeys
 

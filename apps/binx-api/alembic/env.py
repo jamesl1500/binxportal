@@ -15,6 +15,7 @@ from binx_api.modules.ai import models as ai_models  # noqa: F401
 from binx_api.modules.auth import models as auth_models  # noqa: F401
 from binx_api.modules.billing import models as billing_models  # noqa: F401
 from binx_api.modules.boards import models as boards_models  # noqa: F401
+from binx_api.modules.client_access import models as client_access_models  # noqa: F401
 from binx_api.modules.client_portal import models as client_portal_models  # noqa: F401
 from binx_api.modules.contracts import models as contracts_models  # noqa: F401
 from binx_api.modules.errors import models as errors_models  # noqa: F401

@@ -21,6 +21,7 @@ from binx_api.modules.billing.router import router as billing_router
 from binx_api.modules.billing.webhooks_router import router as billing_webhooks_router
 from binx_api.modules.boards.router import public_router as boards_public_router
 from binx_api.modules.boards.router import router as boards_router
+from binx_api.modules.client_access.router import router as client_access_router
 from binx_api.modules.client_portal.router import router as client_portal_router
 from binx_api.modules.contracts.router import public_router as contracts_public_router
 from binx_api.modules.contracts.router import router as contracts_router
@@ -164,6 +165,7 @@ def create_app() -> FastAPI:
     app.include_router(service_categories_router)
     app.include_router(time_tracking_router)
     app.include_router(recurring_invoices_router)
+    app.include_router(client_access_router)
     app.include_router(kickoffs_router)
     app.include_router(kickoff_templates_router)
     app.include_router(imports_router)
