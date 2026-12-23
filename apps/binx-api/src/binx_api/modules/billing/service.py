@@ -10,6 +10,7 @@ the one exception is ``ai.client`` in ``change_plan``, imported lazily.
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
@@ -17,12 +18,11 @@ from typing import TYPE_CHECKING
 import stripe
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select, update
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from binx_api.core import stripe_client
 from binx_api.core.config import get_settings
-from binx_api.core.database import execute_dml
+from binx_api.core.database import execute_dml, get_or_create
 from binx_api.modules.activity import service as activity_service
 from binx_api.modules.activity.models import CATEGORY_SETTINGS, VISIBILITY_ADMIN
 from binx_api.modules.agencies.models import ROLE_OWNER, Agency, AgencyClient, AgencyMember
@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from stripe.params.checkout import SessionCreateParams as CheckoutSessionCreateParams
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 # Price ids are environment-specific (test vs live mode mint different ids),
 # so they live in config, not the plan catalog — see config.py. Maps plan ->
@@ -64,24 +65,7 @@ _PRICE_ID_ATTR: dict[str, str] = {
 
 
 async def get_or_create_subscription(db: AsyncSession, agency_id: uuid.UUID) -> AgencySubscription:
-    result = await db.execute(select(AgencySubscription).where(AgencySubscription.agency_id == agency_id))
-    subscription = result.scalar_one_or_none()
-    if subscription is not None:
-        return subscription
-
-    subscription = AgencySubscription(agency_id=agency_id)
-    db.add(subscription)
-    try:
-        await db.commit()
-    except IntegrityError:
-        # Two requests raced to lazily create this agency's row — the loser
-        # rolls back and reads what the winner wrote (mirrors
-        # ai/client.py::get_or_create_ai_settings).
-        await db.rollback()
-        result = await db.execute(select(AgencySubscription).where(AgencySubscription.agency_id == agency_id))
-        return result.scalar_one()
-    await db.refresh(subscription)
-    return subscription
+    return await get_or_create(db, AgencySubscription, agency_id=agency_id)
 
 
 def trial_is_active(subscription: AgencySubscription) -> bool:
@@ -262,6 +246,18 @@ def _require_stripe_configured() -> None:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Stripe isn't configured")
 
 
+async def _close_open_checkouts(customer_id: str) -> None:
+    """Only the newest Checkout page can be paid. Left open, an earlier one (a
+    second tab, a changed mind about the plan) would start a second
+    subscription, and the agency would be billed for both every month."""
+    for session in await stripe_client.list_open_checkout_sessions(customer_id):
+        try:
+            await stripe_client.expire_checkout_session(session.id)
+        except stripe.InvalidRequestError:
+            # Paid or expired since it was listed, so there's nothing to close.
+            logger.info("Checkout session %s was no longer open", session.id)
+
+
 async def start_checkout(db: AsyncSession, agency: Agency, *, plan: str, return_to: str | None = None) -> str:
     """A Checkout Session for subscribing to a paid plan for the first time.
     An existing subscriber must use the Billing Portal instead (see
@@ -293,6 +289,8 @@ async def start_checkout(db: AsyncSession, agency: Agency, *, plan: str, return_
         subscription.stripe_customer_id = customer.id
         await db.commit()
         await db.refresh(subscription)
+    else:
+        await _close_open_checkouts(subscription.stripe_customer_id)
 
     params: CheckoutSessionCreateParams = {
         "mode": "subscription",
@@ -372,7 +370,9 @@ async def _apply_stripe_subscription(
     subscription.plan = new_plan
     live_status = stripe_subscription.status
     subscription.status = "active" if live_status in ("active", "trialing") else live_status
-    subscription.cancel_at_period_end = bool(stripe_subscription.cancel_at_period_end)
+    # Stripe records a scheduled cancellation as either this flag or an end
+    # date (``cancel_at``), depending on how it was requested.
+    subscription.cancel_at_period_end = bool(stripe_subscription.cancel_at_period_end or stripe_subscription.cancel_at)
     subscription.current_period_end = (
         datetime.fromtimestamp(item.current_period_end, tz=UTC) if item.current_period_end else None
     )
@@ -426,16 +426,24 @@ async def _subscription_by_customer(db: AsyncSession, customer_id: str | None) -
     return result.scalar_one_or_none()
 
 
+def _is_other_subscription(subscription: AgencySubscription, stripe_subscription: stripe.Subscription) -> bool:
+    """An event about a subscription other than the one this agency is on,
+    e.g. support cancelling an accidental duplicate. It must not touch the
+    plan the agency is still paying for."""
+    current = subscription.stripe_subscription_id
+    return current is not None and current != stripe_subscription.id
+
+
 async def sync_from_subscription_event(db: AsyncSession, stripe_subscription: stripe.Subscription) -> None:
     subscription = await _subscription_by_customer(db, stripe_client.expandable_id(stripe_subscription.customer))
-    if subscription is None:
+    if subscription is None or _is_other_subscription(subscription, stripe_subscription):
         return
     await _apply_stripe_subscription(db, subscription, stripe_subscription)
 
 
 async def sync_from_subscription_deleted(db: AsyncSession, stripe_subscription: stripe.Subscription) -> None:
     subscription = await _subscription_by_customer(db, stripe_client.expandable_id(stripe_subscription.customer))
-    if subscription is None:
+    if subscription is None or _is_other_subscription(subscription, stripe_subscription):
         return
     previous = subscription.plan
     subscription.plan = PLAN_FREE

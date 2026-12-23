@@ -33,6 +33,9 @@ class SubscriptionRead(BaseModel):
     has_stripe_customer: bool = False
     has_stripe_subscription: bool = False
     cancel_at_period_end: bool = False
+    # When the paid period ends: the next renewal, or the last day of the plan
+    # once cancel_at_period_end is set.
+    current_period_end: datetime | None = None
     # Card-free trial state (billing/service.py::start_trial). trial_plan /
     # trial_ends_at are set once the trial has ever been started, even after
     # it ends — is_trialing is the one to branch UI on. discount_eligible

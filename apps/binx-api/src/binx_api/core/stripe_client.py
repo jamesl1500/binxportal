@@ -92,6 +92,14 @@ async def retrieve_checkout_session(session_id: str, *, stripe_account: str | No
     return await _get_client().v1.checkout.sessions.retrieve_async(session_id, None, _account_options(stripe_account))
 
 
+async def list_open_checkout_sessions(customer_id: str) -> list[stripe.checkout.Session]:
+    """The platform customer's Checkout Sessions that can still be paid."""
+    page = await _get_client().v1.checkout.sessions.list_async(
+        {"customer": customer_id, "status": "open", "limit": 100}
+    )
+    return page.data
+
+
 async def expire_checkout_session(session_id: str, *, stripe_account: str | None = None) -> stripe.checkout.Session:
     """Closes an open session so it can't be paid any more. Stripe raises
     ``InvalidRequestError`` when it's already completed or expired."""
