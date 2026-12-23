@@ -867,7 +867,14 @@ def version_payload(version: BoardItemVersion) -> dict:
 
 
 async def save_board_image(
-    db: AsyncSession, project: Project, *, uploaded_by: User, file_name: str, content: bytes, mime_type: str
+    db: AsyncSession,
+    project: Project,
+    *,
+    uploaded_by: User,
+    file_name: str,
+    content: bytes,
+    mime_type: str,
+    from_client: bool = False,
 ) -> ProjectFile:
     """Store a canvas image as a normal ProjectFile (so it also shows on the
     project Files tab, like a task attachment). Restricted to browser-renderable
@@ -875,17 +882,36 @@ async def save_board_image(
     if (mime_type or "").lower() not in ALLOWED_BOARD_IMAGE_MIME_TYPES:
         raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Only PNG, JPEG, WebP, or GIF images can be added.")
     return await projects_service.save_project_file(
-        db, project, uploaded_by=uploaded_by, file_name=file_name, content=content, mime_type=mime_type
+        db,
+        project,
+        uploaded_by=uploaded_by,
+        file_name=file_name,
+        content=content,
+        mime_type=mime_type,
+        from_client=from_client,
     )
 
 
 async def save_board_file(
-    db: AsyncSession, project: Project, *, uploaded_by: User, file_name: str, content: bytes, mime_type: str
+    db: AsyncSession,
+    project: Project,
+    *,
+    uploaded_by: User,
+    file_name: str,
+    content: bytes,
+    mime_type: str,
+    from_client: bool = False,
 ) -> ProjectFile:
     """Any file for a ``file`` card (PDF, doc, zip…) — same storage and size
     limit as the Files tab, which it also appears on."""
     return await projects_service.save_project_file(
-        db, project, uploaded_by=uploaded_by, file_name=file_name, content=content, mime_type=mime_type
+        db,
+        project,
+        uploaded_by=uploaded_by,
+        file_name=file_name,
+        content=content,
+        mime_type=mime_type,
+        from_client=from_client,
     )
 
 

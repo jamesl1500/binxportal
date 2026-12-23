@@ -2,7 +2,7 @@
  * PlanUsagePanel.tsx
  *
  * Read-only usage bars for the agency's plan: active clients, non-archived
- * projects, and leads against their caps, plus this month's AI spend against
+ * projects, leads and stored files against their caps, plus this month's AI spend against
  * the plan's AI budget. An unlimited cap (Scale) renders as a plain count.
  *
  * @module apps/binx-web/src/components/settings/PlanUsagePanel/PlanUsagePanel.tsx
@@ -12,6 +12,7 @@
 
 import type { Subscription } from "@/lib/billing";
 import { formatLimit } from "@/lib/billing-client";
+import { formatFileSize } from "@/lib/files-client";
 import { formatMoneyCents } from "@/lib/money";
 
 import styles from "./PlanUsagePanel.module.scss";
@@ -51,6 +52,12 @@ const PlanUsagePanel = ({
       used: usage.leads,
       limit: limits.max_leads,
       render: String,
+    },
+    {
+      label: "Project files",
+      used: usage.storage_bytes,
+      limit: limits.max_storage_bytes,
+      render: formatFileSize,
     },
     {
       label: "AI budget (this month)",

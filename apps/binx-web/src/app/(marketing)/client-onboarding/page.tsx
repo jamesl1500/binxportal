@@ -123,6 +123,10 @@ const FAQ = [
     a: `Lead portals are on Starter and above, with a ${TRIAL_DAYS}-day trial and no card. Proposals, e-signatures and the automatic client setup are on every plan, including Free.`,
   },
   {
+    q: "How do I collect a new client's files and account access?",
+    a: "In their portal. Clients send photos, videos and documents straight to the project. For their social, ad, website or hosting accounts, you list what you need and they follow short steps to add your team, so nobody shares a password.",
+  },
+  {
     q: "Can I see the portal the way my client will?",
     a: "Yes. View as client opens a client's portal exactly as one of their contacts sees it, or as someone you've just invited, on desktop, tablet or phone. It's read-only, so nothing you click reaches the client, and your team can see who looked.",
   },

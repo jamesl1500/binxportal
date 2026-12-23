@@ -66,7 +66,8 @@ test("approval link: a visitor answers without an account", async ({ journeysOwn
     await visitor.getByLabel("Your name").fill("Sam Ember");
     await visitor.getByRole("button", { name: "Approve" }).click();
     await expect(visitor.getByText("Approved · version 2")).toBeVisible();
-    await expect(visitor.getByRole("status")).toContainText("has your answer");
+    // By its text: `next dev` has a status of its own.
+    await expect(visitor.getByRole("status").filter({ hasText: "has your answer" })).toBeVisible();
     await page.reload();
     await expect(page.getByText("Approved by Sam Ember (by link)")).toBeVisible();
   });

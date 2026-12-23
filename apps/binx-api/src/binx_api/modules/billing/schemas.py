@@ -12,6 +12,8 @@ class PlanLimitsRead(BaseModel):
     max_active_projects: int | None
     max_leads: int | None
     max_team_members: int | None
+    max_file_bytes: int
+    max_storage_bytes: int | None
     ai_monthly_budget_cents: int
     ai_daily_user_cap: int
 
@@ -21,6 +23,7 @@ class PlanUsageRead(BaseModel):
     active_projects: int
     leads: int
     team_members: int
+    storage_bytes: int
 
 
 class SubscriptionRead(BaseModel):

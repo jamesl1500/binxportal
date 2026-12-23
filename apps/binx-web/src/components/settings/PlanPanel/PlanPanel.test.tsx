@@ -23,8 +23,8 @@ const openPortal = vi.mocked(openBillingPortalAction);
 const startTrial = vi.mocked(startPlanTrialAction);
 
 const catalog = [
-  { key: "free", name: "Free", price_cents_month: 0, max_clients: 3, max_active_projects: 3, max_leads: 25, max_team_members: 3, ai_monthly_budget_cents: 0 },
-  { key: "pro", name: "Pro", price_cents_month: 14900, max_clients: 60, max_active_projects: 150, max_leads: 2000, max_team_members: 40, ai_monthly_budget_cents: 20000 },
+  { key: "free", name: "Free", price_cents_month: 0, max_clients: 3, max_active_projects: 3, max_leads: 25, max_team_members: 3, max_file_bytes: 100 * 1024 ** 2, max_storage_bytes: 2 * 1024 ** 3, ai_monthly_budget_cents: 0 },
+  { key: "pro", name: "Pro", price_cents_month: 14900, max_clients: 60, max_active_projects: 150, max_leads: 2000, max_team_members: 40, max_file_bytes: 1024 ** 3, max_storage_bytes: null, ai_monthly_budget_cents: 20000 },
 ] as never;
 
 const defaultProps = {

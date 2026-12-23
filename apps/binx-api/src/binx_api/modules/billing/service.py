@@ -28,6 +28,8 @@ from binx_api.modules.activity.models import CATEGORY_SETTINGS, VISIBILITY_ADMIN
 from binx_api.modules.agencies.models import ROLE_OWNER, Agency, AgencyClient, AgencyMember
 from binx_api.modules.billing.models import (
     DEFAULT_PLAN,
+    GB,
+    MB,
     PLAN_FREE,
     PLAN_PRO,
     PLAN_SCALE,
@@ -41,7 +43,7 @@ from binx_api.modules.billing.models import (
     plan_limits,
 )
 from binx_api.modules.leads.models import Lead
-from binx_api.modules.projects.models import STATUS_ARCHIVED, Project
+from binx_api.modules.projects.models import STATUS_ARCHIVED, Project, ProjectFile
 from binx_api.modules.users.models import User
 
 if TYPE_CHECKING:
@@ -188,6 +190,49 @@ def assert_within_limit(count: int, limit: int | None, *, resource: str, plan_na
         )
 
 
+def _size(size: int) -> str:
+    return f"{size / GB:g} GB" if size >= GB else f"{size / MB:g} MB"
+
+
+async def storage_used(db: AsyncSession, agency_id: uuid.UUID) -> int:
+    """Bytes of project files, wherever they were added: the Files tab, a
+    task, the canvas or a kickoff (each of those is a ProjectFile too)."""
+    return await _count(
+        db,
+        select(func.coalesce(func.sum(ProjectFile.size), 0))
+        .join(Project, Project.id == ProjectFile.project_id)
+        .where(Project.agency_id == agency_id),
+    )
+
+
+async def assert_file_fits(db: AsyncSession, agency_id: uuid.UUID, size: int, *, from_client: bool = False) -> None:
+    """Raise when the agency's plan has no room for a file of ``size``. A
+    client is never told about the agency's plan, only what they can do."""
+    limits = await get_plan_limits(db, agency_id)
+    most = max(plan.max_file_bytes for plan in PLANS.values())
+    if size > limits.max_file_bytes:
+        if from_client or limits.max_file_bytes >= most:
+            raise HTTPException(
+                status.HTTP_413_CONTENT_TOO_LARGE, f"Files must be {_size(limits.max_file_bytes)} or smaller"
+            )
+        raise HTTPException(
+            status.HTTP_402_PAYMENT_REQUIRED,
+            f"Files can be up to {_size(limits.max_file_bytes)} on your {limits.name} plan. "
+            f"Upgrade in Settings → Plan to add files up to {_size(most)}.",
+        )
+    if limits.max_storage_bytes is None or await storage_used(db, agency_id) + size <= limits.max_storage_bytes:
+        return
+    if from_client:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "There's no room for this file right now. Please message the team about it."
+        )
+    raise HTTPException(
+        status.HTTP_402_PAYMENT_REQUIRED,
+        f"This file doesn't fit in the {_size(limits.max_storage_bytes)} of project files on your {limits.name} plan. "
+        "Remove some files, or upgrade in Settings → Plan.",
+    )
+
+
 async def max_owned_agencies_for(db: AsyncSession, owner: User, *, including: uuid.UUID | None = None) -> int | None:
     """The owned-agency cap for ``owner`` — the most generous
     ``max_owned_agencies`` across the plans of the agencies they already own.
@@ -239,7 +284,13 @@ async def current_usage(db: AsyncSession, agency_id: uuid.UUID) -> dict[str, int
     members = await _count(
         db, select(func.count()).select_from(AgencyMember).where(AgencyMember.agency_id == agency_id)
     )
-    return {"clients": clients, "active_projects": projects, "leads": leads, "team_members": members}
+    return {
+        "clients": clients,
+        "active_projects": projects,
+        "leads": leads,
+        "team_members": members,
+        "storage_bytes": await storage_used(db, agency_id),
+    }
 
 
 def _price_id_for_plan(plan: str) -> str:

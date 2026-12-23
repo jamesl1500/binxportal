@@ -277,4 +277,6 @@ class ProjectFileRead(BaseModel):
     uploaded_by_name: str | None
     source_task_id: uuid.UUID | None = None
     source_task_title: str | None = None
+    # Added by the client from their portal.
+    from_client: bool = False
     created_at: datetime

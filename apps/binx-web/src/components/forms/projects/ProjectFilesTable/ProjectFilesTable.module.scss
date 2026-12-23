@@ -44,6 +44,12 @@
   }
 }
 
+.allowance {
+  margin: 0;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink-soft;
+}
+
 .uploadInput {
   position: absolute;
   width: 1px;
@@ -136,6 +142,24 @@
   font-weight: 600;
   color: t.$color-ink;
   word-break: break-word;
+}
+
+.previewButton {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
 }
 
 .sourceBadge {

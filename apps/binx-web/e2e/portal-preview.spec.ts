@@ -75,8 +75,11 @@ test.describe("staff portal preview", () => {
       "as a new contact",
     );
 
-    await preview.getByRole("button", { name: "Phone" }).click();
-    await expect(preview).toHaveURL(/\/portal\/preview\?device=phone/);
+    // Again if it was pressed while the page was still changing contact.
+    await expect(async () => {
+      await preview.getByRole("button", { name: "Phone" }).click({ timeout: 2_000 });
+      await expect(preview).toHaveURL(/\/portal\/preview\?device=phone/, { timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
     const frame = preview.frameLocator("iframe");
     // At phone width the portal's own breakpoint turns the sidebar into a drawer.
     await expect(frame.getByRole("button", { name: "Open menu" })).toBeVisible();

@@ -651,47 +651,6 @@ export async function getProjectFiles(
 }
 
 /**
- * uploadProjectFile
- *
- * Uploads a file via `POST /agencies/{agencyId}/projects/{projectId}/files`
- * (multipart/form-data). binx-api stores the bytes on local disk and rejects
- * anything over its per-file size cap.
- *
- * @function uploadProjectFile
- * @throws {AuthApiError} - Thrown if not authenticated, or the file is too large.
- */
-export async function uploadProjectFile(
-  agencyId: string,
-  projectId: string,
-  file: File,
-): Promise<ProjectFile> {
-  const headers = await authHeader();
-  const formData = new FormData();
-  formData.append("file", file);
-
-  try {
-    // `api`'s instance-level default sets Content-Type: application/json
-    // (see lib/api.ts) — a per-request `headers` object merges on TOP of
-    // that default rather than replacing it, so without this override axios
-    // never triggers its "body is FormData" detection and instead
-    // JSON.stringifies the FormData into `{}`, silently mangling the upload.
-    // Explicit `undefined` here deletes the inherited header so axios sets
-    // its own `multipart/form-data; boundary=...` — required, since the
-    // boundary can't be set by hand.
-    const { data } = await api.post<ProjectFile>(
-      `/agencies/${agencyId}/projects/${projectId}/files`,
-      formData,
-      {
-        headers: { ...headers, "Content-Type": undefined },
-      },
-    );
-    return data;
-  } catch (error) {
-    throw apiError(error, "Unable to upload file");
-  }
-}
-
-/**
  * deleteProjectFile
  *
  * Removes a file (record and bytes) via
@@ -780,7 +739,7 @@ export async function addTaskComment(
   }
 
   try {
-    // See uploadProjectFile's comment: the inherited `Content-Type:
+    // See uploadTaskFile's comment: the inherited `Content-Type:
     // application/json` default has to be deleted so axios detects the
     // FormData body and sets its own multipart boundary.
     const { data } = await api.post<TaskComment>(
@@ -880,9 +839,10 @@ export async function uploadTaskFile(
   formData.append("file", file);
 
   try {
-    // See the matching comment in uploadProjectFile above — without deleting
-    // the inherited Content-Type: application/json default, axios never
-    // detects the FormData body and mangles it instead of sending multipart.
+    // `api` defaults to Content-Type: application/json (see lib/api.ts), and
+    // per-request headers merge on top of that. Without deleting it, axios
+    // never detects the FormData body and JSON.stringifies it into `{}`. It
+    // has to set its own multipart header: the boundary can't be set by hand.
     const { data } = await api.post<TaskFile>(
       `/agencies/${agencyId}/projects/${projectId}/tasks/${taskId}/files`,
       formData,

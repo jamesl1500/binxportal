@@ -39,7 +39,7 @@ const CAPABILITIES = [
   {
     icon: FileStack,
     title: "Files that stay attached to the work",
-    text: "Every asset lives on the project it belongs to. Add one to the canvas and your client sees it alongside everything else about that project.",
+    text: "Every asset lives on the project it belongs to. Add one to the canvas and your client sees it alongside everything else about that project. They can send you photos, videos and documents from their portal too.",
   },
   {
     icon: LayoutGrid,

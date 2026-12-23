@@ -49,6 +49,9 @@ from binx_api.modules.messaging.router import router as conversations_router
 from binx_api.modules.messaging.router import ws_router as messaging_ws_router
 from binx_api.modules.notifications.router import router as notifications_router
 from binx_api.modules.ops.router import router as ops_router
+from binx_api.modules.project_files.router import portal_router as portal_files_router
+from binx_api.modules.project_files.router import staff_router as project_uploads_router
+from binx_api.modules.project_files.service import run_upload_cleanup_loop
 from binx_api.modules.projects.router import router as projects_router
 from binx_api.modules.proposals.completion import run_completion_loop
 from binx_api.modules.proposals.router import public_router as proposals_public_router
@@ -87,13 +90,15 @@ async def _on_rate_limited(request: Request, exc: Exception) -> Response:
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Runs the background jobs, which have to happen even if nobody
     visits: erasing agencies whose 30-day deletion hold has ended (the
-    Privacy Policy promises the data is gone on schedule), and billing
-    recurring invoices on their date, and finishing signed proposals whose
-    follow-up a crash or restart interrupted (proposals/completion.py)."""
+    Privacy Policy promises the data is gone on schedule), billing
+    recurring invoices on their date, finishing signed proposals whose
+    follow-up a crash or restart interrupted (proposals/completion.py), and
+    dropping uploads nobody finished (project_files/service.py)."""
     jobs = [
         asyncio.create_task(run_purge_loop()),
         asyncio.create_task(run_recurring_loop()),
         asyncio.create_task(run_completion_loop()),
+        asyncio.create_task(run_upload_cleanup_loop()),
     ]
     try:
         yield
@@ -166,6 +171,8 @@ def create_app() -> FastAPI:
     app.include_router(time_tracking_router)
     app.include_router(recurring_invoices_router)
     app.include_router(client_access_router)
+    app.include_router(portal_files_router)
+    app.include_router(project_uploads_router)
     app.include_router(kickoffs_router)
     app.include_router(kickoff_templates_router)
     app.include_router(imports_router)

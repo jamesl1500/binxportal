@@ -56,6 +56,7 @@ import {
   PortalPreviewProvider,
   type PortalPreviewValue,
 } from "@/components/portal/PortalPreview/PortalPreviewProvider";
+import UploadTray from "@/components/files/UploadTray/UploadTray";
 import PortalSidebar from "@/components/portal/PortalSidebar/PortalSidebar";
 import PortalWelcomeTour from "@/components/portal/PortalWelcomeTour/PortalWelcomeTour";
 
@@ -231,6 +232,7 @@ const PortalLayout = async ({ children }: { children: React.ReactNode }) => {
             logoSrc={logoSrc}
           />
           {!preview && <FeedbackPulse pulseKey={pulseKey} />}
+          <UploadTray />
           <Toaster position="bottom-right" richColors />
         </div>
       </FeedbackProvider>

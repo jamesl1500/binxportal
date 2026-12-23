@@ -12,6 +12,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getCurrentAgencyContext } from "@/lib/agencies";
+import { getSubscription } from "@/lib/billing";
 import { getAgencyProject, getProjectFiles } from "@/lib/projects";
 import ProjectFilesTable from "@/components/forms/projects/ProjectFilesTable/ProjectFilesTable";
 import PageEnter from "@/components/ui/PageEnter/PageEnter";
@@ -33,9 +34,11 @@ const ProjectFilesPage = async ({ params }: ProjectFilesPageProps) => {
   }
 
   // Cache-deduped against the layout's fetch — see getAgencyProject in lib/projects.ts.
-  const [project, files] = await Promise.all([
+  const [project, files, plan] = await Promise.all([
     getAgencyProject(currentAgency.id, projectId),
     getProjectFiles(currentAgency.id, projectId),
+    // Only for the size limits, so never worth failing the page.
+    getSubscription(currentAgency.id).catch(() => null),
   ]);
 
   return (
@@ -50,6 +53,15 @@ const ProjectFilesPage = async ({ params }: ProjectFilesPageProps) => {
             agencyId={currentAgency.id}
             projectId={project.id}
             files={files}
+            allowance={
+              plan
+                ? {
+                    maxFileBytes: plan.limits.max_file_bytes,
+                    maxBytes: plan.limits.max_storage_bytes,
+                    usedBytes: plan.usage.storage_bytes,
+                  }
+                : undefined
+            }
           />
         </section>
       </div>

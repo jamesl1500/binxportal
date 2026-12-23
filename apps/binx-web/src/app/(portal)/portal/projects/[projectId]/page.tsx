@@ -3,15 +3,15 @@
  *
  * A project as the client sees it: progress by board column, a timeline
  * bar showing how far through the schedule it is (with a "today" marker),
- * and shortcuts into the board, the shared canvas, and a conversation with
- * the team. The header and tab nav live in the layout above.
+ * and shortcuts into the board, the shared canvas, sending files, and a
+ * conversation with the team. The header and tab nav live in the layout above.
  *
  * @module apps/binx-web/src/app/(portal)/portal/projects/[projectId]/page.tsx
  * @author Binx Portal
  */
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, KanbanSquare, MessageSquare, Shapes } from "lucide-react";
+import { ArrowRight, KanbanSquare, MessageSquare, Shapes, Upload } from "lucide-react";
 
 import { AuthApiError } from "@/lib/auth";
 import { getPortalProject } from "@/lib/portal";
@@ -67,6 +67,12 @@ const PortalProjectOverviewPage = async ({
       icon: Shapes,
       title: "Shared canvas",
       body: "Add notes and images, comment, and approve designs.",
+    },
+    {
+      href: `${base}/files`,
+      icon: Upload,
+      title: "Send files",
+      body: "Add photos, videos and documents for the team to use.",
     },
     {
       href: "/portal/messages",

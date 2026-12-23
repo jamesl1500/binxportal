@@ -1,7 +1,7 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import Date, ForeignKey, Integer, String, UniqueConstraint, Uuid
+from sqlalchemy import Boolean, Date, ForeignKey, Integer, String, UniqueConstraint, Uuid, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from binx_api.core.database import Base
@@ -224,6 +224,9 @@ class ProjectFile(Base):
     source_task_file_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("project_task_files.id", ondelete="CASCADE"), default=None, index=True
     )
+    # Added by one of the client's people, from anywhere in the portal. The
+    # client may see these; every other file here is the agency's own.
+    from_client: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
     file_name: Mapped[str] = mapped_column(String(255))
     storage_path: Mapped[str] = mapped_column(String(1024))

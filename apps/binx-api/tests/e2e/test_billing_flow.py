@@ -35,7 +35,7 @@ class TestPlanReads:
         body = plan.json()
         assert body["plan"] == "free"
         assert body["limits"]["key"] == "free"
-        assert set(body["usage"]) == {"clients", "active_projects", "leads", "team_members"}
+        assert set(body["usage"]) == {"clients", "active_projects", "leads", "team_members", "storage_bytes"}
         assert body["usage"]["team_members"] == 2
 
         catalog = await client.get(f"/agencies/{agency.id}/plan/catalog", headers=h)

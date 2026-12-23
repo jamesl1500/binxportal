@@ -52,7 +52,6 @@ import {
   moveTaskList,
   Project,
   ProjectDetailsInput,
-  ProjectFile,
   ProjectMember,
   ProjectRole,
   ProjectTag,
@@ -68,7 +67,6 @@ import {
   updateProjectRole,
   updateProjectTag,
   updateTask,
-  uploadProjectFile,
   uploadTaskFile,
 } from "@/lib/projects";
 import { updateProjectDashboardLayout } from "@/lib/users";
@@ -300,23 +298,9 @@ export type { BoardColumn };
 
 // ---- Files ----
 
-export interface UploadProjectFileActionResult {
-  error?: string;
-  file?: ProjectFile;
-}
-
-export async function uploadProjectFileAction(
-  agencyId: string,
-  projectId: string,
-  file: File,
-): Promise<UploadProjectFileActionResult> {
-  try {
-    const uploaded = await uploadProjectFile(agencyId, projectId, file);
-    refresh();
-    return { file: uploaded };
-  } catch (error) {
-    return errorResult(error, "Unable to upload file");
-  }
+/** After uploads finish (lib/uploads.ts), so the page lists them itself. */
+export async function refreshProjectFilesAction(): Promise<void> {
+  refresh();
 }
 
 export interface DeleteProjectFileActionResult {

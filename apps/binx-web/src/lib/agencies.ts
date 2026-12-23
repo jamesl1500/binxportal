@@ -465,7 +465,7 @@ export async function uploadAgencyImage(
   const formData = new FormData();
   formData.append("file", file);
   try {
-    // See lib/projects.ts's uploadProjectFile: delete the inherited
+    // See lib/projects.ts's uploadTaskFile: delete the inherited
     // `Content-Type: application/json` so axios sets its own multipart boundary.
     const { data } = await api.put<AgencyProfile>(
       `/agencies/${agencyId}/${kind}`,

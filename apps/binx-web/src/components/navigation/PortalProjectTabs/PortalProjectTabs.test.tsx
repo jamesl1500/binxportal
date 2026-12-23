@@ -14,7 +14,7 @@ const mockedUsePathname = vi.mocked(usePathname);
 const projectId = "11111111-1111-1111-1111-111111111111";
 
 describe("PortalProjectTabs", () => {
-  it("links to the overview, board, and canvas pages", () => {
+  it("links to the overview, board, canvas, and files pages", () => {
     mockedUsePathname.mockReturnValue(`/portal/projects/${projectId}`);
     render(<PortalProjectTabs projectId={projectId} />);
 
@@ -27,12 +27,13 @@ describe("PortalProjectTabs", () => {
       "href",
       `/portal/projects/${projectId}/canvas`,
     );
+    expect(screen.getByRole("link", { name: "Files" })).toHaveAttribute("href", `/portal/projects/${projectId}/files`);
   });
 
   it("does not render staff-only tabs", () => {
     mockedUsePathname.mockReturnValue(`/portal/projects/${projectId}`);
     render(<PortalProjectTabs projectId={projectId} />);
-    for (const label of [/team/i, /files/i, /settings/i]) {
+    for (const label of [/team/i, /settings/i]) {
       expect(screen.queryByRole("link", { name: label })).not.toBeInTheDocument();
     }
   });

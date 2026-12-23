@@ -58,6 +58,7 @@ import PortalProjectCard from "@/components/portal/PortalProjectCard/PortalProje
 import PortalStatTiles, {
   type PortalStat,
 } from "@/components/portal/PortalStatTiles/PortalStatTiles";
+import SendFilesButton from "@/components/portal/SendFilesButton/SendFilesButton";
 import SummarizeClientPortalDashboard from "@/components/portal/SummarizeClientPortalDashboard/SummarizeClientPortalDashboard";
 
 import styles from "./home.module.scss";
@@ -232,6 +233,7 @@ const PortalHomePage = async () => {
               Message the team
             </Link>
             {selfBooking && <BookMeetingDialog />}
+            <SendFilesButton projects={projects} />
           </div>
         </div>
 

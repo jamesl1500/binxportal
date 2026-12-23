@@ -28,6 +28,7 @@ from binx_api.modules.leads import models as leads_models  # noqa: F401
 from binx_api.modules.meetings import models as meetings_models  # noqa: F401
 from binx_api.modules.messaging import models as messaging_models  # noqa: F401
 from binx_api.modules.notifications import models as notifications_models  # noqa: F401
+from binx_api.modules.project_files import models as project_files_models  # noqa: F401
 from binx_api.modules.projects import models as projects_models  # noqa: F401
 from binx_api.modules.proposals import models as proposals_models  # noqa: F401
 from binx_api.modules.services import models as services_models  # noqa: F401

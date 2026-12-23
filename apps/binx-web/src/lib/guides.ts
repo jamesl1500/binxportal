@@ -157,6 +157,10 @@ export const GUIDES: readonly Guide[] = [
         text: "Choose View as client to open their portal as one of their contacts sees it, at desktop, tablet or phone size. Nothing you do there reaches the client.",
       },
       {
+        title: "Collect what you need",
+        text: "On the client's Access tab, list the social, ad, website or hosting accounts you need. They get steps to add your team without sharing a password. They can send photos, videos and documents from any project in their portal.",
+      },
+      {
         title: "Start the work",
         text: "A proposal can start a project on acceptance and send a kickoff questionnaire. With a deposit, the project waits until it is paid.",
       },
