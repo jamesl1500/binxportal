@@ -28,7 +28,9 @@ async def get_db() -> AsyncGenerator[AsyncSession]:
         yield session
 
 
-async def get_or_create[M: Base](db: AsyncSession, model: type[M], **key: object) -> M:
+async def get_or_create[M: Base](
+    db: AsyncSession, model: type[M], *, defaults: dict[str, object] | None = None, **key: object
+) -> M:
     """The one-row-per-parent table pattern (an agency's billing settings, a
     user's profile, ...): returns the row whose unique ``key`` column matches,
     creating it with the model's column defaults on first access.
@@ -39,12 +41,14 @@ async def get_or_create[M: Base](db: AsyncSession, model: type[M], **key: object
     Unlike catching IntegrityError + rollback, this never rolls back, so
     nothing the caller already loaded in the session (the parent object, the
     current user) gets expired out from under it. Column defaults still apply
-    on a Core insert. ``key`` must be exactly the unique column(s).
+    on a Core insert. ``key`` must be exactly the unique column(s);
+    ``defaults`` are extra values for a newly created row only.
     """
     query = select(model).filter_by(**key)
     row = (await db.execute(query)).scalar_one_or_none()
     if row is None:
-        await db.execute(pg_insert(model).values(**key).on_conflict_do_nothing(index_elements=list(key)))
+        insert = pg_insert(model).values(**(defaults or {}), **key)
+        await db.execute(insert.on_conflict_do_nothing(index_elements=list(key)))
         await db.commit()
         row = (await db.execute(query)).scalar_one()
     return row

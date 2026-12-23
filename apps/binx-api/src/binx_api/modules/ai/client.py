@@ -26,10 +26,10 @@ from anthropic.types import Usage
 from anthropic.types.beta import BetaMessage as Message
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from binx_api.core.config import get_settings
+from binx_api.core.database import get_or_create
 from binx_api.core.errors import capture_error
 from binx_api.modules.ai.models import (
     PLATFORM_PAID_FEATURES,
@@ -246,23 +246,12 @@ async def get_or_create_ai_settings(db: AsyncSession, agency_id: uuid.UUID) -> A
         return ai_settings
 
     budget_ceiling, cap_ceiling = await _plan_ai_ceilings(db, agency_id)
-    ai_settings = AgencyAiSettings(
+    return await get_or_create(
+        db,
+        AgencyAiSettings,
+        defaults={"monthly_budget_cents": budget_ceiling, "daily_user_request_cap": cap_ceiling},
         agency_id=agency_id,
-        monthly_budget_cents=budget_ceiling,
-        daily_user_request_cap=cap_ceiling,
     )
-    db.add(ai_settings)
-    try:
-        await db.commit()
-    except IntegrityError:
-        # Two requests raced to lazily create this agency's row (e.g. the
-        # settings page's /settings + /usage calls both landing on a first
-        # visit) — the loser rolls back and reads what the winner wrote.
-        await db.rollback()
-        result = await db.execute(select(AgencyAiSettings).where(AgencyAiSettings.agency_id == agency_id))
-        return result.scalar_one()
-    await db.refresh(ai_settings)
-    return ai_settings
 
 
 def _month_start(now: datetime) -> datetime:

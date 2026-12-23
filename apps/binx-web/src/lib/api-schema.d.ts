@@ -13454,6 +13454,8 @@ export interface components {
              * @default false
              */
             cancel_at_period_end: boolean;
+            /** Current Period End */
+            current_period_end?: string | null;
             /**
              * Has Stripe Customer
              * @default false

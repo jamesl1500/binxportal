@@ -29,6 +29,7 @@ def make_subscription(
     customer: str = "cus_123",
     status: str = "active",
     cancel_at_period_end: bool = False,
+    cancel_at: int | None = None,
     price_id: str = "price_pro",
     item_id: str = "si_1",
     current_period_end: int | None = 2_000_000_000,
@@ -40,6 +41,7 @@ def make_subscription(
             "customer": customer,
             "status": status,
             "cancel_at_period_end": cancel_at_period_end,
+            "cancel_at": cancel_at,
             "items": {
                 "object": "list",
                 "data": [
