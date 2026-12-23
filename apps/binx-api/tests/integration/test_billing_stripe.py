@@ -17,11 +17,13 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+import stripe
 from fastapi import HTTPException
 
 from binx_api.core import stripe_client
 from binx_api.modules.ai import client as ai_client
 from binx_api.modules.billing import service
+from binx_api.modules.billing.router import _subscription_read
 from tests.factories import make_agency, make_user
 from tests.stripe_helpers import make_checkout_session, make_subscription, sign_stripe_payload
 
@@ -33,6 +35,35 @@ def _configure_stripe(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(stripe_client.settings, "stripe_price_id_starter", "price_starter")
     monkeypatch.setattr(stripe_client.settings, "stripe_price_id_pro", "price_pro")
     monkeypatch.setattr(stripe_client.settings, "stripe_price_id_scale", "price_scale")
+
+
+@pytest.mark.parametrize("get_row", [service.get_or_create_subscription, ai_client.get_or_create_ai_settings])
+async def test_losing_the_first_visit_race_keeps_the_loaded_agency(db_session, get_row, monkeypatch) -> None:
+    """The plan page asks for the plan and AI usage at once. The slower request
+    used to roll back, which unloaded the agency and crashed the page."""
+    from sqlalchemy import inspect
+
+    owner = await make_user(db_session)
+    agency = await make_agency(db_session, owner=owner)
+    agency_id = agency.id
+    # The other request's row, which this one's first look will just miss.
+    first = await get_row(db_session, agency_id)
+    real_execute = db_session.execute
+    looks = 0
+
+    async def execute(statement, *args, **kwargs):
+        nonlocal looks
+        result = await real_execute(statement, *args, **kwargs)
+        if getattr(statement, "is_select", False) and first.__tablename__ in str(statement):
+            looks += 1
+            if looks == 1:
+                return SimpleNamespace(scalar_one_or_none=lambda: None)
+        return result
+
+    monkeypatch.setattr(db_session, "execute", execute)
+    row = await get_row(db_session, agency_id)
+    assert row.id == first.id
+    assert not inspect(agency).expired
 
 
 class TestStripeNotConfigured:
@@ -146,6 +177,36 @@ class TestStartCheckout:
         with pytest.raises(HTTPException) as exc:
             await service.start_checkout(db_session, agency, plan="pro")
         assert exc.value.status_code == 400
+
+    async def test_a_new_checkout_closes_the_earlier_ones(self, db_session, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Two tabs left on Stripe could each be paid: two subscriptions, billed every month."""
+        _configure_stripe(monkeypatch)
+        owner = await make_user(db_session)
+        agency = await make_agency(db_session, owner=owner)
+        subscription = await service.get_or_create_subscription(db_session, agency.id)
+        subscription.stripe_customer_id = "cus_123"
+        await db_session.commit()
+        calls: list[str] = []
+
+        async def fake_list(customer_id):
+            assert customer_id == "cus_123"
+            return [SimpleNamespace(id="cs_just_paid"), SimpleNamespace(id="cs_old_tab")]
+
+        async def fake_expire(session_id, *, stripe_account=None):
+            calls.append(f"expire {session_id}")
+            if session_id == "cs_just_paid":
+                raise stripe.InvalidRequestError("not open", param=None)
+
+        async def fake_create(params, *, stripe_account=None):
+            calls.append("create")
+            return SimpleNamespace(url="https://checkout.stripe.test/new")
+
+        monkeypatch.setattr(stripe_client, "list_open_checkout_sessions", fake_list)
+        monkeypatch.setattr(stripe_client, "expire_checkout_session", fake_expire)
+        monkeypatch.setattr(stripe_client, "create_checkout_session", fake_create)
+
+        assert await service.start_checkout(db_session, agency, plan="pro") == "https://checkout.stripe.test/new"
+        assert calls == ["expire cs_just_paid", "expire cs_old_tab", "create"]
 
     async def test_applies_launch_discount_during_an_eligible_trial(
         self, db_session, monkeypatch: pytest.MonkeyPatch
@@ -411,6 +472,49 @@ class TestWebhookMutators:
         assert subscription.plan == "free"
         assert subscription.status == "canceled"
         assert subscription.stripe_subscription_id is None
+
+    async def test_events_about_another_subscription_leave_the_plan_alone(
+        self, db_session, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _configure_stripe(monkeypatch)
+        owner = await make_user(db_session)
+        agency = await make_agency(db_session, owner=owner)
+        subscription = await service.get_or_create_subscription(db_session, agency.id)
+        subscription.stripe_customer_id = "cus_123"
+        subscription.stripe_subscription_id = "sub_current"
+        subscription.plan = "pro"
+        await db_session.commit()
+
+        duplicate = make_subscription(id="sub_duplicate", price_id="price_starter")
+        await service.sync_from_subscription_event(db_session, duplicate)
+        await service.sync_from_subscription_deleted(db_session, duplicate)
+
+        await db_session.refresh(subscription)
+        assert (subscription.plan, subscription.status) == ("pro", "active")
+        assert subscription.stripe_subscription_id == "sub_current"
+
+    async def test_an_end_date_counts_as_a_scheduled_cancellation(
+        self, db_session, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _configure_stripe(monkeypatch)
+        owner = await make_user(db_session)
+        agency = await make_agency(db_session, owner=owner)
+        subscription = await service.get_or_create_subscription(db_session, agency.id)
+        subscription.stripe_customer_id = "cus_123"
+        await db_session.commit()
+
+        await service.sync_from_subscription_event(db_session, make_subscription(cancel_at=2_000_000_000))
+        await db_session.refresh(subscription)
+        assert subscription.cancel_at_period_end is True
+        # The plan page tells the owner when it ends.
+        plan = await _subscription_read(db_session, agency)
+        assert plan.cancel_at_period_end is True
+        assert plan.current_period_end == datetime.fromtimestamp(2_000_000_000, tz=UTC)
+
+        # Changing their mind in the billing portal clears it.
+        await service.sync_from_subscription_event(db_session, make_subscription())
+        await db_session.refresh(subscription)
+        assert subscription.cancel_at_period_end is False
 
     async def test_mark_payment_failed(self, db_session, monkeypatch: pytest.MonkeyPatch) -> None:
         _configure_stripe(monkeypatch)

@@ -21355,6 +21355,18 @@
             "title": "Cancel At Period End",
             "type": "boolean"
           },
+          "current_period_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period End"
+          },
           "has_stripe_customer": {
             "default": false,
             "title": "Has Stripe Customer",

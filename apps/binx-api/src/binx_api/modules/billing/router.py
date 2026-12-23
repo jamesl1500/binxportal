@@ -50,6 +50,7 @@ async def _subscription_read(db: DbSession, agency: Agency) -> SubscriptionRead:
         has_stripe_customer=subscription.stripe_customer_id is not None,
         has_stripe_subscription=subscription.stripe_subscription_id is not None,
         cancel_at_period_end=subscription.cancel_at_period_end,
+        current_period_end=subscription.current_period_end,
         trial_plan=subscription.trial_plan,
         trial_ends_at=subscription.trial_ends_at,
         is_trialing=service.trial_is_active(subscription),

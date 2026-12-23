@@ -11,6 +11,7 @@ emails and the client portal. The other specs in `e2e/` check single features.
 | `invoicing.spec.ts` | Draft, edit, issue, part-pay and settle an invoice, checking the staff and portal sides. Void one, delete a draft. Run, pause and delete a monthly retainer. |
 | `project-lifecycle.spec.ts` | Start a project from the client page, work the board, log time, bill it, upload a file. The client sees progress but no rates. |
 | `team-and-permissions.spec.ts` | Invite a teammate, who joins from onboarding as an admin. A member does daily work but is not offered what the API refuses. |
+| `plan-upgrade.spec.ts` | Pay for a Binx plan through Stripe: back out, a declined card, two tabs, the trial discount, cancelling. Opt-in, see below. |
 
 ## Client journeys
 
@@ -70,3 +71,21 @@ To turn card payment on, set `E2E_STRIPE_CONNECT_ACCOUNT_ID` (in the
 environment or `apps/binx-api/.env`) to a connected test account that has
 finished Stripe's hosted onboarding. A person has to complete that onboarding:
 it includes a CAPTCHA and accepting Stripe's terms. Use test mode only.
+
+## Paying for a plan
+
+`plan-upgrade.spec.ts` pays through real Stripe Checkout in test mode, so it's
+skipped unless `E2E_STRIPE_PLANS=1`. It also needs:
+
+- the API running with Binx's Stripe **test** key and plan price ids
+- webhooks forwarded to that API, with the secret `stripe listen` prints set as
+  the API's `STRIPE_WEBHOOK_SECRET`:
+
+  ```sh
+  stripe listen --api-key "$STRIPE_SECRET_KEY" \
+    --events checkout.session.completed,customer.subscription.updated,customer.subscription.deleted,invoice.payment_failed \
+    --forward-to localhost:8000/webhooks/stripe/platform
+  ```
+
+Pass the key explicitly: the CLI may be signed in to a different account. Each
+run leaves test customers and subscriptions called "Larkspur Studio …" behind.
