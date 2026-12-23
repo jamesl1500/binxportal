@@ -16,6 +16,7 @@ import { redirect } from "next/navigation";
 import { getCurrentAgencyContext } from "@/lib/agencies";
 import { getAiUsage } from "@/lib/ai";
 import { getPlanCatalog, getSubscription } from "@/lib/billing";
+import PlanNotices from "@/components/settings/PlanNotices/PlanNotices";
 import PlanPanel from "@/components/settings/PlanPanel/PlanPanel";
 import PlanUsagePanel from "@/components/settings/PlanUsagePanel/PlanUsagePanel";
 
@@ -23,8 +24,15 @@ import styles from "../page.module.scss";
 
 export const metadata: Metadata = { title: "Plan" };
 
-const SettingsPlanPage = async () => {
-  const { currentAgency } = await getCurrentAgencyContext();
+interface SettingsPlanPageProps {
+  searchParams: Promise<{ checkout?: string | string[] }>;
+}
+
+const SettingsPlanPage = async ({ searchParams }: SettingsPlanPageProps) => {
+  const [{ checkout }, { currentAgency }] = await Promise.all([
+    searchParams,
+    getCurrentAgencyContext(),
+  ]);
 
   if (!currentAgency) {
     redirect("/onboarding/two");
@@ -39,6 +47,21 @@ const SettingsPlanPage = async () => {
 
   return (
     <div>
+      {isOwner && (
+        <PlanNotices
+          agencyId={currentAgency.id}
+          agencyName={currentAgency.name}
+          planName={
+            catalog.find((plan) => plan.key === subscription.plan)?.name ??
+            subscription.plan
+          }
+          status={subscription.status}
+          hasSubscription={subscription.has_stripe_subscription}
+          cancelAtPeriodEnd={subscription.cancel_at_period_end}
+          currentPeriodEnd={subscription.current_period_end}
+          returnedFromCheckout={checkout === "success"}
+        />
+      )}
       <section className={styles.section}>
         <h2 className={styles.sectionTitle}>Plan &amp; usage</h2>
         <p className={styles.sectionSubtitle}>
