@@ -3,16 +3,21 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/(app)/projects/[projectId]/actions", () => ({
-  uploadProjectFileAction: vi.fn(),
+  refreshProjectFilesAction: vi.fn(async () => {}),
   deleteProjectFileAction: vi.fn(),
 }));
+vi.mock("@/lib/uploads", async (original) => ({
+  ...(await original<typeof import("@/lib/uploads")>()),
+  addUploads: vi.fn(),
+  useProjectUploads: vi.fn(),
+}));
 
-import { deleteProjectFileAction, uploadProjectFileAction } from "@/app/(app)/projects/[projectId]/actions";
+import { deleteProjectFileAction } from "@/app/(app)/projects/[projectId]/actions";
 import type { ProjectFile } from "@/lib/projects";
+import { addUploads, staffUploads, useProjectUploads, type Upload } from "@/lib/uploads";
 
 import ProjectFilesTable from "./ProjectFilesTable";
 
-const mockedUpload = vi.mocked(uploadProjectFileAction);
 const mockedDelete = vi.mocked(deleteProjectFileAction);
 
 const files: ProjectFile[] = [
@@ -25,6 +30,7 @@ const files: ProjectFile[] = [
     uploaded_by_name: "Jane Doe",
     source_task_id: null,
     source_task_title: null,
+    from_client: false,
     created_at: "2026-01-15T00:00:00Z",
   },
   {
@@ -36,6 +42,7 @@ const files: ProjectFile[] = [
     uploaded_by_name: "Ada Lovelace",
     source_task_id: null,
     source_task_title: null,
+    from_client: false,
     created_at: "2026-03-01T00:00:00Z",
   },
 ];
@@ -49,11 +56,13 @@ const taskFile: ProjectFile = {
   uploaded_by_name: "Ada Lovelace",
   source_task_id: "task-7",
   source_task_title: "Design the hero",
+  from_client: false,
   created_at: "2026-04-01T00:00:00Z",
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(useProjectUploads).mockImplementation((_target, files) => ({ pending: [], files, isUploading: false }));
 });
 
 describe("ProjectFilesTable", () => {
@@ -99,26 +108,26 @@ describe("ProjectFilesTable", () => {
     expect(firstFileName()).toBe("logo.png");
   });
 
-  it("uploads the selected file", async () => {
-    mockedUpload.mockResolvedValueOnce({ file: files[0] });
-    const user = userEvent.setup();
+  it("sends the chosen files up, and shows how they're doing", async () => {
+    const target = staffUploads("agency-1", "project-1");
+    const failed: Upload = { id: "u1", target, name: "film.mov", size: 9, sent: 0, status: "failed", error: "Files can be up to 100 MB" };
+    vi.mocked(useProjectUploads).mockReturnValue({ pending: [failed], files: [], isUploading: false });
     render(<ProjectFilesTable agencyId="agency-1" projectId="project-1" files={[]} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Files can be up to 100 MB");
 
-    const file = new File(["hello"], "notes.txt", { type: "text/plain" });
-    await user.upload(screen.getByLabelText(/upload a file/i, { selector: "input" }), file);
-
-    expect(mockedUpload).toHaveBeenCalledWith("agency-1", "project-1", file);
+    const chosen = [new File(["a"], "notes.txt"), new File(["b"], "film.mov")];
+    await userEvent.setup().upload(screen.getByLabelText("Upload files"), chosen);
+    expect(addUploads).toHaveBeenCalledWith(target, chosen);
   });
 
-  it("shows the server error when upload fails", async () => {
-    mockedUpload.mockResolvedValueOnce({ error: "File is too large" });
-    const user = userEvent.setup();
-    render(<ProjectFilesTable agencyId="agency-1" projectId="project-1" files={[]} />);
-
-    const file = new File(["hello"], "notes.txt", { type: "text/plain" });
-    await user.upload(screen.getByLabelText(/upload a file/i, { selector: "input" }), file);
-
-    expect(await screen.findByText("File is too large")).toBeInTheDocument();
+  it("says what the plan allows, and what's used when there's a total", () => {
+    const table = (maxBytes: number | null, maxFileBytes: number) => (
+      <ProjectFilesTable agencyId="agency-1" projectId="project-1" files={[]} allowance={{ maxFileBytes, maxBytes, usedBytes: 340 * 1024 ** 2 }} />
+    );
+    const { rerender } = render(table(2 * 1024 ** 3, 100 * 1024 ** 2));
+    expect(screen.getByText("Up to 100 MB a file. 340.0 MB of 2 GB used across your projects.")).toBeInTheDocument();
+    rerender(table(null, 1024 ** 3));
+    expect(screen.getByText("Up to 1 GB a file.")).toBeInTheDocument();
   });
 
   it("badges a task attachment and blocks deleting it from the project files table", async () => {
@@ -127,6 +136,21 @@ describe("ProjectFilesTable", () => {
     expect(screen.getByText("mockup.png")).toBeInTheDocument();
     expect(screen.getByText(/Task · Design the hero/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete mockup.png" })).toBeDisabled();
+  });
+
+  it("badges what the client sent, finds it by that, and previews it", async () => {
+    const user = userEvent.setup();
+    const video = { ...files[1], id: "file-video", file_name: "beach.mp4", mime_type: "video/mp4", from_client: true };
+    render(<ProjectFilesTable agencyId="agency-1" projectId="project-1" files={[...files, video]} />);
+    expect(screen.getAllByText("From client")).toHaveLength(1);
+
+    await user.type(screen.getByLabelText("Search files"), "from client");
+    expect(screen.queryByText("logo.png")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "beach.mp4" }));
+    expect(await screen.findByLabelText("beach.mp4", { selector: "video" })).toHaveAttribute(
+      "src",
+      "/api/projects/agency-1/project-1/files/file-video",
+    );
   });
 
   it("finds a task attachment by searching the task name", async () => {

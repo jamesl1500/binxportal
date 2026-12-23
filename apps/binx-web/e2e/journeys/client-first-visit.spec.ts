@@ -113,9 +113,12 @@ test("client first visit: join, take the tour, meet the team, reset a forgotten 
     await portal.goto("/portal/login");
     await portal.getByRole("link", { name: "Forgot password?" }).click();
     await expect(portal).toHaveURL(/\/portal\/forgot-password/);
-    await portal.getByLabel("Email").fill(client.contactEmail);
-    await portal.getByRole("button", { name: "Send reset link" }).click();
-    await expect(portal.getByText("If that account exists, a password reset email has been sent.")).toBeVisible();
+    // Again if the page wasn't listening yet: that empties the form.
+    await expect(async () => {
+      await portal.getByLabel("Email").fill(client.contactEmail, { timeout: 2_000 });
+      await portal.getByRole("button", { name: "Send reset link" }).click();
+      await expect(portal.getByText("If that account exists, a password reset email has been sent.")).toBeVisible({ timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
 
     const mail = await readEmail(client.contactEmail, /Reset your Binx Portal password/);
     // A portal-only account is sent to the portal's own reset page.

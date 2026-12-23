@@ -947,11 +947,20 @@ async def get_project_file_or_404(db: AsyncSession, project_id: uuid.UUID, file_
 # Storage layout: projects/{project_id}/{uuid}_{original_name} — the uuid
 # prefix avoids collisions between same-named uploads.
 async def save_project_file(
-    db: AsyncSession, project: Project, *, uploaded_by: User, file_name: str, content: bytes, mime_type: str
+    db: AsyncSession,
+    project: Project,
+    *,
+    uploaded_by: User,
+    file_name: str,
+    content: bytes,
+    mime_type: str,
+    from_client: bool = False,
 ) -> ProjectFile:
     if len(content) > settings.project_upload_max_bytes:
         max_mb = settings.project_upload_max_bytes // (1024 * 1024)
         raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"Files must be {max_mb}MB or smaller")
+
+    await billing_service.assert_file_fits(db, project.agency_id, len(content), from_client=from_client)
 
     mime_type = mime_type or "application/octet-stream"
     stored_path = await _store_upload(str(project.id), file_name, content, mime_type)
@@ -963,6 +972,7 @@ async def save_project_file(
         storage_path=stored_path,
         mime_type=mime_type,
         size=len(content),
+        from_client=from_client,
     )
     db.add(file_record)
     await db.commit()
@@ -1118,6 +1128,8 @@ async def save_task_file(
     db: AsyncSession, task: ProjectTask, *, uploaded_by: User, file_name: str, content: bytes, mime_type: str
 ) -> ProjectTaskFile:
     _validate_task_upload(content, mime_type)
+    project = await db.get_one(Project, task.project_id)
+    await billing_service.assert_file_fits(db, project.agency_id, len(content))
 
     stored_path = await _store_upload(f"{task.project_id}/tasks/{task.id}", file_name, content, mime_type)
 

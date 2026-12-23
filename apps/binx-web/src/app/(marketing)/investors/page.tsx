@@ -94,6 +94,7 @@ const LIVE = [
   "A branded client portal",
   "Projects, Kanban and a live visual canvas",
   "Client approvals pinned to the version they saw",
+  "Client file uploads, and account access without passwords",
   "Invoices clients pay from the portal",
   "Messaging, time tracking and a team timeline",
   "Bulk import and export of every record",

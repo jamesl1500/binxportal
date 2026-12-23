@@ -109,6 +109,7 @@ from binx_api.modules.kickoffs import models as _kickoffs_models  # noqa: E402,F
 from binx_api.modules.lead_portal import models as _lead_portal_models  # noqa: E402,F401
 from binx_api.modules.leads import models as _leads_models  # noqa: E402,F401
 from binx_api.modules.messaging import models as _messaging_models  # noqa: E402,F401
+from binx_api.modules.project_files import models as _project_files_models  # noqa: E402,F401
 from binx_api.modules.projects import models as _project_models  # noqa: E402,F401
 from binx_api.modules.proposals import completion as _proposal_completion  # noqa: E402
 from binx_api.modules.proposals import models as _proposals_models  # noqa: E402,F401
@@ -410,16 +411,59 @@ class FakeS3:
     def __init__(self) -> None:
         self.objects: dict[tuple[str, str], tuple[bytes, str]] = {}
         self.delete_objects_calls = 0
+        self.uploads: dict[str, dict] = {}
 
     def put_object(self, *, Bucket: str, Key: str, Body: bytes, ContentType: str) -> dict:  # noqa: N803
         self.objects[(Bucket, Key)] = (Body, ContentType)
         return {}
 
-    def get_object(self, *, Bucket: str, Key: str) -> dict:  # noqa: N803
+    def create_multipart_upload(self, *, Bucket: str, Key: str, ContentType: str) -> dict:  # noqa: N803
+        upload_id = f"upload-{len(self.uploads) + 1}"
+        self.uploads[upload_id] = {"at": (Bucket, Key), "type": ContentType, "parts": {}}
+        return {"UploadId": upload_id}
+
+    def _upload(self, upload_id: str, operation: str) -> dict:
+        if upload_id not in self.uploads:
+            raise ClientError({"Error": {"Code": "NoSuchUpload", "Message": "missing"}}, operation)
+        return self.uploads[upload_id]
+
+    def upload_part(self, *, Bucket: str, Key: str, UploadId: str, PartNumber: int, Body: bytes) -> dict:  # noqa: N803
+        self._upload(UploadId, "UploadPart")["parts"][PartNumber] = Body
+        return {"ETag": f'"{PartNumber}"'}
+
+    def list_parts(self, *, Bucket: str, Key: str, UploadId: str) -> dict:  # noqa: N803
+        parts = sorted(self._upload(UploadId, "ListParts")["parts"].items())
+        # Like S3, no "Parts" at all when there are none.
+        return {"Parts": [{"PartNumber": n, "ETag": f'"{n}"', "Size": len(b)} for n, b in parts]} if parts else {}
+
+    def complete_multipart_upload(self, *, Bucket: str, Key: str, UploadId: str, MultipartUpload: dict) -> dict:  # noqa: N803
+        upload = self._upload(UploadId, "CompleteMultipartUpload")
+        assert [p["ETag"] for p in MultipartUpload["Parts"]] == [
+            f'"{p["PartNumber"]}"' for p in MultipartUpload["Parts"]
+        ]
+        body = b"".join(upload["parts"][p["PartNumber"]] for p in MultipartUpload["Parts"])
+        self.objects[(Bucket, Key)] = (body, upload["type"])
+        del self.uploads[UploadId]
+        return {}
+
+    def abort_multipart_upload(self, *, Bucket: str, Key: str, UploadId: str) -> dict:  # noqa: N803
+        self._upload(UploadId, "AbortMultipartUpload")
+        del self.uploads[UploadId]
+        return {}
+
+    def get_object(self, *, Bucket: str, Key: str, Range: str | None = None) -> dict:  # noqa: N803
         if (Bucket, Key) not in self.objects:
             raise ClientError({"Error": {"Code": "NoSuchKey", "Message": "missing"}}, "GetObject")
         body, content_type = self.objects[(Bucket, Key)]
+        total, extra = len(body), {}
+        if Range:
+            first, _, last = Range.removeprefix("bytes=").partition("-")
+            start, end = int(first), min(int(last or total - 1), total - 1)
+            if start >= total:
+                raise ClientError({"Error": {"Code": "InvalidRange", "Message": "no"}}, "GetObject")
+            body, extra = body[start : end + 1], {"ContentRange": f"bytes {start}-{end}/{total}"}
         return {
+            **extra,
             "Body": StreamingBody(io.BytesIO(body), len(body)),
             "ContentLength": len(body),
             "ContentType": content_type,

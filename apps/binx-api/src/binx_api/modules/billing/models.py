@@ -55,9 +55,16 @@ class PlanLimits:
     max_active_projects: int | None
     max_leads: int | None
     max_team_members: int | None
+    # One file on a project, whoever adds it, and all of an agency's project
+    # files together.
+    max_file_bytes: int
+    max_storage_bytes: int | None
     ai_monthly_budget_cents: int
     ai_daily_user_cap: int
 
+
+MB = 1024**2
+GB = 1024**3
 
 PLANS: dict[str, PlanLimits] = {
     PLAN_FREE: PlanLimits(
@@ -69,6 +76,8 @@ PLANS: dict[str, PlanLimits] = {
         max_active_projects=3,
         max_leads=25,
         max_team_members=3,
+        max_file_bytes=100 * MB,
+        max_storage_bytes=2 * GB,
         ai_monthly_budget_cents=1000,
         ai_daily_user_cap=15,
     ),
@@ -81,6 +90,8 @@ PLANS: dict[str, PlanLimits] = {
         max_active_projects=25,
         max_leads=250,
         max_team_members=10,
+        max_file_bytes=GB,
+        max_storage_bytes=None,
         ai_monthly_budget_cents=5000,
         ai_daily_user_cap=50,
     ),
@@ -93,6 +104,8 @@ PLANS: dict[str, PlanLimits] = {
         max_active_projects=150,
         max_leads=2000,
         max_team_members=40,
+        max_file_bytes=GB,
+        max_storage_bytes=None,
         ai_monthly_budget_cents=20000,
         ai_daily_user_cap=200,
     ),
@@ -105,6 +118,8 @@ PLANS: dict[str, PlanLimits] = {
         max_active_projects=None,
         max_leads=None,
         max_team_members=150,
+        max_file_bytes=GB,
+        max_storage_bytes=None,
         ai_monthly_budget_cents=75000,
         ai_daily_user_cap=500,
     ),

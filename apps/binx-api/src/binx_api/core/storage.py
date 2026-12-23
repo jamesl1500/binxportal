@@ -38,6 +38,9 @@ _S3_SCHEME = "s3://"
 # S3's DeleteObjects limit per call.
 _DELETE_BATCH = 1000
 _STREAM_CHUNK_BYTES = 64 * 1024
+# How large files are cut up on the way in. S3 wants at least 5MB for every
+# part but the last; binx-web's proxy passes on at most 10MB per request.
+PART_BYTES = 8 * 1024 * 1024
 
 # Area -> the Settings field holding its local-disk root.
 _LOCAL_DIR_SETTINGS = {
@@ -80,6 +83,87 @@ async def save(area: str, key: str, content: bytes, *, content_type: str) -> str
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(content)
     return str(path)
+
+
+# ---- Large files, in parts ----
+# S3's multipart upload, or on local disk a folder of numbered pieces next to
+# where the file will be. Which parts have arrived is asked of the storage
+# itself rather than tracked, so the two can't disagree.
+
+
+def _parts_dir(storage_path: str) -> Path:
+    return Path(f"{storage_path}.parts")
+
+
+async def start_parts(area: str, key: str, *, content_type: str) -> tuple[str, str | None]:
+    """The ``storage_path`` the finished file will have, and S3's id for the
+    upload (None on local disk). The other calls here need both."""
+    if settings.upload_bucket:
+        bucket, full_key = settings.upload_bucket, f"{area}/{key}"
+        started = await asyncio.to_thread(
+            _get_s3_client().create_multipart_upload, Bucket=bucket, Key=full_key, ContentType=content_type
+        )
+        return f"{_S3_SCHEME}{bucket}/{full_key}", started["UploadId"]
+    path = str(_local_root(area) / key)
+    _parts_dir(path).mkdir(parents=True, exist_ok=True)
+    return path, None
+
+
+async def save_part(storage_path: str, upload_id: str | None, number: int, content: bytes) -> None:
+    """Store part ``number`` (from 1), replacing it if it was sent before."""
+    if upload_id is not None:
+        bucket, key = _split_s3(storage_path)
+        await asyncio.to_thread(
+            _get_s3_client().upload_part, Bucket=bucket, Key=key, UploadId=upload_id, PartNumber=number, Body=content
+        )
+        return
+    await asyncio.to_thread((_parts_dir(storage_path) / str(number)).write_bytes, content)
+
+
+async def finish_parts(storage_path: str, upload_id: str | None, *, size: int) -> bool:
+    """Join the parts into the file. False, changing nothing, if they don't
+    add up to ``size`` yet."""
+    if upload_id is None:
+        return await asyncio.to_thread(_join_local_parts, storage_path, size)
+    bucket, key = _split_s3(storage_path)
+    # One page lists 1,000 parts, which is 8GB.
+    listed = await asyncio.to_thread(_get_s3_client().list_parts, Bucket=bucket, Key=key, UploadId=upload_id)
+    parts = listed.get("Parts", [])
+    if sum(part["Size"] for part in parts) != size:
+        return False
+    await asyncio.to_thread(
+        _get_s3_client().complete_multipart_upload,
+        Bucket=bucket,
+        Key=key,
+        UploadId=upload_id,
+        MultipartUpload={"Parts": [{"PartNumber": part["PartNumber"], "ETag": part["ETag"]} for part in parts]},
+    )
+    return True
+
+
+def _join_local_parts(storage_path: str, size: int) -> bool:
+    folder = _parts_dir(storage_path)
+    parts = sorted(folder.iterdir(), key=lambda part: int(part.name)) if folder.is_dir() else []
+    if sum(part.stat().st_size for part in parts) != size:
+        return False
+    with Path(storage_path).open("wb") as whole:
+        for part in parts:
+            with part.open("rb") as piece:
+                shutil.copyfileobj(piece, whole)
+    shutil.rmtree(folder, ignore_errors=True)
+    return True
+
+
+async def abort_parts(storage_path: str, upload_id: str | None) -> None:
+    """Best-effort delete of an unfinished upload's parts."""
+    if upload_id is None:
+        await asyncio.to_thread(shutil.rmtree, _parts_dir(storage_path), ignore_errors=True)
+        return
+    bucket, key = _split_s3(storage_path)
+    try:
+        await asyncio.to_thread(_get_s3_client().abort_multipart_upload, Bucket=bucket, Key=key, UploadId=upload_id)
+    except (BotoCoreError, ClientError) as exc:
+        await capture_error(exc, level="warning", tags={"upstream": "s3"}, context={"path": storage_path})
 
 
 async def copy(storage_path: str, area: str, key: str) -> str:
@@ -178,9 +262,15 @@ _UPLOAD_HEADERS = {
 }
 
 
-async def response(storage_path: str, *, media_type: str, filename: str | None = None) -> Response:
+async def response(
+    storage_path: str, *, media_type: str, filename: str | None = None, byte_range: str | None = None
+) -> Response:
     """The HTTP response serving a stored file — inline, or as a download
-    named ``filename`` when given. 404s if the bytes are gone."""
+    named ``filename`` when given. 404s if the bytes are gone.
+
+    ``byte_range`` is the request's ``Range`` header: video players ask for
+    pieces (Safari plays nothing without them). Local files answer it anyway,
+    since FileResponse reads the header itself."""
     if not storage_path.startswith(_S3_SCHEME):
         if not Path(storage_path).is_file():
             raise HTTPException(status.HTTP_404_NOT_FOUND, "File not found")
@@ -188,14 +278,20 @@ async def response(storage_path: str, *, media_type: str, filename: str | None =
 
     bucket, key = _split_s3(storage_path)
     try:
-        obj = await asyncio.to_thread(_get_s3_client().get_object, Bucket=bucket, Key=key)
+        obj = await asyncio.to_thread(
+            _get_s3_client().get_object, Bucket=bucket, Key=key, **({"Range": byte_range} if byte_range else {})
+        )
     except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") == "InvalidRange":
+            raise HTTPException(status.HTTP_416_RANGE_NOT_SATISFIABLE, "That part of the file doesn't exist") from None
         if exc.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "File not found") from None
         raise
 
     body = obj["Body"]
-    headers = {**_UPLOAD_HEADERS, "Content-Length": str(obj["ContentLength"])}
+    headers = {**_UPLOAD_HEADERS, "Content-Length": str(obj["ContentLength"]), "Accept-Ranges": "bytes"}
+    if obj.get("ContentRange"):
+        headers["Content-Range"] = obj["ContentRange"]
     if obj.get("ETag"):
         headers["ETag"] = obj["ETag"]
     if filename is not None:
@@ -204,6 +300,7 @@ async def response(storage_path: str, *, media_type: str, filename: str | None =
     # body never blocks the event loop.
     return StreamingResponse(
         body.iter_chunks(_STREAM_CHUNK_BYTES),
+        status_code=status.HTTP_206_PARTIAL_CONTENT if obj.get("ContentRange") else status.HTTP_200_OK,
         media_type=media_type,
         headers=headers,
         background=BackgroundTask(body.close),

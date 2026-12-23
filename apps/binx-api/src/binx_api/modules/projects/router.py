@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 
 from binx_api.core import storage
 from binx_api.core.dependencies import CurrentUser, DbSession
@@ -144,6 +144,7 @@ def _file_read(
         uploaded_by_name=uploaded_by_name,
         source_task_id=source_task_id,
         source_task_title=source_task_title,
+        from_client=file.from_client,
         created_at=file.created_at,
     )
 
@@ -771,12 +772,19 @@ async def upload_project_file(
 
 
 @router.get("/{project_id}/files/{file_id}/download")
-async def download_project_file(db: DbSession, project_id: uuid.UUID, file_id: uuid.UUID, agency_and_role: AnyMember):
+async def download_project_file(
+    db: DbSession, project_id: uuid.UUID, file_id: uuid.UUID, agency_and_role: AnyMember, request: Request
+):
     agency, _role = agency_and_role
     await service.get_project_or_404(db, agency.id, project_id)
     file_record = await service.get_project_file_or_404(db, project_id, file_id)
+    # Hand the connection back now: a long video would hold it to the end.
+    await db.commit()
     return await storage.response(
-        file_record.storage_path, filename=file_record.file_name, media_type=file_record.mime_type
+        file_record.storage_path,
+        filename=file_record.file_name,
+        media_type=file_record.mime_type,
+        byte_range=request.headers.get("range"),
     )
 
 

@@ -500,6 +500,7 @@ async def upload_board_image(
         file_name=file.filename or "image",
         content=await file.read(),
         mime_type=file.content_type or "application/octet-stream",
+        from_client=True,
     )
     item = await boards_service.create_item(
         db,
@@ -540,6 +541,7 @@ async def upload_board_file(
         file_name=file.filename or "file",
         content=await file.read(),
         mime_type=file.content_type or "application/octet-stream",
+        from_client=True,
     )
     item = await boards_service.create_item(
         db,
@@ -781,6 +783,7 @@ async def upload_portal_kickoff_file(
         file_name=file.filename or "upload",
         content=await file.read(),
         mime_type=file.content_type or "application/octet-stream",
+        from_client=True,
     )
     return KickoffFileUploadRead(file_id=stored.id, file_name=stored.file_name)
 
