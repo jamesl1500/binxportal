@@ -44,6 +44,7 @@ PORTAL_READS = [
     "/portal/projects/{project}/board",
     "/portal/projects/{project}/canvas",
     "/portal/team",
+    "/portal/access",
     "/portal/kickoffs/pending",
     "/portal/invoices",
     "/portal/invoices/{invoice}",
@@ -89,6 +90,13 @@ async def _seed(client, db, n: int) -> tuple[object, dict[str, str]]:
         assert kickoff.status_code == 201, kickoff.text
         sent = await client.post(f"{base}/projects/{project.id}/kickoff/send", headers=auth_headers(owner))
         assert sent.status_code == 200, sent.text
+
+        access = await client.post(
+            f"{base}/clients/{customer.id}/access",
+            json={"items": [{"platform": "other", "name": f"Account {i}", "grant_to": "team@agency.example"}]},
+            headers=auth_headers(owner),
+        )
+        assert access.status_code == 201, access.text
 
         invoice = await make_invoice(db, agency=agency, created_by=owner, client=customer)
         invoice.status = "sent"

@@ -87,6 +87,16 @@ async def list_client_contacts(db: AsyncSession, client_id: uuid.UUID) -> list[t
     return [(contact, user) for contact, user in result.all()]
 
 
+async def primary_contact_email(db: AsyncSession, client_id: uuid.UUID) -> str | None:
+    """Who to email about this client's to-dos: the primary contact, else the
+    longest-standing one, else nobody."""
+    contacts = await list_client_contacts(db, client_id)
+    for contact, user in contacts:
+        if contact.is_primary:
+            return user.email
+    return contacts[0][1].email if contacts else None
+
+
 def default_preview_contact(contacts: list[tuple[ClientContact, User]]) -> ClientContact | None:
     """Who "View portal as client" previews as unless staff pick someone:
     the primary contact, else the longest-standing one, else nobody (a new
