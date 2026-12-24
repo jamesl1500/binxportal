@@ -21,6 +21,7 @@ from binx_api.modules.projects.models import (
     AUTHOR_AGENCY_MEMBER,
     DEFAULT_TASK_LISTS,
     STATUS_ARCHIVED,
+    STATUS_COMPLETED,
     Project,
     ProjectFile,
     ProjectMember,
@@ -291,6 +292,7 @@ async def update_project(
     default_hourly_rate_cents: int | None = None,
 ) -> Project:
     await agencies_service.get_client_or_404(db, project.agency_id, client_id)
+    was_open = project.status not in (STATUS_COMPLETED, STATUS_ARCHIVED)
     project.client_id = client_id
     project.name = name
     project.description = description
@@ -300,6 +302,11 @@ async def update_project(
     project.default_hourly_rate_cents = default_hourly_rate_cents
     await db.commit()
     await db.refresh(project)
+    if was_open and status_ in (STATUS_COMPLETED, STATUS_ARCHIVED):
+        # Imported here because client_access reaches back into this package.
+        from binx_api.modules.client_access import service as client_access_service
+
+        await client_access_service.remind_staff_when_work_ends(db, project.agency_id, client_id)
     return project
 
 

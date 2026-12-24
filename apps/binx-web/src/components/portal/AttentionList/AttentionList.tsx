@@ -16,6 +16,7 @@ import {
   ChevronRight,
   ClipboardList,
   FileSignature,
+  KeyRound,
   MessageSquare,
   Receipt,
   type LucideIcon,
@@ -27,6 +28,7 @@ import LocalTime from "@/components/portal/LocalTime/LocalTime";
 import styles from "./AttentionList.module.scss";
 
 const ICONS: Record<AttentionKind, LucideIcon> = {
+  access: KeyRound,
   kickoff: ClipboardList,
   proposal: FileSignature,
   invoice: Receipt,

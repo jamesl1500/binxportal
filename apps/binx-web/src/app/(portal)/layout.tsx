@@ -30,6 +30,7 @@ import { Toaster } from "sonner";
 import { getCurrentUser } from "@/lib/auth";
 import { getDuePulse } from "@/lib/feedback";
 import {
+  getPortalAccess,
   getPortalContext,
   getPortalConversations,
   getPortalInvoices,
@@ -92,6 +93,7 @@ const PortalLayout = async ({ children }: { children: React.ReactNode }) => {
     getPortalProposals().catch(() => []),
     getPortalMeetings().catch(() => []),
     getPortalPendingKickoffs().catch(() => []),
+    getPortalAccess().catch(() => []),
     // Default to "tour already seen" on failure — better to skip a tour than
     // to pop it on every page load while the API is unhappy. A preview uses
     // the contact's progress instead (from the context below).
@@ -123,6 +125,7 @@ const PortalLayout = async ({ children }: { children: React.ReactNode }) => {
     proposals,
     meetings,
     pendingKickoffs,
+    access,
     ownTutorialProgress,
     pulseKey,
     previewOptions,
@@ -151,6 +154,7 @@ const PortalLayout = async ({ children }: { children: React.ReactNode }) => {
       });
   const contactName = context.contact.full_name;
   const badges = buildBadges({
+    access,
     conversations,
     invoices,
     proposals,

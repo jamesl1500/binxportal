@@ -28,6 +28,7 @@ import {
   FileSignature,
   FolderKanban,
   Home,
+  KeyRound,
   LifeBuoy,
   LogOut,
   Menu,
@@ -127,6 +128,18 @@ const PortalSidebar = ({
           badge: badges.meetings,
           badgeLabel: `${badges.meetings} upcoming`,
         },
+        // Only once the agency has asked for an account; most never do.
+        ...(badges.access === null
+          ? []
+          : [
+              {
+                href: "/portal/access",
+                label: "Account access",
+                icon: KeyRound,
+                badge: badges.access,
+                badgeLabel: `${badges.access} to do`,
+              },
+            ]),
       ],
     },
     {
@@ -206,7 +219,11 @@ const PortalSidebar = ({
         >
           {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
           {!open &&
-            badges.messages + badges.proposals + badges.invoices > 0 && (
+            badges.messages +
+              badges.proposals +
+              badges.invoices +
+              (badges.access ?? 0) >
+              0 && (
               <span className={styles.menuDot} aria-hidden="true" />
             )}
         </button>

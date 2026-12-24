@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { PortalAccessItem } from "@/lib/client-access-client";
 import type { Conversation, PortalInvoice, PortalMeeting, PortalProject, PortalProposal } from "@/lib/portal";
 import {
   buildAttentionItems,
@@ -249,7 +250,26 @@ describe("buildBadges", () => {
         meetings: [meeting(), meeting({ status: "cancelled" }), meeting({ starts_at: "2026-01-01T00:00:00Z" })],
         now: NOW,
       }),
-    ).toEqual({ messages: 3, invoices: 2, invoicesOverdue: true, proposals: 2, meetings: 1 });
+    ).toEqual({ messages: 3, invoices: 2, invoicesOverdue: true, proposals: 2, meetings: 1, access: null });
+  });
+});
+
+describe("account access", () => {
+  const account = (name: string, status: PortalAccessItem["status"]) => ({ name, account: null, status }) as PortalAccessItem;
+  const empty = { proposals: [], invoices: [], conversations: [], meetings: [], now: NOW };
+
+  it("is one line per kind of job, whatever the number of accounts", () => {
+    const items = buildAttentionItems({
+      ...empty,
+      access: [account("Google Ads", "requested"), account("WordPress", "requested"), account("Shopify", "removing"), account("TikTok", "confirmed")],
+    });
+    expect(items.map((item) => item.title)).toEqual(["Share access to 2 accounts", "Remove access to Shopify"]);
+  });
+
+  it("only gets a badge once the agency has asked for something", () => {
+    expect(buildBadges({ ...empty, access: [] }).access).toBeNull();
+    expect(buildBadges({ ...empty, access: [account("TikTok", "confirmed")] }).access).toBe(0);
+    expect(buildBadges({ ...empty, access: [account("TikTok", "requested")] }).access).toBe(1);
   });
 });
 

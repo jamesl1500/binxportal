@@ -666,6 +666,23 @@ export interface paths {
         patch: operations["update_agency_endpoint_agencies__agency_id__patch"];
         trace?: never;
     };
+    "/agencies/{agency_id}/access-platforms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Access Platforms */
+        get: operations["list_access_platforms_agencies__agency_id__access_platforms_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agencies/{agency_id}/activity": {
         parameters: {
             query?: never;
@@ -1010,6 +1027,127 @@ export interface paths {
         head?: never;
         /** Update Client */
         patch: operations["update_client_agencies__agency_id__clients__client_id__patch"];
+        trace?: never;
+    };
+    "/agencies/{agency_id}/clients/{client_id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Client Access */
+        get: operations["list_client_access_agencies__agency_id__clients__client_id__access_get"];
+        put?: never;
+        /** Request Client Access */
+        post: operations["request_client_access_agencies__agency_id__clients__client_id__access_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency_id}/clients/{client_id}/access/remind": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remind Client Access */
+        post: operations["remind_client_access_agencies__agency_id__clients__client_id__access_remind_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency_id}/clients/{client_id}/access/request-removal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Client Access Removal */
+        post: operations["request_client_access_removal_agencies__agency_id__clients__client_id__access_request_removal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency_id}/clients/{client_id}/access/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Client Access */
+        delete: operations["delete_client_access_agencies__agency_id__clients__client_id__access__item_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Client Access */
+        patch: operations["update_client_access_agencies__agency_id__clients__client_id__access__item_id__patch"];
+        trace?: never;
+    };
+    "/agencies/{agency_id}/clients/{client_id}/access/{item_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Client Access */
+        post: operations["confirm_client_access_agencies__agency_id__clients__client_id__access__item_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency_id}/clients/{client_id}/access/{item_id}/removed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Client Access Removed */
+        post: operations["mark_client_access_removed_agencies__agency_id__clients__client_id__access__item_id__removed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency_id}/clients/{client_id}/access/{item_id}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send Back Client Access */
+        post: operations["send_back_client_access_agencies__agency_id__clients__client_id__access__item_id__send_back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/agencies/{agency_id}/clients/{client_id}/branding": {
@@ -4944,6 +5082,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/portal/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Portal Access */
+        get: operations["list_portal_access_portal_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/access/{item_id}/removed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Portal Access Removed */
+        post: operations["mark_portal_access_removed_portal_access__item_id__removed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portal/access/{item_id}/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Portal Access Shared */
+        post: operations["mark_portal_access_shared_portal_access__item_id__shared_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/portal/agencies/search": {
         parameters: {
             query?: never;
@@ -6410,6 +6599,104 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessItemInput */
+        AccessItemInput: {
+            /** Account */
+            account?: string | null;
+            /** Grant To */
+            grant_to: string;
+            /** Name */
+            name?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Platform */
+            platform: string;
+        };
+        /** AccessItemRead */
+        AccessItemRead: {
+            /** Account */
+            account: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Confirmed By Name */
+            confirmed_by_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Grant Label */
+            grant_label: string;
+            /** Grant To */
+            grant_to: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Reminded At */
+            last_reminded_at: string | null;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string | null;
+            /** Platform */
+            platform: string;
+            /** Removed At */
+            removed_at: string | null;
+            /** Sent Back Note */
+            sent_back_note: string | null;
+            /** Shared At */
+            shared_at: string | null;
+            /** Shared By Name */
+            shared_by_name?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "requested" | "shared" | "confirmed" | "removing" | "removed";
+        };
+        /** AccessItemUpdate */
+        AccessItemUpdate: {
+            /** Account */
+            account?: string | null;
+            /** Grant To */
+            grant_to: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** AccessPlatformRead */
+        AccessPlatformRead: {
+            /** Grant Help */
+            grant_help: string;
+            /** Grant Label */
+            grant_label: string;
+            /** Group */
+            group: string;
+            /** Key */
+            key: string;
+            /** Last Grant To */
+            last_grant_to?: string | null;
+            /** Name */
+            name: string;
+            /** Steps */
+            steps: string[];
+        };
+        /** AccessRemovalRequest */
+        AccessRemovalRequest: {
+            /** Item Ids */
+            item_ids: string[];
+        };
+        /** AccessRequestCreate */
+        AccessRequestCreate: {
+            /** Items */
+            items: components["schemas"]["AccessItemInput"][];
+        };
+        /** AccessSendBack */
+        AccessSendBack: {
+            /** Note */
+            note: string;
+        };
         /** ActivityLogListRead */
         ActivityLogListRead: {
             /** Has More */
@@ -11057,6 +11344,50 @@ export interface components {
             /** Users Total */
             users_total: number;
         };
+        /** PortalAccessItemRead */
+        PortalAccessItemRead: {
+            /** Account */
+            account: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Grant Label */
+            grant_label: string;
+            /** Grant To */
+            grant_to: string;
+            /** Help Url */
+            help_url: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string | null;
+            /** Platform */
+            platform: string;
+            /** Removal Steps */
+            removal_steps: string[];
+            /** Removed At */
+            removed_at: string | null;
+            /** Sent Back Note */
+            sent_back_note: string | null;
+            /** Shared At */
+            shared_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "requested" | "shared" | "confirmed" | "removing" | "removed";
+            /** Steps */
+            steps: string[];
+        };
         /**
          * PortalAgencyMatch
          * @description One suggestion in the unauthenticated agency-name search (GET
@@ -13454,6 +13785,8 @@ export interface components {
              * @default false
              */
             cancel_at_period_end: boolean;
+            /** Current Period End */
+            current_period_end?: string | null;
             /**
              * Has Stripe Customer
              * @default false
@@ -15627,6 +15960,37 @@ export interface operations {
             };
         };
     };
+    list_access_platforms_agencies__agency_id__access_platforms_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessPlatformRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_agency_activity_agencies__agency_id__activity_get: {
         parameters: {
             query?: {
@@ -16501,6 +16865,315 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgencyClientRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_client_access_agencies__agency_id__clients__client_id__access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessItemRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_client_access_agencies__agency_id__clients__client_id__access_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessRequestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessItemRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remind_client_access_agencies__agency_id__clients__client_id__access_remind_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessItemRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_client_access_removal_agencies__agency_id__clients__client_id__access_request_removal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessRemovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessItemRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_client_access_agencies__agency_id__clients__client_id__access__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                client_id: string;
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessItemRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_client_access_agencies__agency_id__clients__client_id__access__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                client_id: string;
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessItemRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_client_access_agencies__agency_id__clients__client_id__access__item_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                client_id: string;
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessItemRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_client_access_removed_agencies__agency_id__clients__client_id__access__item_id__removed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                client_id: string;
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessItemRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_back_client_access_agencies__agency_id__clients__client_id__access__item_id__send_back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                client_id: string;
+                agency_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessSendBack"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessItemRead"][];
                 };
             };
             /** @description Validation Error */
@@ -26587,6 +27260,88 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    list_portal_access_portal_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAccessItemRead"][];
+                };
+            };
+        };
+    };
+    mark_portal_access_removed_portal_access__item_id__removed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAccessItemRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_portal_access_shared_portal_access__item_id__shared_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAccessItemRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

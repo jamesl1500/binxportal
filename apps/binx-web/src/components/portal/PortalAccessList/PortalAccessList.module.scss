@@ -1,0 +1,193 @@
+@use "../../../styles/tokens" as t;
+@use "../../../styles/mixins" as m;
+
+$brand: var(--portal-primary, #{t.$color-ink});
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-8;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-4;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: t.$font-size-lg;
+  color: t.$color-ink;
+}
+
+.card {
+  @include m.card-base;
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-4;
+  min-width: 0;
+  padding: t.$space-5 t.$space-6;
+}
+
+.name {
+  margin: 0;
+  font-size: t.$font-size-base;
+  font-weight: 600;
+  color: t.$color-ink;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  margin: 0;
+  font-size: t.$font-size-sm;
+  line-height: 1.5;
+  color: t.$color-ink-soft;
+  overflow-wrap: anywhere;
+}
+
+.note,
+.sentBack {
+  margin: 0;
+  font-size: t.$font-size-sm;
+  line-height: 1.6;
+  color: t.$color-ink;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.sentBack {
+  padding: t.$space-3 t.$space-4;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: t.$radius-md;
+}
+
+.detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space-3;
+  padding: t.$space-3 t.$space-4;
+  background: t.$color-paper;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-md;
+}
+
+.detailText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.detailLabel {
+  font-size: t.$font-size-xs;
+  color: t.$color-ink-soft;
+}
+
+.detailValue {
+  font-size: t.$font-size-sm;
+  font-weight: 600;
+  color: t.$color-ink;
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-2;
+  margin: 0;
+  padding-left: t.$space-5;
+  list-style: decimal;
+  font-size: t.$font-size-sm;
+  line-height: 1.6;
+  color: t.$color-ink;
+}
+
+.help {
+  @include m.touch-target;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: t.$space-1;
+  font-size: t.$font-size-xs;
+  color: t.$color-ink-soft;
+
+  svg {
+    flex-shrink: 0;
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: t.$space-4;
+}
+
+.primary {
+  @include m.button-base;
+  @include m.button-sheen;
+  background: $brand;
+  color: t.$color-accent-foreground;
+}
+
+.secondary {
+  @include m.button-base;
+  padding: t.$space-2 t.$space-3;
+  font-size: t.$font-size-xs;
+  background: t.$color-surface;
+  color: t.$color-ink;
+  border-color: t.$color-border;
+
+  svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+}
+
+.stuck {
+  @include m.touch-target;
+  display: inline-flex;
+  align-items: center;
+  font-size: t.$font-size-sm;
+  color: t.$color-ink-soft;
+}
+
+.details {
+  font-size: t.$font-size-sm;
+
+  summary {
+    @include m.touch-target;
+    color: t.$color-ink-soft;
+    cursor: pointer;
+  }
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    gap: t.$space-3;
+  }
+
+  .steps {
+    margin-block: t.$space-3;
+  }
+
+  .secondary {
+    margin-top: t.$space-3;
+  }
+}
+
+.removed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: t.$font-size-sm;
+  line-height: 1.8;
+  color: t.$color-ink-soft;
+}

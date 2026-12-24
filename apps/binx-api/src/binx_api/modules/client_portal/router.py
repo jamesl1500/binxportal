@@ -23,6 +23,9 @@ from binx_api.modules.boards.schemas import (
     BoardReactionToggle,
     BoardRead,
 )
+from binx_api.modules.client_access import service as client_access_service
+from binx_api.modules.client_access.router import portal_items_read
+from binx_api.modules.client_access.schemas import PortalAccessItemRead
 from binx_api.modules.client_portal import service
 from binx_api.modules.client_portal.dependencies import (
     OptionalPortalPreview,
@@ -677,6 +680,37 @@ async def list_board_item_versions(
     _project, item = await _portal_item(db, client.id, project_id, item_id)
     versions = await boards_service.list_versions(db, item.id)
     return [BoardItemVersionRead(**boards_service.version_payload(v)) for v in versions]
+
+
+# ---- Account access ----------------------------------------------------
+# Accounts the agency asked this client to share. The client grants access on
+# the platform itself and says so here; no password ever passes through Binx.
+
+
+@router.get("/access", response_model=list[PortalAccessItemRead])
+async def list_portal_access(db: DbSession, membership: PortalContext) -> list[PortalAccessItemRead]:
+    _agency, client, _contact = membership
+    return portal_items_read(await client_access_service.list_items(db, client.id))
+
+
+@router.post("/access/{item_id}/shared", response_model=list[PortalAccessItemRead])
+async def mark_portal_access_shared(
+    db: DbSession, current_user: CurrentUser, membership: PortalContext, item_id: uuid.UUID
+) -> list[PortalAccessItemRead]:
+    _agency, client, _contact = membership
+    item = await client_access_service.get_item_or_404(db, client.id, item_id)
+    await client_access_service.mark_shared(db, client, item, actor=current_user)
+    return portal_items_read(await client_access_service.list_items(db, client.id))
+
+
+@router.post("/access/{item_id}/removed", response_model=list[PortalAccessItemRead])
+async def mark_portal_access_removed(
+    db: DbSession, current_user: CurrentUser, membership: PortalContext, item_id: uuid.UUID
+) -> list[PortalAccessItemRead]:
+    _agency, client, _contact = membership
+    item = await client_access_service.get_item_or_404(db, client.id, item_id)
+    await client_access_service.mark_removed(db, client, item, actor=current_user, by_client=True)
+    return portal_items_read(await client_access_service.list_items(db, client.id))
 
 
 # ---- Kickoff ---------------------------------------------------------

@@ -14,7 +14,7 @@
 "use server";
 
 import { queueAnalyticsEvent } from "@/lib/analytics-server";
-import { revalidatePath } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 
 import { AuthApiError } from "@/lib/auth";
 import {
@@ -64,6 +64,12 @@ export async function startPlanTrialAction(
           : "Unable to start the trial",
     };
   }
+}
+
+/** Re-reads the plan page. The plan switches on when Stripe's webhook lands,
+ * which can be a few seconds after the browser is back from paying. */
+export async function refreshPlanAction(): Promise<void> {
+  refresh();
 }
 
 export interface RedirectActionResult {

@@ -29,6 +29,7 @@ import type {
   CreateBoardItemInput,
   UploadPlacement,
 } from "@/lib/boards";
+import type { PortalAccessItem } from "@/lib/client-access-client";
 import type { InvoiceDetail, Invoice as StaffInvoice } from "@/lib/invoicing";
 import type { Meeting as StaffMeeting, Slot } from "@/lib/meetings";
 import type {
@@ -838,6 +839,39 @@ export const getPortalPendingKickoffs = cache(
     }
   },
 );
+
+/**
+ * getPortalAccess
+ *
+ * The accounts the agency asked this client to share, via
+ * `GET /portal/access`. `cache()`-wrapped: the layout (sidebar), the home
+ * page and the access page all read it.
+ */
+export const getPortalAccess = cache(async (): Promise<PortalAccessItem[]> => {
+  const headers = await authHeader();
+  try {
+    const { data } = await api.get<PortalAccessItem[]>("/portal/access", {
+      headers,
+    });
+    return data;
+  } catch (error) {
+    rethrow(error, "Unable to load your accounts");
+  }
+});
+
+export async function updatePortalAccess(
+  itemId: string,
+  change: "shared" | "removed",
+): Promise<void> {
+  const headers = await authHeader();
+  try {
+    await api.post(`/portal/access/${itemId}/${change}`, undefined, {
+      headers,
+    });
+  } catch (error) {
+    rethrow(error, "Unable to update this account");
+  }
+}
 
 export async function getPortalKickoff(
   projectId: string,

@@ -10,6 +10,11 @@
  * @module apps/binx-web/src/lib/portal-insights.ts
  * @author Binx Portal
  */
+import {
+  accessLabel,
+  needsClient,
+  type PortalAccessItem,
+} from "@/lib/client-access-client";
 import { formatMoneyCents } from "@/lib/money";
 import type {
   Conversation,
@@ -172,6 +177,7 @@ export function initials(fullName: string): string {
 // ---- Needs your attention ----
 
 export type AttentionKind =
+  | "access"
   | "kickoff"
   | "proposal"
   | "invoice"
@@ -194,6 +200,8 @@ export interface AttentionItem {
 interface AttentionInput {
   /** Optional so callers without kickoff data (badges) can share the type. */
   kickoffs?: PortalPendingKickoff[];
+  /** Accounts the agency asked for; optional for the same reason. */
+  access?: PortalAccessItem[];
   proposals: PortalProposal[];
   invoices: PortalInvoice[];
   conversations: Conversation[];
@@ -216,6 +224,7 @@ const TONE_RANK: Record<AttentionTone, number> = {
  */
 export function buildAttentionItems({
   kickoffs = [],
+  access = [],
   proposals,
   invoices,
   conversations,
@@ -235,6 +244,39 @@ export function buildAttentionItems({
       detail: kickoffQuestionSummary(kickoff),
       href: kickoffHref(kickoff),
       cta: "Start",
+    });
+  }
+
+  // One line for each kind of job, however many accounts it covers: the page
+  // behind it lists them.
+  const toShare = access.filter((item) => item.status === "requested");
+  if (toShare.length > 0) {
+    items.push({
+      id: "access-share",
+      kind: "access",
+      tone: "warn",
+      title:
+        toShare.length === 1
+          ? `Share access to ${accessLabel(toShare[0])}`
+          : `Share access to ${toShare.length} accounts`,
+      detail: "No passwords needed",
+      href: "/portal/access",
+      cta: "See steps",
+    });
+  }
+  const toRemove = access.filter((item) => item.status === "removing");
+  if (toRemove.length > 0) {
+    items.push({
+      id: "access-remove",
+      kind: "access",
+      tone: "info",
+      title:
+        toRemove.length === 1
+          ? `Remove access to ${accessLabel(toRemove[0])}`
+          : `Remove access to ${toRemove.length} accounts`,
+      detail: "Your agency no longer needs it",
+      href: "/portal/access",
+      cta: "See steps",
     });
   }
 
@@ -393,6 +435,11 @@ function describeAttention(attention: AttentionItem[], unread: number): string {
   const phrases: [number, string, string][] = [
     [overdue, "an overdue invoice", "overdue invoices"],
     [count("kickoff"), "a kickoff to complete", "kickoffs to complete"],
+    [
+      count("access") > 0 ? 1 : 0,
+      "account access to update",
+      "account access to update",
+    ],
     [toPay, "an invoice to pay", "invoices to pay"],
     [count("proposal"), "a proposal to review", "proposals to review"],
     [unread, "an unread message", "unread messages"],
@@ -677,9 +724,12 @@ export interface PortalBadges {
   invoicesOverdue: boolean;
   proposals: number;
   meetings: number;
+  /** Accounts to share or remove; null until the agency asks for any. */
+  access: number | null;
 }
 
 export function buildBadges({
+  access = [],
   conversations,
   invoices,
   proposals,
@@ -696,6 +746,7 @@ export function buildBadges({
     proposals: proposals.filter(isAwaitingDecision).length,
     meetings: meetings.filter((meeting) => isUpcomingMeeting(meeting, now))
       .length,
+    access: access.length > 0 ? access.filter(needsClient).length : null,
   };
 }
 

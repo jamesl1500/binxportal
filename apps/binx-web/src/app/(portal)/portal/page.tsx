@@ -29,6 +29,7 @@ import {
 import { getCurrentUser } from "@/lib/auth";
 import { formatMoneyCents } from "@/lib/money";
 import {
+  getPortalAccess,
   getPortalContext,
   getPortalConversations,
   getPortalInvoices,
@@ -85,6 +86,7 @@ const PortalHomePage = async () => {
     meetings,
     meetingSettings,
     kickoffs,
+    access,
     cookieStore,
   ] = await Promise.all([
     getCurrentUser(),
@@ -96,6 +98,7 @@ const PortalHomePage = async () => {
     getPortalMeetings().catch(() => []),
     getPortalMeetingSettings().catch(() => null),
     getPortalPendingKickoffs().catch(() => []),
+    getPortalAccess().catch(() => []),
     cookies(),
   ]);
   if (!context || !user) return null;
@@ -106,6 +109,7 @@ const PortalHomePage = async () => {
 
   const attention = buildAttentionItems({
     kickoffs,
+    access,
     proposals,
     invoices,
     conversations,

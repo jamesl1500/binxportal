@@ -1,0 +1,39 @@
+@use "../../../styles/tokens" as t;
+@use "../../../styles/mixins" as m;
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space-3;
+  margin-bottom: t.$space-4;
+  padding: t.$space-3 t.$space-4;
+  background: t.$color-paper;
+  border: 1px solid t.$color-accent;
+  border-radius: t.$radius-md;
+  font-size: t.$font-size-xs;
+  line-height: 1.5;
+  color: t.$color-ink;
+
+  p {
+    flex: 1 1 16rem;
+    margin: 0;
+  }
+
+  &[data-tone="danger"] {
+    border-color: t.$color-danger;
+  }
+}
+
+.action {
+  @include m.button-base;
+  background: t.$color-surface;
+  color: t.$color-ink;
+  border: 1px solid t.$color-border;
+  font-size: t.$font-size-xs;
+
+  &:hover:not(:disabled) {
+    border-color: t.$color-border-strong;
+  }
+}

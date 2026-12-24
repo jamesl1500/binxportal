@@ -394,6 +394,74 @@ async def send_kickoff_reminder_email(*, to: str, agency_name: str, project_name
     )
 
 
+def join_names(names: list[str]) -> str:
+    """ "A", "A and B", "A, B and C"."""
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+async def _send_access_email(*, to: str, subject: str, heading: str, paragraphs: list[str]) -> None:
+    link = f"{settings.frontend_url}/portal/access"
+    await send_email(
+        to=to,
+        subject=subject,
+        body="\n\n".join([*paragraphs, f"Open the list in your client portal: {link}"]),
+        html=render_html(heading=heading, paragraphs=paragraphs, cta_label="Open the list", cta_url=link),
+    )
+
+
+_NO_PASSWORDS = "You never need to send anyone a password: the steps let you add the team under their own login."
+
+
+async def send_access_requested_email(*, to: str, agency_name: str, accounts: list[str]) -> None:
+    await _send_access_email(
+        to=to,
+        subject=f"{agency_name} needs access to {len(accounts)} of your accounts"
+        if len(accounts) > 1
+        else f"{agency_name} needs access to one of your accounts",
+        heading=f"{agency_name} needs access to your accounts",
+        paragraphs=[
+            f"To get to work, {agency_name} needs access to {join_names(accounts)}.",
+            "Your client portal has short steps for each one.",
+            _NO_PASSWORDS,
+        ],
+    )
+
+
+async def send_access_sent_back_email(*, to: str, agency_name: str, account: str, note: str) -> None:
+    await _send_access_email(
+        to=to,
+        subject=f"{agency_name} can't get into one of your accounts yet",
+        heading="One more try",
+        paragraphs=[f"{agency_name} couldn't get into {account}. They wrote:", f"“{note}”", _NO_PASSWORDS],
+    )
+
+
+async def send_access_reminder_email(*, to: str, agency_name: str, to_share: list[str], to_remove: list[str]) -> None:
+    paragraphs = []
+    if to_share:
+        paragraphs.append(f"{agency_name} still needs access to {join_names(to_share)}.")
+    if to_remove:
+        paragraphs.append(f"{agency_name} asked you to remove their access to {join_names(to_remove)}.")
+    await _send_access_email(
+        to=to,
+        subject=f"Reminder from {agency_name} about access to your accounts",
+        heading="A reminder about your accounts",
+        paragraphs=[*paragraphs, "Your client portal has short steps for each one."],
+    )
+
+
+async def send_access_removal_email(*, to: str, agency_name: str, accounts: list[str]) -> None:
+    await _send_access_email(
+        to=to,
+        subject=f"You can remove {agency_name}'s access to your accounts",
+        heading="Time to take back access",
+        paragraphs=[
+            f"{agency_name} no longer needs access to {join_names(accounts)}, and has asked you to remove it.",
+            "Your client portal has short steps for each one. Tick them off as you go, so you both have a record.",
+        ],
+    )
+
+
 def _clip(text: str, limit: int) -> str:
     text = text.strip()
     return text if len(text) <= limit else f"{text[: limit - 1].rstrip()}…"
