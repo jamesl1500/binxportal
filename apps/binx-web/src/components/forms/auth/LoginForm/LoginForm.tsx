@@ -140,7 +140,7 @@ const LoginForm = ({ variant = "default", portalInviteToken }: LoginFormProps) =
   };
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form method="post" className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
       <div className={styles.field}>
         <label className={styles.label} htmlFor="email">
           Email

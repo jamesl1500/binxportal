@@ -79,7 +79,7 @@ const ResetPasswordForm = ({
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form method="post" className={styles.form} onSubmit={handleSubmit(onSubmit)} noValidate>
       <div className={styles.field}>
         <label className={styles.label} htmlFor="password">
           New password
