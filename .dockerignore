@@ -14,7 +14,10 @@
 **/coverage
 **/playwright-report
 **/test-results
-**/uploads
+# Locally stored uploads only. Not `**/uploads`: the web app has route folders
+# with that name, and dropping them breaks the image build.
+/uploads
+apps/binx-api/uploads
 .git
 .github
 .vscode
