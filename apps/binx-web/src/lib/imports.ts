@@ -62,7 +62,7 @@ export async function parseImportFile(
   formData.append("file", file);
 
   try {
-    // Same Content-Type override as uploadProjectFile in lib/projects.ts —
+    // Same Content-Type override as uploadTaskFile in lib/projects.ts —
     // lets axios set the multipart boundary itself.
     const { data } = await api.post<ImportParseResult>(
       `/agencies/${agencyId}/imports/${kind}/parse`,

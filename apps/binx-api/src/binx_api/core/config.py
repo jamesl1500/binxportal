@@ -67,7 +67,9 @@ class Settings(BaseSettings):
 
     # Local-disk root for uploaded project files, when upload_bucket is unset.
     project_upload_dir: str = "uploads/projects"
-    # Per-file cap, enforced in projects/service.py's save_project_file.
+    # Per-file cap for files sent whole in one request (canvas, tasks, kickoff
+    # answers), enforced in projects/service.py. The Files tab sends in parts,
+    # up to the plan's max_file_bytes (project_files/service.py).
     project_upload_max_bytes: int = 25 * 1024 * 1024
 
     # Local-disk root for message attachments, when upload_bucket is unset.

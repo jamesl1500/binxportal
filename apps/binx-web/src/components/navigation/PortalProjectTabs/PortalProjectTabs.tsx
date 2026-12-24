@@ -2,10 +2,10 @@
  * PortalProjectTabs.tsx
  *
  * Sub-nav for a client-portal project's pages: the read-only overview
- * (progress, timeline), the read-only task board, and the shared
- * collaboration canvas. Mirrors staff's ProjectTabs — same active-tab
- * pattern via `usePathname` — but trimmed to what a client should see (no
- * Team/Files/Settings).
+ * (progress, timeline), the read-only task board, the shared collaboration
+ * canvas, and the files the client has added. Mirrors staff's ProjectTabs —
+ * same active-tab pattern via `usePathname` — but trimmed to what a client
+ * should see (no Team/Settings).
  *
  * @module apps/binx-web/src/components/navigation/PortalProjectTabs/PortalProjectTabs.tsx
  * @author Binx Portal
@@ -30,6 +30,7 @@ const PortalProjectTabs = ({ projectId }: PortalProjectTabsProps) => {
     { href: base, label: "Overview" },
     { href: `${base}/board`, label: "Board" },
     { href: `${base}/canvas`, label: "Canvas" },
+    { href: `${base}/files`, label: "Files" },
     { href: `${base}/kickoff`, label: "Kickoff" },
   ];
 

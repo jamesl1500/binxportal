@@ -1,0 +1,64 @@
+@use "../../../styles/tokens" as t;
+@use "../../../styles/mixins" as m;
+
+$brand: var(--portal-primary, #{t.$color-accent});
+
+.tray {
+  position: fixed;
+  right: t.$space-4;
+  bottom: t.$space-4;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-2;
+  width: min(18rem, calc(100vw - #{t.$space-8}));
+  padding: t.$space-3 t.$space-4;
+  background: t.$color-surface;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-md;
+  box-shadow: 0 8px 24px rgba(10, 10, 11, 0.12);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space-3;
+  font-size: t.$font-size-sm;
+}
+
+.label {
+  font-weight: 600;
+  color: t.$color-ink;
+}
+
+.link {
+  @include m.touch-target;
+  color: t.$color-ink-soft;
+
+  &:hover {
+    color: t.$color-ink;
+  }
+}
+
+.progress {
+  width: 100%;
+  height: 0.375rem;
+  overflow: hidden;
+  appearance: none;
+  background: t.$color-border;
+  border: none;
+  border-radius: 999px;
+
+  &::-webkit-progress-bar {
+    background: t.$color-border;
+  }
+
+  &::-webkit-progress-value {
+    background: $brand;
+  }
+
+  &::-moz-progress-bar {
+    background: $brand;
+  }
+}

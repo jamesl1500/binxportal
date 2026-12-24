@@ -42,7 +42,8 @@ junit*.xml
 # Locally-stored uploads (apps/binx-api/uploads/... — see core/config.py's
 # project_upload_dir). In prod this is a named Docker volume on the EC2
 # instance, not this path — see docker-compose.prod.yml.
-uploads/
+/uploads/
+/apps/binx-api/uploads/
 
 # CDK
 infra/cdk.out/

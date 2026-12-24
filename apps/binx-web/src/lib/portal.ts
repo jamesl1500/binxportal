@@ -840,6 +840,39 @@ export const getPortalPendingKickoffs = cache(
   },
 );
 
+export type PortalFile = Schemas["ClientFileRead"];
+
+/** What this client has added to a project, newest first, and how large a
+ * file can be. */
+export async function getPortalFiles(
+  projectId: string,
+): Promise<Schemas["ClientFilesRead"]> {
+  const headers = await authHeader();
+  try {
+    const { data } = await api.get<Schemas["ClientFilesRead"]>(
+      `/portal/projects/${projectId}/files`,
+      { headers },
+    );
+    return data;
+  } catch (error) {
+    rethrow(error, "Unable to load your files");
+  }
+}
+
+export async function deletePortalFile(
+  projectId: string,
+  fileId: string,
+): Promise<void> {
+  const headers = await authHeader();
+  try {
+    await api.delete(`/portal/projects/${projectId}/files/${fileId}`, {
+      headers,
+    });
+  } catch (error) {
+    rethrow(error, "Unable to remove the file");
+  }
+}
+
 /**
  * getPortalAccess
  *

@@ -3,7 +3,7 @@
  *
  * A project's file library as a sortable, searchable table: name, type, size,
  * who uploaded it and when, a download link, and a delete button — plus a
- * picker to upload another. Downloads go through this app's own
+ * picker to upload more (lib/uploads.ts, so leaving doesn't stop them). Downloads go through this app's own
  * `/api/projects/.../files/[fileId]` proxy route (see `getProjectFileDownloadUrl`),
  * not binx-api directly, since a plain `<a>` can't attach the session's bearer
  * token. Search and sort are client-side — the page already fetches the whole
@@ -12,7 +12,9 @@
  * Files attached to a task also show up here (binx-api mirrors every task
  * attachment into the project's files — see ProjectFile.source_task_file_id).
  * Those rows are badged with the task name and their delete button is
- * disabled: they're removed by detaching them from the task.
+ * disabled: they're removed by detaching them from the task. Files the client
+ * added from their portal are badged too, and images and videos open in a
+ * preview.
  *
  * @module apps/binx-web/src/components/forms/projects/ProjectFilesTable/ProjectFilesTable.tsx
  * @author Binx Portal
@@ -31,11 +33,20 @@ import {
 
 import {
   deleteProjectFileAction,
-  uploadProjectFileAction,
+  refreshProjectFilesAction,
 } from "@/app/(app)/projects/[projectId]/actions";
 import { useConfirmDialog } from "@/components/ui/ConfirmDialog/ConfirmDialog";
+import FilePreviewDialog from "@/components/files/FilePreviewDialog/FilePreviewDialog";
+import UploadList from "@/components/files/UploadList/UploadList";
+import {
+  fileKind,
+  formatFileSize,
+  formatSizeLimit,
+  previewKind,
+} from "@/lib/files-client";
 import { getProjectFileDownloadUrl } from "@/lib/projects-client";
 import type { ProjectFile } from "@/lib/projects";
+import { addUploads, staffUploads, useProjectUploads } from "@/lib/uploads";
 
 import styles from "./ProjectFilesTable.module.scss";
 
@@ -43,16 +54,12 @@ interface ProjectFilesTableProps {
   agencyId: string;
   projectId: string;
   files: ProjectFile[];
+  /** From the agency's plan; left out if it couldn't be loaded. */
+  allowance?: { maxFileBytes: number; maxBytes: number | null; usedBytes: number };
 }
 
 type SortKey = "file_name" | "size" | "uploaded_by" | "created_at";
 type SortDirection = "asc" | "desc";
-
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
 
 function formatUploadedAt(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, {
@@ -62,34 +69,22 @@ function formatUploadedAt(iso: string): string {
   });
 }
 
-/** A short, human label for a MIME type — "PDF", "PNG image", "Word document", … */
-function fileKind(mimeType: string): string {
-  const map: Record<string, string> = {
-    "application/pdf": "PDF",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
-      "Word document",
-    "application/msword": "Word document",
-    "application/zip": "Archive",
-    "text/plain": "Text",
-    "text/csv": "CSV",
-  };
-  if (map[mimeType]) return map[mimeType];
-  if (mimeType.startsWith("image/"))
-    return `${mimeType.slice(6).toUpperCase()} image`;
-  if (mimeType.startsWith("video/"))
-    return `${mimeType.slice(6).toUpperCase()} video`;
-  const subtype = mimeType.split("/")[1];
-  return subtype ? subtype.toUpperCase() : "File";
-}
-
 const ProjectFilesTable = ({
   agencyId,
   projectId,
-  files,
+  files: saved,
+  allowance,
 }: ProjectFilesTableProps) => {
+  const target = staffUploads(agencyId, projectId);
+  const { pending, files } = useProjectUploads(
+    target,
+    saved,
+    refreshProjectFilesAction,
+  );
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState<ProjectFile | null>(null);
   const { confirm, dialog } = useConfirmDialog();
 
   const [search, setSearch] = useState("");
@@ -105,7 +100,8 @@ const ProjectFilesTable = ({
         file.file_name.toLowerCase().includes(query) ||
         (file.uploaded_by_name ?? "").toLowerCase().includes(query) ||
         (file.source_task_title ?? "").toLowerCase().includes(query) ||
-        fileKind(file.mime_type).toLowerCase().includes(query)
+        fileKind(file.mime_type).toLowerCase().includes(query) ||
+        (file.from_client && "from client".includes(query))
       );
     });
 
@@ -158,17 +154,9 @@ const ProjectFilesTable = ({
   };
 
   const handleUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const chosen = [...(event.target.files ?? [])];
     event.target.value = "";
-    if (!file) return;
-
-    setError(null);
-    startTransition(async () => {
-      const result = await uploadProjectFileAction(agencyId, projectId, file);
-      if (result.error) {
-        setError(result.error);
-      }
-    });
+    if (chosen.length > 0) addUploads(target, chosen);
   };
 
   const handleDelete = async (fileId: string, fileName: string) => {
@@ -195,6 +183,15 @@ const ProjectFilesTable = ({
   return (
     <div className={styles.wrapper}>
       {dialog}
+      <FilePreviewDialog
+        file={previewing}
+        url={
+          previewing
+            ? getProjectFileDownloadUrl(agencyId, projectId, previewing.id)
+            : ""
+        }
+        onClose={() => setPreviewing(null)}
+      />
       <div className={styles.toolbar}>
         <input
           type="search"
@@ -207,15 +204,25 @@ const ProjectFilesTable = ({
 
         <label className={styles.uploadTrigger}>
           <Upload aria-hidden="true" />
-          {isPending ? "Uploading…" : "Upload a file"}
+          Upload files
           <input
             type="file"
+            multiple
             className={styles.uploadInput}
             onChange={handleUpload}
-            disabled={isPending}
           />
         </label>
       </div>
+
+      {allowance && (
+        <p className={styles.allowance}>
+          Up to {formatSizeLimit(allowance.maxFileBytes)} a file.
+          {allowance.maxBytes !== null &&
+            ` ${formatFileSize(allowance.usedBytes)} of ${formatSizeLimit(allowance.maxBytes)} used across your projects.`}
+        </p>
+      )}
+
+      <UploadList uploads={pending} />
 
       {files.length === 0 ? (
         <div className={styles.emptyState}>
@@ -298,7 +305,20 @@ const ProjectFilesTable = ({
                 return (
                   <tr key={file.id} className={styles.row}>
                     <td className={styles.cell}>
-                      <span className={styles.name}>{file.file_name}</span>
+                      {previewKind(file.mime_type) ? (
+                        <button
+                          type="button"
+                          className={`${styles.name} ${styles.previewButton}`}
+                          onClick={() => setPreviewing(file)}
+                        >
+                          {file.file_name}
+                        </button>
+                      ) : (
+                        <span className={styles.name}>{file.file_name}</span>
+                      )}
+                      {file.from_client && (
+                        <span className={styles.sourceBadge}>From client</span>
+                      )}
                       {fromTask && (
                         <span className={styles.sourceBadge}>
                           Task · {file.source_task_title ?? "Untitled task"}
@@ -307,7 +327,7 @@ const ProjectFilesTable = ({
                     </td>
                     <td className={styles.cell}>{fileKind(file.mime_type)}</td>
                     <td className={`${styles.cell} ${styles.nowrap}`}>
-                      {formatSize(file.size)}
+                      {formatFileSize(file.size)}
                     </td>
                     <td className={styles.cell}>
                       {file.uploaded_by_name || (

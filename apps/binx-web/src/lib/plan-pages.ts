@@ -14,21 +14,23 @@ export const LIMIT_LABELS = {
   projects: "Active projects",
   leads: "Leads",
   team: "Team members",
+  files: "Project files",
   ai: "AI usage per month",
 } as const;
 
 type Limits = Record<keyof typeof LIMIT_LABELS, string>;
 
 export const PLAN_LIMITS: Record<"free" | "starter" | "pro" | "scale", Limits> = {
-  free: { agencies: "1", clients: "3", projects: "3", leads: "25", team: "3", ai: "$10" },
-  starter: { agencies: "2", clients: "15", projects: "25", leads: "250", team: "10", ai: "$50" },
-  pro: { agencies: "5", clients: "60", projects: "150", leads: "2,000", team: "40", ai: "$200" },
+  free: { agencies: "1", clients: "3", projects: "3", leads: "25", team: "3", files: "100 MB each, 2 GB in all", ai: "$10" },
+  starter: { agencies: "2", clients: "15", projects: "25", leads: "250", team: "10", files: "1 GB each", ai: "$50" },
+  pro: { agencies: "5", clients: "60", projects: "150", leads: "2,000", team: "40", files: "1 GB each", ai: "$200" },
   scale: {
     agencies: "Unlimited",
     clients: "Unlimited",
     projects: "Unlimited",
     leads: "Unlimited",
     team: "150",
+    files: "1 GB each",
     ai: "$750",
   },
 };

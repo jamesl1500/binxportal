@@ -42,6 +42,7 @@ PORTAL_READS = [
     "/portal/projects",
     "/portal/projects/{project}",
     "/portal/projects/{project}/board",
+    "/portal/projects/{project}/files",
     "/portal/projects/{project}/canvas",
     "/portal/team",
     "/portal/access",

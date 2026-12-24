@@ -382,7 +382,7 @@ export async function sendMessage(
   }
 
   try {
-    // See lib/projects.ts's uploadProjectFile: the axios instance defaults to
+    // See lib/projects.ts's uploadTaskFile: the axios instance defaults to
     // `Content-Type: application/json`, which a per-request headers object
     // merges on top of — deleting it lets axios detect the FormData body and
     // set its own multipart boundary.

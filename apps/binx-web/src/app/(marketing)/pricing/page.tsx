@@ -53,7 +53,7 @@ export const metadata: Metadata = {
 const FAQ = [
   {
     q: "Is there really a free plan?",
-    a: "Yes. The Free plan doesn't expire and doesn't need a card. It's capped on clients, projects, leads and AI usage — when you outgrow it, upgrading takes a minute through Stripe's secure checkout.",
+    a: "Yes. The Free plan doesn't expire and doesn't need a card. It's capped on clients, projects, leads, file storage and AI usage — when you outgrow it, upgrading takes a minute through Stripe's secure checkout.",
   },
   {
     q: `Can I try Starter, Pro or Scale before paying?`,

@@ -1,0 +1,93 @@
+@use "../../../styles/tokens" as t;
+@use "../../../styles/mixins" as m;
+
+.trigger,
+.cancel {
+  @include m.button-base;
+  gap: t.$space-2;
+  color: t.$color-ink;
+  text-decoration: none;
+  background: t.$color-surface;
+  border: 1px solid t.$color-border;
+
+  &:hover {
+    background: rgba(10, 10, 11, 0.04);
+  }
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 10, 11, 0.4);
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-4;
+  width: calc(100vw - #{t.$space-8});
+  max-width: 26rem;
+  max-height: calc(100vh - #{t.$space-12});
+  overflow-y: auto;
+  padding: t.$space-6;
+  background: t.$color-surface;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-md;
+  box-shadow: 0 24px 48px rgba(10, 10, 11, 0.2);
+  outline: none;
+  transform: translate(-50%, -50%);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: t.$font-size-lg;
+  color: t.$color-ink;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: t.$space-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: t.$space-3;
+  padding: t.$space-3 t.$space-4;
+  font-size: t.$font-size-sm;
+  font-weight: 600;
+  color: t.$color-ink;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  border: 1px solid t.$color-border;
+  border-radius: t.$radius-sm;
+
+  &:hover {
+    background: rgba(10, 10, 11, 0.04);
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.cancel {
+  align-self: flex-end;
+}

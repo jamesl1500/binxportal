@@ -102,6 +102,8 @@ const FEATURE_LIST = [
   "Visual project canvas",
   "Tasks and Kanban boards",
   "Shared files and messages",
+  "Photo and video uploads from clients",
+  "Access to client accounts without passwords",
   "Invoices paid through your own Stripe account",
   "Recurring invoices for retainers",
   "Lead portals",
