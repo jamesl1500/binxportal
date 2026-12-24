@@ -335,21 +335,15 @@ describe("projects.ts API wrappers", () => {
 describe("projects.ts multipart uploads", () => {
   const file = new File(["x"], "a.png", { type: "image/png" });
 
-  it("uploadProjectFile posts FormData and clears the JSON Content-Type", async () => {
+  it("uploadTaskFile posts FormData and clears the JSON Content-Type", async () => {
     mockedApi.post.mockResolvedValueOnce({ data: { id: "f1" } });
-    await projects.uploadProjectFile(A, P, file);
+    await projects.uploadTaskFile(A, P, T, file);
     const [url, formData, config] = mockedApi.post.mock.calls[0];
-    expect(url).toBe(`/agencies/${A}/projects/${P}/files`);
+    expect(url).toBe(`/agencies/${A}/projects/${P}/tasks/${T}/files`);
     expect(formData).toBeInstanceOf(FormData);
     expect((formData as FormData).get("file")).toBe(file);
     expect((config as { headers: Record<string, unknown> }).headers["Content-Type"]).toBeUndefined();
     expect((config as { headers: Record<string, unknown> }).headers.Authorization).toBe("Bearer test-token");
-  });
-
-  it("uploadTaskFile posts FormData to the task files endpoint", async () => {
-    mockedApi.post.mockResolvedValueOnce({ data: { id: "f2" } });
-    await projects.uploadTaskFile(A, P, T, file);
-    expect(mockedApi.post.mock.calls[0][0]).toBe(`/agencies/${A}/projects/${P}/tasks/${T}/files`);
   });
 
   it("addTaskComment sends the body and an optional attachment", async () => {
@@ -367,7 +361,7 @@ describe("projects.ts multipart uploads", () => {
 
   it("upload helpers surface an oversize error as AuthApiError", async () => {
     mockedApi.post.mockRejectedValueOnce(axiosError(413, "File too large"));
-    await expect(projects.uploadProjectFile(A, P, file)).rejects.toMatchObject({
+    await expect(projects.uploadTaskFile(A, P, T, file)).rejects.toMatchObject({
       name: "AuthApiError",
       status: 413,
     });

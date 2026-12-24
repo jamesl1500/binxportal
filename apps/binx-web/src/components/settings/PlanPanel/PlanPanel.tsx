@@ -25,6 +25,7 @@ import {
 } from "@/app/(app)/settings/plan/actions";
 import type { PlanLimits, Subscription } from "@/lib/billing";
 import { formatLimit, formatPlanPrice } from "@/lib/billing-client";
+import { formatSizeLimit } from "@/lib/files-client";
 import { formatMoneyCents } from "@/lib/money";
 
 import styles from "./PlanPanel.module.scss";
@@ -172,6 +173,11 @@ const PlanPanel = ({
                 <li>{formatLimit(plan.max_active_projects)} active projects</li>
                 <li>{formatLimit(plan.max_leads)} leads</li>
                 <li>{formatLimit(plan.max_team_members)} team members</li>
+                <li>
+                  Files up to {formatSizeLimit(plan.max_file_bytes)}
+                  {plan.max_storage_bytes !== null &&
+                    `, ${formatSizeLimit(plan.max_storage_bytes)} in all`}
+                </li>
                 <li>
                   {formatMoneyCents(plan.ai_monthly_budget_cents)} / mo AI
                 </li>

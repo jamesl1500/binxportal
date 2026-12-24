@@ -177,7 +177,7 @@ test("project lifecycle: start a project for a client, work the board, track tim
 
   await test.step("share a file on the project", async () => {
     await page.getByRole("navigation", { name: "Project" }).getByRole("link", { name: "Files" }).click();
-    await page.getByLabel("Upload a file").setInputFiles({
+    await page.getByLabel("Upload files").setInputFiles({
       name: "creative-brief.pdf",
       mimeType: "application/pdf",
       buffer: Buffer.from("%PDF-1.4\n% Spring catalogue brief\n%%EOF\n"),

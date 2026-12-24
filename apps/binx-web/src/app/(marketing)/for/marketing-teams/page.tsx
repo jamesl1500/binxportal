@@ -63,6 +63,10 @@ const FAQ = [
     a: "Yes — each retainer or campaign is its own project with its own board, so leads, active campaigns and overdue invoices all show up together on one dashboard instead of scattered across tools.",
   },
   {
+    q: "How do we get into a client's ad and social accounts?",
+    a: "Ask for them from the client's page: Google Ads, Facebook and Instagram, TikTok, LinkedIn, their website and more. The client gets short steps to add your team under your own login, and you can ask for access to be removed when the work ends. Binx never asks for or stores their passwords.",
+  },
+  {
     q: "Is there a free plan to try it on one client first?",
     a: "Yes — no card, no time limit, capped on clients and leads so you can run a real pipeline and one campaign through it before deciding.",
   },

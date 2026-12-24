@@ -68,6 +68,10 @@ const FAQ = [
     a: "Yes — the portal carries your agency's name and look, not Binx's. To the client, it's your workspace. A custom portal subdomain starts on the Starter plan.",
   },
   {
+    q: "Can clients send me files?",
+    a: "Yes, on every plan. They add photos, videos and documents to their project from the portal, and your team is notified. Files can be up to 100 MB each on Free, with 2 GB in all, and up to 1 GB each on paid plans. They only see the files their side sent and what you've shared on the canvas.",
+  },
+  {
     q: "Can I see exactly what my client sees?",
     a: "Yes, on every plan. View as client opens their portal as one of their contacts sees it, on desktop, tablet or phone. It's read-only, so you can check your branding or a new invoice without changing a thing.",
   },

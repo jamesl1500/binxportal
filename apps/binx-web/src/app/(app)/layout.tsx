@@ -34,6 +34,7 @@ import {
   getUserProfile,
 } from "@/lib/users";
 import AppFooter from "@/components/navigation/AppFooter/AppFooter";
+import UploadTray from "@/components/files/UploadTray/UploadTray";
 import AppHeader from "@/components/navigation/AppHeader/AppHeader";
 import FeedbackProvider from "@/components/feedback/FeedbackProvider/FeedbackProvider";
 import FeedbackPulse from "@/components/feedback/FeedbackPulse/FeedbackPulse";
@@ -130,6 +131,7 @@ const AppLayout = async ({ children }: { children: React.ReactNode }) => {
 
           <WelcomeTourModal />
           <FeedbackPulse pulseKey={pulseKey} />
+          <UploadTray />
           <Toaster position="bottom-right" richColors />
         </div>
       </FeedbackProvider>
