@@ -145,9 +145,12 @@ test("staff forgot password: a one-time link that signs out every other device",
       await page.goto("/auth/login");
       await page.getByRole("link", { name: "Forgot password?" }).click();
       await expect(page).toHaveURL(/\/auth\/forgot-password/);
-      await page.getByLabel("Email").fill(email);
-      await page.getByRole("button", { name: "Send reset link" }).click();
-      await expect(answer).toBeVisible();
+      // Again if the page wasn't listening yet: that empties the form.
+      await expect(async () => {
+        await page.getByLabel("Email").fill(email, { timeout: 2_000 });
+        await page.getByRole("button", { name: "Send reset link" }).click();
+        await expect(answer).toBeVisible({ timeout: 5_000 });
+      }).toPass({ timeout: 30_000 });
     }
     const mail = await readEmail(account.email, /Reset your Binx Portal password/);
     link = linkIn(mail.body, /^\/auth\/reset-password/);

@@ -55,6 +55,29 @@ test.describe("authentication", () => {
     await expect(page.getByText(/if an account|check your (inbox|email)|sent/i)).toBeVisible();
   });
 
+  // Scripts off stands in for pressing the button before they've loaded.
+  test("what's typed never ends up in the address, even before the page is ready", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    for (const path of ["/auth/login", "/portal/login", "/auth/signup", "/auth/forgot-password", "/portal/forgot-password", "/auth/reset-password?token=x", "/portal/reset-password?token=x"]) {
+      await page.goto(path);
+      const url = page.url();
+      for (const field of await page.locator('form input:is([type="email"], [type="password"])').all()) {
+        await field.fill("typed@example.com");
+      }
+      const [sent] = await Promise.all([
+        page.waitForRequest((request) => request.isNavigationRequest()),
+        page.locator('form button[type="submit"]').click(),
+      ]);
+      expect(sent.method(), path).toBe("POST");
+      await page.waitForLoadState();
+      expect(page.url(), path).toBe(url);
+      // They get the form back rather than an error page.
+      await expect(page.locator('form button[type="submit"]')).toBeVisible();
+    }
+    await context.close();
+  });
+
   test("an unauthenticated visitor cannot reach the app", async ({ page }) => {
     await page.goto("/clients");
     await expect(page).toHaveURL(/\/auth\/login/);
